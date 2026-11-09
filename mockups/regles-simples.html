@@ -1,0 +1,640 @@
+<title>Règles simples GlyphWorks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: the app screen (phone) beside the phone's back (Glyph Matrix + simulator), then "under the hood". Nothing OS vernacular: mono, dot type, one red. */
+:root {
+  --bg: #EDEDEA;
+  --surface: #FAFAF8;
+  --surface-2: #E3E3DF;
+  --ink: #141414;
+  --muted: #66665F;
+  --line: #D2D2CC;
+  --accent: #D71921;
+  --accent-ink: #FFFFFF;
+  --glass: #0C0C0C;
+  --led-on: #F4F4F0;
+  --led-off: #1F1F1D;
+  --code-bg: #16161A;
+  --code-ink: #E6E6E0;
+  --code-dim: #8C8C85;
+  --f-display: "Doto", "Geist Mono", ui-monospace, monospace;
+  --f-body: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D0D0C; --surface: #181817; --surface-2: #232321; --ink: #F1F1EC; --muted: #9B9B93;
+    --line: #2E2E2B; --accent: #EC3038; --accent-ink: #FFFFFF; --glass: #050505; --led-on: #F4F4F0;
+    --led-off: #1A1A18; --code-bg: #111113; --code-ink: #E6E6E0; --code-dim: #85857E; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D0D0C; --surface: #181817; --surface-2: #232321; --ink: #F1F1EC; --muted: #9B9B93;
+  --line: #2E2E2B; --accent: #EC3038; --accent-ink: #FFFFFF; --glass: #050505; --led-on: #F4F4F0;
+  --led-off: #1A1A18; --code-bg: #111113; --code-ink: #E6E6E0; --code-dim: #85857E; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+
+header.top { display: grid; gap: 8px; max-width: 70ch; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); display: flex; gap: 10px; align-items: center; }
+.eyebrow .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+h1 { font-family: var(--f-display); font-weight: 900; font-size: clamp(34px, 6vw, 56px); line-height: 1; margin: 0; letter-spacing: .01em; text-wrap: balance; }
+.lede { color: var(--muted); margin: 0; }
+
+.stage { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 28px; align-items: start; }
+@media (max-width: 860px) { .stage { grid-template-columns: minmax(0, 1fr); } .phone { margin: 0 auto; } }
+
+/* ---------- Phone (front, the app) ---------- */
+.side-label { font-family: var(--f-mono); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+.phone {
+  width: 100%; max-width: 380px; background: var(--glass); border-radius: 44px; padding: 10px;
+  box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 20px 50px -20px rgba(0,0,0,.45);
+}
+.screen {
+  background: var(--surface); border-radius: 34px; height: 700px; max-height: 82vh; min-height: 560px;
+  display: flex; flex-direction: column; overflow: hidden; position: relative;
+}
+.statusbar { display: flex; justify-content: space-between; padding: 12px 22px 4px; font-family: var(--f-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.view { flex: 1; overflow-y: auto; padding: 8px 18px 18px; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.view[hidden] { display: none !important; }
+.app-title { font-family: var(--f-display); font-weight: 900; font-size: 34px; line-height: 1; margin: 10px 0 0; }
+.app-sub { color: var(--muted); font-size: 13px; margin: 0; }
+
+.rule {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center;
+  background: var(--surface-2); border-radius: 18px; padding: 12px; border: 1px solid transparent; text-align: left; width: 100%;
+}
+.rule:hover { border-color: var(--line); }
+.rule.off { opacity: .55; }
+.rule.flash { border-color: var(--accent); }
+.rule .mini { width: 44px; height: 44px; }
+.rule-text { min-width: 0; display: grid; gap: 2px; }
+.rule-when { font-family: var(--f-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.rule-what { font-weight: 500; font-size: 14px; line-height: 1.35; }
+.rule-open { all: unset; cursor: pointer; display: contents; }
+
+.switch { position: relative; width: 44px; height: 26px; border-radius: 13px; background: var(--line); border: 0; padding: 0; flex: none; transition: background .15s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); transition: transform .15s; }
+.switch[aria-checked="true"] { background: var(--ink); }
+.switch[aria-checked="true"]::after { transform: translateX(18px); }
+
+.btn { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 10px 16px; font-weight: 500; }
+.btn.primary { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.btn.add { width: 100%; border-style: dashed; padding: 14px; display: flex; gap: 8px; justify-content: center; align-items: center; }
+.btn.danger { color: var(--accent); border-color: transparent; }
+
+/* editor */
+.ed-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ed-back { border: 0; background: none; padding: 6px 0; color: var(--muted); font-size: 14px; }
+.sentence {
+  background: var(--ink); color: var(--surface); border-radius: 18px; padding: 14px 16px; font-size: 16px; line-height: 1.4; font-weight: 500;
+  text-wrap: pretty;
+}
+.sentence b { font-weight: 600; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.step { display: grid; gap: 8px; }
+.step-h { display: flex; align-items: baseline; gap: 8px; }
+.step-n { font-family: var(--f-display); font-weight: 900; font-size: 20px; color: var(--accent); line-height: 1; }
+.step-t { font-weight: 600; font-size: 15px; }
+.group-label { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+.opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 12px; font-size: 13.5px; line-height: 1.2;
+}
+.chip[aria-checked="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.sub-opts { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; background: var(--surface-2); border-radius: 14px; align-items: center; }
+.sub-opts label { font-size: 13px; color: var(--muted); }
+.sub-opts input[type="time"] { border: 1px solid var(--line); border-radius: 10px; padding: 4px 8px; background: var(--surface); font-family: var(--f-mono); }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tile { border: 1px solid var(--line); background: var(--surface); border-radius: 14px; padding: 8px; display: grid; gap: 6px; justify-items: center; font-size: 12.5px; line-height: 1.2; text-align: center; }
+.tile[aria-checked="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink) inset; }
+.tile .mini { width: 100%; max-width: 64px; }
+details.more { border-top: 1px solid var(--line); padding-top: 10px; }
+details.more summary { cursor: pointer; font-size: 14px; color: var(--muted); }
+.toggle-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; font-size: 14px; }
+.toggle-row small { display: block; color: var(--muted); font-size: 12px; }
+.ed-actions { display: flex; gap: 8px; justify-content: space-between; margin-top: 4px; }
+
+/* ---------- Mini & main matrix ---------- */
+.mini { display: grid; grid-template-columns: repeat(13, 1fr); gap: 1px; aspect-ratio: 1; max-width: 100%; background: var(--glass); border-radius: 22%; padding: 9%; }
+.mini span { border-radius: 50%; background: var(--led-on); opacity: .07; }
+.mini span.on { opacity: 1; }
+.mini span.half { opacity: .45; }
+
+.back { display: grid; gap: 18px; min-width: 0; }
+.rear {
+  background: var(--glass); border-radius: 32px; padding: 22px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 22px; align-items: center;
+}
+@media (max-width: 520px) { .rear { grid-template-columns: minmax(0, 1fr); justify-items: center; } }
+.matrix {
+  width: min(260px, 70vw); aspect-ratio: 1; max-width: 100%; display: grid; grid-template-columns: repeat(13, 1fr); gap: 4px;
+  padding: 18px; border-radius: 36px; background: radial-gradient(circle at 50% 40%, #151515, #070707);
+}
+.matrix span { border-radius: 50%; background: var(--led-on); opacity: .06; transition: opacity .18s; }
+@media (prefers-reduced-motion: reduce) { .matrix span { transition: none; } }
+.rear-info { color: #CFCFC8; display: grid; gap: 10px; min-width: 0; }
+.rear-info .k { font-family: var(--f-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #85857E; }
+.now-showing { font-family: var(--f-display); font-weight: 700; font-size: 26px; line-height: 1.05; color: #F4F4F0; }
+.why { font-size: 13.5px; color: #B5B5AE; min-height: 2.8em; }
+.bar { height: 3px; background: #262624; border-radius: 2px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+
+.sim { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 16px; display: grid; gap: 12px; }
+.sim h2, .hood h2 { font-size: 15px; margin: 0; font-weight: 600; }
+.sim p.hint { margin: 0; color: var(--muted); font-size: 13px; }
+.sim-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.sim-group { display: grid; gap: 6px; align-content: start; }
+.ev { border: 1px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 9px 12px; text-align: left; font-size: 13.5px; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.ev[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.ev .st { font-family: var(--f-mono); font-size: 11px; opacity: .7; }
+.log { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-family: var(--f-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.log li { overflow-wrap: anywhere; }
+.log li:first-child { color: var(--ink); }
+
+.hood { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 16px; display: grid; gap: 10px; min-width: 0; }
+.hood p { margin: 0; color: var(--muted); font-size: 13.5px; max-width: 75ch; }
+.hood pre { margin: 0; background: var(--code-bg); color: var(--code-ink); border-radius: 14px; padding: 14px 16px; overflow-x: auto; font-family: var(--f-mono); font-size: 12.5px; line-height: 1.55; }
+.hood pre .c { color: var(--code-dim); }
+.hood pre .w { color: #FF8A8F; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.note { border-top: 2px solid var(--ink); padding-top: 10px; display: grid; gap: 4px; }
+.note h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.note p { margin: 0; color: var(--muted); font-size: 13.5px; }
+.note.warn { border-top-color: var(--accent); }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow"><span class="dot"></span>Maquette · GlyphWorks perso · Phone (4a) Pro</div>
+    <h1>Règles simples</h1>
+    <p class="lede">Une règle = une phrase : <em>quand</em> il se passe quelque chose, <em>afficher</em> quelque chose, <em>pendant</em> un certain temps. Touche une règle pour la modifier, puis teste-la avec le simulateur à droite.</p>
+  </header>
+
+  <div class="stage">
+    <section aria-label="L'appli">
+      <p class="side-label">Face avant · l'appli</p>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span id="sb-time">--:--</span><span>●●● 82 %</span></div>
+
+          <div class="view" id="view-list">
+            <h2 class="app-title">Règles</h2>
+            <p class="app-sub">Ce que la matrice affiche toute seule, selon ce qui se passe.</p>
+            <div id="rules" style="display:grid;gap:10px"></div>
+            <button class="btn add" id="btn-add" type="button"><span aria-hidden="true">＋</span> Nouvelle règle</button>
+            <p class="app-sub" style="margin-top:4px">Besoin de plus ? Ouvre l'<u>éditeur avancé</u> (le canevas de blocs actuel). Chaque règle simple y apparaît comme un pipeline normal.</p>
+          </div>
+
+          <div class="view" id="view-edit" hidden>
+            <div class="ed-head">
+              <button class="ed-back" id="ed-cancel" type="button">‹ Règles</button>
+              <span class="rule-when" id="ed-mode">Nouvelle règle</span>
+            </div>
+            <div class="sentence" id="sentence" aria-live="polite"></div>
+
+            <div class="step">
+              <div class="step-h"><span class="step-n">1</span><span class="step-t">Quand…</span></div>
+              <div id="opt-trigger"></div>
+              <div id="trigger-extra"></div>
+            </div>
+
+            <div class="step">
+              <div class="step-h"><span class="step-n">2</span><span class="step-t">Afficher…</span></div>
+              <div class="tiles" id="opt-display"></div>
+            </div>
+
+            <div class="step">
+              <div class="step-h"><span class="step-n">3</span><span class="step-t">Pendant…</span></div>
+              <div class="opts" id="opt-duration"></div>
+            </div>
+
+            <details class="more">
+              <summary>Plus d'options</summary>
+              <div class="toggle-row"><span>Pas la nuit<small>Ne rien afficher entre 23 h et 6 h</small></span><button class="switch" role="switch" id="opt-night" aria-checked="false" aria-label="Pas la nuit" type="button"></button></div>
+              <div class="toggle-row"><span>Passe devant les autres<small>Si deux règles veulent la matrice en même temps</small></span><button class="switch" role="switch" id="opt-prio" aria-checked="false" aria-label="Prioritaire" type="button"></button></div>
+            </details>
+
+            <div class="ed-actions">
+              <button class="btn danger" id="ed-delete" type="button">Supprimer</button>
+              <button class="btn primary" id="ed-save" type="button">Enregistrer</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="back" aria-label="Dos du téléphone et simulateur">
+      <div>
+        <p class="side-label">Dos du téléphone · Glyph Matrix 13 × 13</p>
+        <div class="rear">
+          <div class="matrix" id="matrix" role="img" aria-label="Aperçu de la matrice"></div>
+          <div class="rear-info">
+            <span class="k">Affiché maintenant</span>
+            <div class="now-showing" id="now-showing">Rien</div>
+            <div class="why" id="why">Aucune règle active. Essaie « Retourner le téléphone ».</div>
+            <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sim">
+        <h2>Simulateur</h2>
+        <p class="hint">Fais comme si ça arrivait au téléphone. Les états restent actifs jusqu'à ce que tu les relâches.</p>
+        <div class="sim-groups">
+          <div class="sim-group">
+            <span class="group-label">États</span>
+            <button class="ev" type="button" data-state="flip" aria-pressed="false">Retourner le téléphone <span class="st">non</span></button>
+            <button class="ev" type="button" data-state="charging" aria-pressed="false">Brancher le chargeur <span class="st">non</span></button>
+            <button class="ev" type="button" data-state="music" aria-pressed="false">Lancer de la musique <span class="st">non</span></button>
+          </div>
+          <div class="sim-group">
+            <span class="group-label">Événements</span>
+            <button class="ev" type="button" data-event="notif" data-app="whatsapp">Notif WhatsApp</button>
+            <button class="ev" type="button" data-event="notif" data-app="gmail">Notif Gmail</button>
+            <button class="ev" type="button" data-event="shake">Secouer</button>
+            <button class="ev" type="button" data-event="daily">Il est 08:00</button>
+          </div>
+        </div>
+        <span class="group-label">Journal</span>
+        <ul class="log" id="log"><li>Prêt.</li></ul>
+      </div>
+    </section>
+  </div>
+
+  <section class="hood">
+    <h2>Sous le capot</h2>
+    <p id="hood-sub">Chaque règle simple devient un pipeline du moteur existant, avec les mêmes briques que les exemples intégrés (<code>BuiltinPipelines.kt</code>). Rien à changer dans le moteur, juste un nouvel écran.</p>
+    <pre id="code" aria-label="Pipeline généré"></pre>
+  </section>
+
+  <section class="notes" aria-label="Notes">
+    <div class="note"><h3>Ce que ça change</h3><p>Plus de blocs, de variables ni de « front montant » : trois choix dans l'ordre, et la phrase en haut dit exactement ce qui va se passer.</p></div>
+    <div class="note"><h3>Ce qui reste</h3><p>L'éditeur de blocs actuel reste accessible pour les cas compliqués. Une règle simple peut s'y ouvrir, l'inverse n'est pas garanti.</p></div>
+    <div class="note warn"><h3>À vérifier dans le code</h3><p>Le filtre par appli s'appuie sur le champ <code>package</code> de l'événement de notif. Il est bien émis, mais la façon de le lire dans une condition reste à confirmer. Le contenu des notifs n'est pas lu (choix du dev).</p></div>
+  </section>
+</div>
+
+<script>
+(() => {
+  // ---------- Data (mirrors the real engine vocabulary) ----------
+  const APPS = {
+    whatsapp:  { label: "WhatsApp", pkg: "com.whatsapp" },
+    gmail:     { label: "Gmail", pkg: "com.google.android.gm" },
+    messages:  { label: "Messages", pkg: "com.google.android.apps.messaging" },
+    instagram: { label: "Instagram", pkg: "com.instagram.android" },
+  };
+  const TRIGGERS = {
+    flip:     { group: "Téléphone", chip: "Retourné", kind: "state", phrase: () => "je retourne le téléphone", hold: "tant qu'il est retourné", short: "Retourné", input: "orientation.faceDown" },
+    shake:    { group: "Téléphone", chip: "Secoué", kind: "event", phrase: () => "je secoue le téléphone", short: "Secousse", ev: "shake" },
+    notifAny: { group: "Notifications", chip: "N'importe quelle notif", kind: "event", phrase: () => "je reçois une notif", short: "Notif", ev: "notification.posted" },
+    notifApp: { group: "Notifications", chip: "Notif d'une appli…", kind: "event", phrase: r => `je reçois une notif de ${APPS[r.app].label}`, short: "Notif", ev: "notification.posted" },
+    daily:    { group: "Heure", chip: "Chaque jour à…", kind: "event", phrase: r => `il est ${r.time}`, short: "Chaque jour", ev: "calendar.daily" },
+    charging: { group: "Batterie & son", chip: "En charge", kind: "state", phrase: () => "le téléphone est en charge", hold: "tant qu'il charge", short: "En charge", input: "battery.charging" },
+    music:    { group: "Batterie & son", chip: "Musique en cours", kind: "state", phrase: () => "de la musique joue", hold: "tant que la musique joue", short: "Musique", input: "music.playing" },
+  };
+  const DISPLAYS = {
+    clock:         { label: "L'heure", phrase: "afficher l'heure", toy: "clock" },
+    weather:       { label: "La météo", phrase: "afficher la météo", toy: "weather" },
+    battery:       { label: "La batterie", phrase: "afficher la batterie", toy: "battery" },
+    notifications: { label: "Nb de notifs", phrase: "afficher le nombre de notifs", toy: "notifications" },
+    custom:        { label: "Mon dessin", phrase: "afficher mon dessin « Cœur »", toy: "custom" },
+    off:           { label: "Éteindre", phrase: "éteindre la matrice", toy: null },
+  };
+  const DURATIONS = [5000, 10000, 30000, 60000];
+  const fmtDur = ms => ms >= 60000 ? `${ms / 60000} min` : `${ms / 1000} s`;
+
+  const DEFAULT_RULES = [
+    { id: "r1", trigger: "flip", display: "clock", duration: "hold", on: true, night: false, prio: false },
+    { id: "r2", trigger: "notifApp", app: "whatsapp", display: "notifications", duration: 10000, on: true, night: true, prio: true },
+    { id: "r3", trigger: "shake", display: "weather", duration: 30000, on: true, night: false, prio: false },
+    { id: "r4", trigger: "daily", time: "08:00", display: "weather", duration: 30000, on: true, night: false, prio: false },
+    { id: "r5", trigger: "charging", display: "battery", duration: "hold", on: false, night: false, prio: false },
+  ];
+  const KEY = "gw-regles-v1";
+  let rules;
+  try { rules = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { rules = null; }
+  if (!Array.isArray(rules)) rules = DEFAULT_RULES.map(r => ({ ...r }));
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(rules)); } catch (e) {} };
+
+  // ---------- Matrix rendering (13 × 13) ----------
+  const N = 13;
+  const DIG = {
+    0:["111","101","101","101","111"],1:["010","110","010","010","111"],2:["111","001","111","100","111"],
+    3:["111","001","111","001","111"],4:["101","101","111","001","001"],5:["111","100","111","001","111"],
+    6:["111","100","111","101","111"],7:["111","001","010","010","010"],8:["111","101","111","101","111"],9:["111","101","111","001","111"],
+  };
+  const HEART = [".............","..XX.....XX..",".XXXX...XXXX.","XXXXXX.XXXXXX","XXXXXXXXXXXXX","XXXXXXXXXXXXX",".XXXXXXXXXXX.","..XXXXXXXXX..","...XXXXXXX...","....XXXXX....",".....XXX.....","......X......","............."];
+  const blank = () => new Array(N * N).fill(0);
+  const px = (f, x, y, v = 1) => { if (x >= 0 && x < N && y >= 0 && y < N) f[y * N + x] = Math.max(f[y * N + x], v); };
+  const digit = (f, d, x, y, v = 1) => DIG[d].forEach((row, j) => [...row].forEach((c, i) => c === "1" && px(f, x + i, y + j, v)));
+  const num2 = (f, n, y, v = 1) => { const s = String(n).padStart(2, "0"); digit(f, +s[0], 2, y, v); digit(f, +s[1], 7, y, v); };
+
+  const state = { flip: false, charging: false, music: false, notifCount: 0 };
+  const FRAMES = {
+    idle() { const f = blank(); px(f, 6, 6, .35); return f; },
+    off() { return blank(); },
+    clock() { const f = blank(), d = new Date(); num2(f, d.getHours(), 1); num2(f, d.getMinutes(), 7, .55); return f; },
+    weather() {
+      const f = blank();
+      for (let x = 5; x <= 7; x++) for (let y = 1; y <= 3; y++) px(f, x, y);
+      [[3,2],[9,2],[6,0],[4,0],[8,0],[4,4],[8,4]].forEach(([x, y]) => px(f, x, y, .45));
+      digit(f, 1, 2, 7); digit(f, 4, 6, 7); px(f, 10, 7, .55);
+      return f;
+    },
+    battery() {
+      const f = blank();
+      for (let x = 1; x <= 10; x++) { px(f, x, 3); px(f, x, 9); }
+      for (let y = 3; y <= 9; y++) { px(f, 1, y); px(f, 10, y); }
+      for (let y = 5; y <= 7; y++) px(f, 11, y, .55);
+      const cols = state.charging ? 5 : 4;
+      for (let x = 3; x < 3 + cols; x++) for (let y = 5; y <= 7; y++) px(f, x, y);
+      return f;
+    },
+    notifications() {
+      const f = blank();
+      for (let x = 1; x <= 11; x++) { px(f, x, 0); px(f, x, 6); }
+      for (let y = 0; y <= 6; y++) { px(f, 1, y); px(f, 11, y); }
+      [[2,1],[3,2],[4,3],[5,4],[6,4],[7,4],[8,3],[9,2],[10,1]].forEach(([x, y]) => px(f, x, y, .55));
+      digit(f, Math.min(9, Math.max(1, state.notifCount)), 5, 8);
+      return f;
+    },
+    custom() { const f = blank(); HEART.forEach((row, y) => [...row].forEach((c, x) => c === "X" && px(f, x, y))); return f; },
+  };
+
+  function miniEl(frame) {
+    const m = document.createElement("div"); m.className = "mini"; m.setAttribute("aria-hidden", "true");
+    frame.forEach(v => { const s = document.createElement("span"); if (v >= .9) s.className = "on"; else if (v > .2) s.className = "half"; m.appendChild(s); });
+    return m;
+  }
+  const matrix = document.getElementById("matrix");
+  const leds = [];
+  for (let i = 0; i < N * N; i++) { const s = document.createElement("span"); matrix.appendChild(s); leds.push(s); }
+  const paint = frame => frame.forEach((v, i) => { leds[i].style.opacity = v ? (0.12 + v * 0.88).toFixed(2) : "0.06"; });
+
+  // ---------- Text helpers ----------
+  const durText = r => r.duration === "hold" ? TRIGGERS[r.trigger].hold : `pendant ${fmtDur(r.duration)}`;
+  const sentenceHTML = r => {
+    const t = TRIGGERS[r.trigger], d = DISPLAYS[r.display];
+    const dur = r.display === "off" && r.duration === "hold" ? TRIGGERS[r.trigger].hold : durText(r);
+    return `Quand <b>${t.phrase(r)}</b>, <b>${d.phrase}</b> <b>${dur}</b>${r.night ? ", sauf la nuit" : ""}.`;
+  };
+  const sentenceText = r => sentenceHTML(r).replace(/<[^>]+>/g, "");
+  const whenLabel = r => {
+    const t = TRIGGERS[r.trigger];
+    if (r.trigger === "notifApp") return `Notif · ${APPS[r.app].label}`;
+    if (r.trigger === "daily") return `Chaque jour · ${r.time}`;
+    return t.short;
+  };
+  const shortWhat = r => {
+    const d = DISPLAYS[r.display];
+    const dur = r.duration === "hold" ? TRIGGERS[r.trigger].hold : fmtDur(r.duration);
+    return `${d.label} · ${dur}${r.night ? " · pas la nuit" : ""}`;
+  };
+
+  // ---------- List view ----------
+  const rulesEl = document.getElementById("rules");
+  function renderList() {
+    rulesEl.innerHTML = "";
+    rules.forEach(r => {
+      const row = document.createElement("div");
+      row.className = "rule" + (r.on ? "" : " off"); row.dataset.id = r.id;
+      const open = document.createElement("button"); open.type = "button"; open.className = "rule-open";
+      open.setAttribute("aria-label", "Modifier : " + sentenceText(r));
+      open.appendChild(miniEl(FRAMES[r.display]()));
+      const txt = document.createElement("span"); txt.className = "rule-text";
+      const w = document.createElement("span"); w.className = "rule-when"; w.textContent = whenLabel(r);
+      const what = document.createElement("span"); what.className = "rule-what"; what.textContent = shortWhat(r);
+      txt.append(w, what); open.appendChild(txt);
+      open.addEventListener("click", () => openEditor(r.id));
+      const sw = document.createElement("button"); sw.type = "button"; sw.className = "switch"; sw.setAttribute("role", "switch");
+      sw.setAttribute("aria-checked", String(r.on)); sw.setAttribute("aria-label", "Activer la règle");
+      sw.addEventListener("click", () => { r.on = !r.on; save(); renderList(); refresh(); });
+      row.append(open, sw);
+      rulesEl.appendChild(row);
+    });
+  }
+
+  // ---------- Editor ----------
+  const viewList = document.getElementById("view-list"), viewEdit = document.getElementById("view-edit");
+  let draft = null, editingId = null;
+
+  function openEditor(id) {
+    editingId = id;
+    const src = id ? rules.find(r => r.id === id) : { trigger: "notifApp", app: "whatsapp", time: "08:00", display: "custom", duration: 10000, on: true, night: false, prio: false };
+    draft = { app: "whatsapp", time: "08:00", ...src };
+    document.getElementById("ed-mode").textContent = id ? "Modifier la règle" : "Nouvelle règle";
+    document.getElementById("ed-delete").hidden = !id;
+    viewList.hidden = true; viewEdit.hidden = false; viewEdit.scrollTop = 0;
+    renderEditor(); renderCode(draft);
+  }
+  function closeEditor() { viewEdit.hidden = true; viewList.hidden = false; draft = null; renderCode(lastRule || rules[0]); }
+
+  function chip(label, checked, onClick) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.setAttribute("role", "radio");
+    b.setAttribute("aria-checked", String(checked)); b.textContent = label; b.addEventListener("click", onClick); return b;
+  }
+  function renderEditor() {
+    document.getElementById("sentence").innerHTML = sentenceHTML(draft);
+
+    const trig = document.getElementById("opt-trigger"); trig.innerHTML = "";
+    const groups = {};
+    Object.entries(TRIGGERS).forEach(([k, t]) => (groups[t.group] ||= []).push([k, t]));
+    Object.entries(groups).forEach(([g, items]) => {
+      const gl = document.createElement("div"); gl.className = "group-label"; gl.textContent = g; trig.appendChild(gl);
+      const o = document.createElement("div"); o.className = "opts"; o.setAttribute("role", "radiogroup"); o.setAttribute("aria-label", g);
+      items.forEach(([k, t]) => o.appendChild(chip(t.chip, draft.trigger === k, () => {
+        draft.trigger = k;
+        if (t.kind === "event" && draft.duration === "hold") draft.duration = 10000;
+        if (t.kind === "state" && draft.duration !== "hold") draft.duration = "hold";
+        renderEditor(); renderCode(draft);
+      })));
+      trig.appendChild(o);
+    });
+
+    const extra = document.getElementById("trigger-extra"); extra.innerHTML = "";
+    if (draft.trigger === "notifApp") {
+      const s = document.createElement("div"); s.className = "sub-opts"; s.setAttribute("role", "radiogroup"); s.setAttribute("aria-label", "Appli");
+      const l = document.createElement("label"); l.textContent = "Appli :"; s.appendChild(l);
+      Object.entries(APPS).forEach(([k, a]) => s.appendChild(chip(a.label, draft.app === k, () => { draft.app = k; renderEditor(); renderCode(draft); })));
+      extra.appendChild(s);
+    } else if (draft.trigger === "daily") {
+      const s = document.createElement("div"); s.className = "sub-opts";
+      const l = document.createElement("label"); l.htmlFor = "ed-time"; l.textContent = "Heure :";
+      const i = document.createElement("input"); i.type = "time"; i.id = "ed-time"; i.value = draft.time;
+      i.addEventListener("change", () => { if (i.value) { draft.time = i.value; document.getElementById("sentence").innerHTML = sentenceHTML(draft); renderCode(draft); } });
+      s.append(l, i); extra.appendChild(s);
+    }
+
+    const disp = document.getElementById("opt-display"); disp.innerHTML = ""; disp.setAttribute("role", "radiogroup"); disp.setAttribute("aria-label", "Afficher");
+    Object.entries(DISPLAYS).forEach(([k, d]) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "tile"; b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", String(draft.display === k));
+      b.appendChild(miniEl(FRAMES[k]())); const t = document.createElement("span"); t.textContent = d.label; b.appendChild(t);
+      b.addEventListener("click", () => { draft.display = k; renderEditor(); renderCode(draft); });
+      disp.appendChild(b);
+    });
+
+    const dur = document.getElementById("opt-duration"); dur.innerHTML = ""; dur.setAttribute("role", "radiogroup"); dur.setAttribute("aria-label", "Pendant");
+    const t = TRIGGERS[draft.trigger];
+    if (t.kind === "state") dur.appendChild(chip(t.hold[0].toUpperCase() + t.hold.slice(1), draft.duration === "hold", () => { draft.duration = "hold"; renderEditor(); renderCode(draft); }));
+    DURATIONS.forEach(ms => dur.appendChild(chip(fmtDur(ms), draft.duration === ms, () => { draft.duration = ms; renderEditor(); renderCode(draft); })));
+
+    document.getElementById("opt-night").setAttribute("aria-checked", String(!!draft.night));
+    document.getElementById("opt-prio").setAttribute("aria-checked", String(!!draft.prio));
+  }
+  document.getElementById("opt-night").addEventListener("click", () => { draft.night = !draft.night; renderEditor(); renderCode(draft); });
+  document.getElementById("opt-prio").addEventListener("click", () => { draft.prio = !draft.prio; renderEditor(); renderCode(draft); });
+  document.getElementById("btn-add").addEventListener("click", () => openEditor(null));
+  document.getElementById("ed-cancel").addEventListener("click", closeEditor);
+  document.getElementById("ed-save").addEventListener("click", () => {
+    const clean = { ...draft };
+    if (clean.trigger !== "notifApp") delete clean.app;
+    if (clean.trigger !== "daily") delete clean.time;
+    if (editingId) rules = rules.map(r => r.id === editingId ? { ...clean, id: editingId } : r);
+    else rules.push({ ...clean, id: "r" + Date.now().toString(36) });
+    lastRule = rules.find(r => r.id === (editingId || rules[rules.length - 1].id));
+    save(); renderList(); closeEditor(); refresh();
+  });
+  document.getElementById("ed-delete").addEventListener("click", () => {
+    rules = rules.filter(r => r.id !== editingId); if (lastRule && lastRule.id === editingId) lastRule = null;
+    save(); renderList(); closeEditor(); refresh();
+  });
+
+  // ---------- Under the hood ----------
+  const codeEl = document.getElementById("code");
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  function renderCode(r) {
+    if (!r) { codeEl.textContent = "// Aucune règle."; return; }
+    const t = TRIGGERS[r.trigger], d = DISPLAYS[r.display];
+    const prio = r.prio ? (t.kind === "state" && r.duration === "hold" ? 20 : 30) : (t.kind === "state" && r.duration === "hold" ? 0 : 10);
+    const slot = `"rule_${r.id || "nouvelle"}"`;
+    const showCall = d.toy
+      ? `show("${d.toy}", ${slot}, priority = ${prio}${r.duration === "hold" ? "" : `, durationMs = ${r.duration.toLocaleString("en").replace(/,/g, "_")}`})`
+      : `off(${slot})`;
+    const night = `op("or", op("greaterEqual", input("time.hour"), num(23)), op("less", input("time.hour"), num(6)))`;
+    const L = [];
+    L.push(`<span class="c">// ${esc(sentenceText(r))}</span>`);
+    L.push(`Script(`);
+    if (t.kind === "state" && r.duration === "hold") {
+      const cond = r.night ? `and(input("${t.input}"), op("not", ${night}))` : `input("${t.input}")`;
+      L.push(`  trigger = Trigger("tick", input("${t.input}"), TriggerEdge.CHANGE, initially = true),`);
+      L.push(`  blocks = listOf(branch(${cond},`);
+      L.push(`    listOf(${showCall}),`);
+      L.push(`    listOf(release(${slot}))))`);
+    } else {
+      let trig;
+      if (t.kind === "state") trig = `Trigger("tick", input("${t.input}"), TriggerEdge.RISING)`;
+      else if (r.trigger === "daily") { const [h, m] = r.time.split(":").map(Number); trig = `Trigger("calendar.daily", calendar = CalendarTrigger(hour = ${h}, minute = ${m}))`; }
+      else trig = `Trigger("${t.ev}")`;
+      L.push(`  trigger = ${trig},`);
+      const conds = [];
+      if (r.trigger === "notifApp") conds.push(`op("equal", event("package"), str("${APPS[r.app].pkg}"))`);
+      if (r.night) conds.push(`op("not", ${night})`);
+      if (conds.length) {
+        L.push(`  blocks = listOf(branch(${conds.length > 1 ? `and(${conds.join(", ")})` : conds[0]},`);
+        L.push(`    listOf(${showCall})))`);
+      } else L.push(`  blocks = listOf(${showCall})`);
+    }
+    L.push(`)`);
+    if (r.trigger === "notifApp") L.push(`<span class="w">// event("package") : le champ existe (NotificationSource.kt), la syntaxe exacte pour le lire est à confirmer</span>`);
+    codeEl.innerHTML = L.join("\n");
+  }
+
+  // ---------- Simulator ----------
+  let temps = []; // { rule, until, start, at }
+  let lastRule = null;
+  const holdSince = {};
+  const isNight = () => { const h = new Date().getHours(); return h >= 23 || h < 6; };
+  const logEl = document.getElementById("log");
+  const log = msg => {
+    const d = new Date(); const li = document.createElement("li");
+    li.textContent = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}  ${msg}`;
+    logEl.prepend(li); while (logEl.children.length > 5) logEl.lastChild.remove();
+  };
+  const flash = id => { const el = rulesEl.querySelector(`[data-id="${id}"]`); if (el) { el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 900); } };
+  const blockedByNight = r => r.night && isNight();
+
+  function fire(evName, app) {
+    const matched = rules.filter(r => r.on && (
+      (evName === "notif" && (r.trigger === "notifAny" || (r.trigger === "notifApp" && r.app === app))) ||
+      (evName === "shake" && r.trigger === "shake") ||
+      (evName === "daily" && r.trigger === "daily" && r.time === "08:00")
+    ));
+    const label = evName === "notif" ? `Notif ${APPS[app].label}` : evName === "shake" ? "Secousse" : "Il est 08:00";
+    if (!matched.length) { log(`${label} → aucune règle`); return; }
+    matched.forEach(r => {
+      if (blockedByNight(r)) { log(`${label} → ignorée (pas la nuit)`); return; }
+      const now = Date.now();
+      temps.push({ rule: r, start: now, until: now + r.duration, at: now });
+      lastRule = r; flash(r.id); log(`${label} → ${DISPLAYS[r.display].label}, ${fmtDur(r.duration)}`);
+    });
+    if (draft === null) renderCode(lastRule);
+    refresh();
+  }
+  function setState(name, val) {
+    state[name] = val;
+    if (val) holdSince[name] = Date.now();
+    const label = { flip: "Retourné", charging: "En charge", music: "Musique" }[name];
+    const matched = rules.filter(r => r.on && r.trigger === name);
+    matched.forEach(r => {
+      if (r.duration !== "hold" && val && !blockedByNight(r)) {
+        const now = Date.now(); temps.push({ rule: r, start: now, until: now + r.duration, at: now });
+      }
+      if (val) { lastRule = r; flash(r.id); }
+    });
+    log(`${label} : ${val ? "oui" : "non"}${matched.length ? "" : " → aucune règle"}`);
+    if (draft === null && lastRule) renderCode(lastRule);
+    refresh();
+  }
+  document.querySelectorAll("[data-event]").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.event === "notif") state.notifCount = Math.min(9, state.notifCount + 1);
+    fire(b.dataset.event, b.dataset.app);
+  }));
+  document.querySelectorAll("[data-state]").forEach(b => b.addEventListener("click", () => {
+    const v = b.getAttribute("aria-pressed") !== "true";
+    b.setAttribute("aria-pressed", String(v)); b.querySelector(".st").textContent = v ? "oui" : "non";
+    setState(b.dataset.state, v);
+  }));
+
+  const nowEl = document.getElementById("now-showing"), whyEl = document.getElementById("why"), barEl = document.getElementById("bar");
+  function refresh() {
+    const now = Date.now();
+    temps = temps.filter(t => t.until > now && t.rule.on && rules.includes(t.rule));
+    const cands = [];
+    rules.forEach(r => {
+      if (!r.on || r.duration !== "hold" || TRIGGERS[r.trigger].kind !== "state") return;
+      if (state[r.trigger] && !blockedByNight(r)) cands.push({ rule: r, prio: r.prio ? 20 : 0, at: holdSince[r.trigger] || 0 });
+    });
+    temps.forEach(t => cands.push({ rule: t.rule, prio: t.rule.prio ? 30 : 10, at: t.at, temp: t }));
+    cands.sort((a, b) => b.prio - a.prio || b.at - a.at);
+    const win = cands[0];
+    if (!win) {
+      paint(FRAMES.idle()); nowEl.textContent = "Rien"; whyEl.textContent = "Aucune règle active. Essaie « Retourner le téléphone ».";
+      barEl.style.width = "0";
+    } else {
+      const d = DISPLAYS[win.rule.display];
+      paint(FRAMES[win.rule.display]());
+      nowEl.textContent = d.label;
+      whyEl.textContent = sentenceText(win.rule) + (cands.length > 1 ? ` (${cands.length - 1} autre${cands.length > 2 ? "s" : ""} en attente)` : "");
+      if (win.temp) barEl.style.width = `${Math.max(0, (win.temp.until - now) / (win.temp.until - win.temp.start) * 100)}%`;
+      else barEl.style.width = "100%";
+    }
+    const d = new Date();
+    document.getElementById("sb-time").textContent = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+
+  renderList(); renderCode(rules[0]); refresh();
+  setInterval(refresh, 200);
+})();
+</script>
