@@ -233,7 +233,7 @@ input[type="range"] { width: 100%; accent-color: var(--ink); }
   <header class="top">
     <div class="eyebrow"><i></i>Maquette complète · GlyphWorks perso · Phone (4a) Pro</div>
     <h1>GlyphWorks</h1>
-    <p class="lede">Toute l'appli, écran par écran, telle qu'elle est dans le code (branche <code>regles-simples</code>), avec l'écran Règles simples déjà intégré. Tout est cliquable. Le dos du téléphone à droite montre ce que la matrice afficherait. Pour demander un changement, cite le numéro de l'écran (ex. « E4 : enlever la ligne Débit »).</p>
+    <p class="lede">Version 2, simplifiée : trois onglets (Jouets, Dessins, Règles), et les paramètres derrière la roue dentée. Les règles affichent un jouet ou un de tes dessins. Tout est cliquable, et le dos du téléphone à droite montre ce que la matrice afficherait. Pour demander un changement, cite le numéro de l'écran (ex. « E6 : … »).</p>
   </header>
 
   <div class="stage">
@@ -269,8 +269,8 @@ input[type="range"] { width: 100%; accent-color: var(--ink); }
         <h2>À savoir</h2>
         <div class="notes">
           <div class="note"><h3>Langue</h3><p>L'appli réelle est en anglais, sauf Règles simples (traduit). La maquette est en français : si tu valides, je traduis toute l'appli en français dans le code.</p></div>
-          <div class="note"><h3>Éditeurs simplifiés</h3><p>L'éditeur de dessins et l'éditeur de pipelines sont résumés ici (les vrais ont plus de gestes et d'options). Le reste est fidèle au code.</p></div>
-          <div class="note warn"><h3>Point à décider</h3><p>Les règles simples apparaissent aussi dans Pipelines › Mes projets, marquées « Jouet ». On pourrait les cacher là ou les marquer « Règle simple ».</p></div>
+          <div class="note"><h3>Ce qui a disparu</h3><p>Bibliothèque de pipelines, éditeur de blocs, créer un jouet, commandes perso, fonctions avancées et le tutoriel Pipeline Builder. Le moteur reste dans le code, mais on ne le voit plus.</p></div>
+          <div class="note warn"><h3>Pour le code</h3><p>« Afficher un de mes dessins » dans une règle demandera un peu de code en plus : aujourd'hui une règle ne sait montrer que le dessin choisi dans le jouet Dessin perso.</p></div>
         </div>
         <button class="btn" id="reset" type="button">Remettre la maquette à zéro</button>
       </div>
@@ -327,11 +327,12 @@ const TRIG = {
   CHARGING: { g: "Batterie et son", chip: "En charge", state: true, st: "charging", phrase: () => "le téléphone est en charge", hold: "tant qu'il charge" },
   MUSIC: { g: "Batterie et son", chip: "Musique en cours", state: true, st: "music", phrase: () => "de la musique joue", hold: "tant que la musique joue" },
 };
-const DISP = {
-  CLOCK: ["L'heure", "afficher l'heure", "◷", "clock"], WEATHER: ["La météo", "afficher la météo", "☼", "weather"],
-  BATTERY: ["La batterie", "afficher la batterie", "▭", "battery"], NOTIFICATIONS: ["Nb de notifs", "afficher le nombre de notifs", "✉", "notifications"],
-  CUSTOM: ["Mon dessin", "afficher mon dessin", "✎", "custom"], OFF: ["Éteindre", "éteindre la matrice", "⏻", "off"],
-};
+// What a rule can show: the predefined toys, then the user's own designs, then "off".
+const SHOW_TOYS = { clock: ["L'heure", "l'heure"], weather: ["La météo", "la météo"], battery: ["La batterie", "la batterie"], notifications: ["Nb de notifs", "le nombre de notifs"], moon: ["La lune", "la phase de lune"], solar: ["Le soleil", "la course du soleil"], timer: ["Le minuteur", "le minuteur"], visualizer: ["La musique", "le visualiseur musical"], eyes: ["Les yeux", "les yeux"], compass: ["La boussole", "la boussole"], ambient: ["Ambiant", "Ambiant"] };
+const showLabel = r => r.display === "OFF" ? "Éteindre" : r.display === "DESIGN" ? (designOf(r)?.name || "Mon dessin") : SHOW_TOYS[r.display][0];
+const showPhrase = r => r.display === "OFF" ? "éteindre la matrice" : r.display === "DESIGN" ? `afficher mon dessin « ${designOf(r)?.name || "?"} »` : `afficher ${SHOW_TOYS[r.display][1]}`;
+const showFrame = r => r.display === "OFF" ? blank() : r.display === "DESIGN" ? (designOf(r) ? designOf(r).frames[Math.floor(tick / 3) % designOf(r).frames.length].px.slice() : blank()) : draw(r.display);
+const designOf = r => S.designs.find(d => d.id === r.design) || null;
 const DURS = [5000, 10000, 30000, 60000];
 const fmtDur = ms => ms >= 60000 ? `${ms / 60000} min` : `${ms / 1000} s`;
 
@@ -346,22 +347,22 @@ const defaults = () => ({
   order: TOYS.map(t => t.id),
   opt: { clock: 0, dice: "D6", coin: 0, watts: true, pace: "4", timer: 5, vtheme: 0, vtune: 3, customId: "d1", weather: true },
   ambient: { bg: ["text_clock", "battery_gauge", "notifications", "weather"], auto: false, charging: true, night: true, shake: false },
-  settings: { capture: true, menu: false, toasts: false, h12: false, lucent: true, brightness: 70, auto: false, creator: "Thomas", advanced: true, setupOpen: false },
+  settings: { capture: true, menu: false, toasts: false, h12: false, lucent: true, brightness: 70, auto: false, creator: "Thomas", setupOpen: false },
   setup: { access: true, toy: true, notifPerm: true, mic: false, notifAccess: true, location: true, weather: true, alarms: false },
   designs: [
     { id: "d1", name: "Cœur", frames: [{ px: frameFrom(HEART), ms: 500 }], loop: true },
     { id: "d2", name: "Smiley", frames: [{ px: SMILE, ms: 400 }, { px: frameFrom(HEART), ms: 400 }], loop: true },
   ],
-  createSeg: 0, libSection: 0, counter: 7,
+  counter: 7,
   rules: [
-    { id: "r1", trigger: "FACE_DOWN", display: "CLOCK", dur: 0, on: true, night: false, prio: false },
-    { id: "r2", trigger: "NOTIF_APP", app: "whatsapp", display: "NOTIFICATIONS", dur: 10000, on: true, night: true, prio: true },
-    { id: "r3", trigger: "SHAKE", display: "WEATHER", dur: 30000, on: true, night: false, prio: false },
-    { id: "r4", trigger: "DAILY", time: "08:00", display: "WEATHER", dur: 30000, on: true, night: false, prio: false },
-    { id: "r5", trigger: "CHARGING", display: "BATTERY", dur: 0, on: false, night: false, prio: false },
+    { id: "r1", trigger: "FACE_DOWN", display: "clock", dur: 0, on: true, night: false, prio: false },
+    { id: "r2", trigger: "NOTIF_APP", app: "whatsapp", display: "DESIGN", design: "d1", dur: 10000, on: true, night: true, prio: true },
+    { id: "r3", trigger: "SHAKE", display: "weather", dur: 30000, on: true, night: false, prio: false },
+    { id: "r4", trigger: "DAILY", time: "08:00", display: "weather", dur: 30000, on: true, night: false, prio: false },
+    { id: "r5", trigger: "CHARGING", display: "battery", dur: 0, on: false, night: false, prio: false },
   ],
 });
-const KEY = "gw-full-mockup-v1";
+const KEY = "gw-full-mockup-v2";
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
 if (!S || !S.screen) S = defaults();
@@ -447,32 +448,34 @@ const ICONS = {
   toys: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg>',
   create: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20c3 0 5-1 5-4l9-9-3-3-9 9c-3 0-2 5-2 7z"/></svg>',
   settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>',
+  rules: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>',
   tuto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11v5c3 2 7 2 10 0v-5"/></svg>',
 };
-const TAB_OF = s => ({ E1: 0, E2: 0, E3: 1, E4: 1, E5: 1, E6: 1, E7: 1, E8: 1, E9: 1, E10: 2, E11: 3 })[s] ?? 0;
+const TAB_OF = s => ({ E1: 0, E2: 0, E3: 1, E4: 1, E5: 1, E6: 2, E7: 2 })[s] ?? -1;
 const SCREENS = [
   ["Jouets", [["E1", "Jouets (carrousel)"], ["E2", "Réglages d'un jouet"]]],
-  ["Créer › Dessins", [["E3", "Mes dessins"], ["E4", "Nouveau dessin"], ["E5", "Éditeur de dessin"]]],
-  ["Créer › Pipelines", [["E6", "Bibliothèque de pipelines"], ["E7", "Règles simples"], ["E8", "Modifier une règle"], ["E9", "Éditeur de pipeline (avancé)"]]],
-  ["Réglages & aide", [["E10", "Réglages"], ["E11", "Tutoriels"]]],
+  ["Dessins", [["E3", "Mes dessins"], ["E4", "Nouveau dessin"], ["E5", "Éditeur de dessin"]]],
+  ["Règles", [["E6", "Mes règles"], ["E7", "Modifier une règle"]]],
+  ["Paramètres (roue dentée)", [["E8", "Paramètres et tutoriels"]]],
 ];
-function go(screen) { U.menu = null; if (screen !== "E8") U.ruleDraft = null; if (screen === "E2") U.dialog = { kind: "toy", id: S.focus }; else if (screen === "E4") U.dialog = { kind: "newDesign", name: "", dyn: false }; else U.dialog = null;
-  if (screen === "E2") screen = "E1"; if (screen === "E4") { S.createSeg = 0; screen = "E3"; }
+function go(screen) { U.menu = null; if (screen !== "E7") U.ruleDraft = null; if (screen === "E2") U.dialog = { kind: "toy", id: S.focus }; else if (screen === "E4") U.dialog = { kind: "newDesign", name: "", dyn: false }; else U.dialog = null;
+  if (screen === "E2") screen = "E1"; if (screen === "E4") screen = "E3";
   if (screen === "E5" && !U.editDesign) U.editDesign = S.designs[0]?.id;
-  if (screen === "E8" && !U.ruleDraft) { U.ruleDraft = { ...S.rules[0] }; U.ruleNew = false; }
-  if (["E3"].includes(screen)) S.createSeg = 0; if (["E6","E7","E8","E9"].includes(screen)) { S.createSeg = 1; S.settings.advanced = true; }
+  if (screen === "E7" && !U.ruleDraft) { U.ruleDraft = { ...S.rules[0] }; U.ruleNew = false; }
+  if (screen === "E8" && S.screen !== "E8") U.backFrom = TAB_OF(S.screen) >= 0 ? ["E1", "E3", "E6"][TAB_OF(S.screen)] : "E1";
   S.screen = screen; save(); render(); }
 function toast(msg) { U.toast = msg; render(); clearTimeout(toast.t); toast.t = setTimeout(() => { U.toast = null; render(); }, 2400); }
 
 // ================= Screens =================
 function navHTML() {
   const tab = TAB_OF(S.screen);
-  const items = [["E1", "Jouets", "toys"], [S.createSeg && S.settings.advanced ? "E6" : "E3", "Créer", "create"], ["E10", "Réglages", "settings"], ["E11", "Tutoriels", "tuto"]];
-  const setupBad = !S.setup.access || !S.setup.toy;
-  return `<nav class="nav" aria-label="Onglets">${items.map(([s, l, ic], i) => `<button type="button" data-go="${s}" ${tab === i ? 'aria-current="page"' : ""}>${ICONS[ic]}<span>${l}${i === 2 && setupBad ? ' <span style="color:var(--accent)">●</span>' : ""}</span></button>`).join("")}</nav>`;
+  const items = [["E1", "Jouets", "toys"], ["E3", "Dessins", "create"], ["E6", "Règles", "rules"]];
+  return `<nav class="nav" aria-label="Onglets">${items.map(([s, l, ic], i) => `<button type="button" data-go="${s}" ${tab === i ? 'aria-current="page"' : ""}>${ICONS[ic]}<span>${l}</span></button>`).join("")}</nav>`;
 }
 function top(title, back) {
-  return back ? `<div class="appbar"><button class="back" data-go="${back}" aria-label="Retour" type="button">←</button><div class="ttl">${esc(title)}</div></div>` : `<div class="bigtitle">${esc(title)}</div>`;
+  if (back) return `<div class="appbar"><button class="back" data-go="${back}" aria-label="Retour" type="button">←</button><div class="ttl">${esc(title)}</div></div>`;
+  const setupBad = !S.setup.access || !S.setup.toy;
+  return `<div class="appbar" style="padding-bottom:0"><span style="flex:1"></span><button class="back" data-go="E8" aria-label="Paramètres" type="button" style="position:relative;display:grid;place-items:center">${ICONS.settings}${setupBad ? '<span style="position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--accent)"></span>' : ""}</button></div><div class="bigtitle" style="margin-top:-6px">${esc(title)}</div>`;
 }
 
 function E1() {
@@ -518,14 +521,12 @@ function toyDialog(id) {
       <p class="hint" style="margin:0">Les réglages de chaque jouet s'appliquent aussi dans Ambiant.</p>`; break;
     default: body = `<p class="hint" style="margin:0">Ce jouet n'a pas de réglages.</p>`;
   }
-  const adv = S.settings.advanced && id !== "ambient" ? `<div class="card tight" style="background:var(--card-2);margin-top:6px"><button class="row" data-go="E9" type="button"><span class="ico">⌥</span><div class="grow"><span class="t">Voir le pipeline d'origine</span><span class="s">Copie ce jouet pour le personnaliser</span></div></button><button class="row" data-a="toast:Choix d'un pipeline à surveiller pendant ce jouet (règles d'activation)" type="button"><span class="ico">ϟ</span><div class="grow"><span class="t">Règles d'activation</span></div></button></div>` : "";
   return `<div class="scrim" data-a="close"><div class="dialog" role="dialog" aria-label="${esc(t.name)}" data-stop>
-    <h2>${esc(t.name)}</h2>${body}${adv}<div class="acts"><button class="btn text" data-a="close" type="button">OK</button></div></div></div>`;
+    <h2>${esc(t.name)}</h2>${body}<div class="acts"><button class="btn text" data-a="close" type="button">OK</button></div></div></div>`;
 }
 
 function E3() {
-  const seg = S.settings.advanced ? `<div class="seg" role="radiogroup"><button role="radio" aria-checked="true" type="button">Dessins</button><button role="radio" aria-checked="false" data-go="E6" type="button">Pipelines</button></div>` : "";
-  return top("Mes dessins") + `<div class="scroll">${seg}
+  return top("Mes dessins") + `<div class="scroll">
     <p class="hint">Les dessins faits ici s'affichent sur la Glyph Matrix. Utilise « Afficher sur la Glyph Matrix » dans le menu ⋮ d'un dessin pour le mettre sur la matrice.</p>
     ${S.designs.length ? `<div class="grid2">${S.designs.map(d => `<div style="position:relative"><button class="dcard" data-a="openDesign:${d.id}" type="button" style="width:100%">${mxHTML(d.frames[0].px)}<span class="n">${esc(d.name || "Dessin sans nom")}</span><span class="m">${d.frames.length > 1 ? `${d.frames.length} images · animé` : "Image fixe"} · par ${esc(S.settings.creator || "—")}</span></button>
       <button class="kebab" aria-label="Plus d'options pour ce dessin" data-a="menu:${d.id}" type="button">⋮</button>
@@ -577,50 +578,26 @@ function E5() {
   </div>`;
 }
 
-function E6() {
-  const yours = S.rules.map(r => ({ name: ruleSentence(r), kind: "Jouet", applied: true, simple: true }));
-  yours.unshift({ name: "Mon Ambiant", kind: "Ambiant", applied: true }, { name: "Mes commandes et menus", kind: "Commandes", applied: true });
-  const q = U.search.toLowerCase();
-  const sec = S.libSection;
-  const listHTML = sec === 0 ? yours.filter(p => p.name.toLowerCase().includes(q)).map(p => `<div class="proj"><div style="display:flex;justify-content:space-between;align-items:center"><span class="mini">${p.kind}${p.simple ? ' <span style="color:var(--accent)">· règle simple</span>' : ""}</span><span>⋮</span></div><div class="n">${esc(p.name)}</div><div style="display:flex;justify-content:space-between;align-items:center"><span class="hint" style="margin:0">Appliqué · 13 × 13</span><button class="btn text" data-go="${p.simple ? "E7" : "E9"}" type="button">Ouvrir →</button></div></div>`).join("")
-    : (sec === 1 ? STARTERS : TOYS.map(t => [t.name, t.desc])).filter(([n]) => n.toLowerCase().includes(q)).map(([n, dsc]) => `<div class="proj"><span class="mini">${sec === 1 ? "Exemple" : "Jouet d'origine"}</span><div class="n">${esc(n)}</div><span class="hint" style="margin:0">${esc(dsc)}</span><div style="display:flex;gap:6px;justify-content:flex-end"><button class="btn text" data-go="E9" type="button">Voir les blocs</button><button class="btn primary" data-a="toast:Copie créée dans Mes projets" type="button">Copier</button></div></div>`).join("");
-  return top("Créer") + `<div class="scroll">
-    <div class="seg" role="radiogroup"><button role="radio" aria-checked="false" data-go="E3" type="button">Dessins</button><button role="radio" aria-checked="true" type="button">Pipelines</button></div>
-    <p class="hint">Crée des jouets, façonne Ambiant ou construis tes propres commandes.</p>
-    <div class="card"><span class="mini">Affichage actuel</span><b>Ambiant standard</b><span class="hint" style="margin:0">L'affichage par défaut est utilisé.</span></div>
-    <div class="section-h" style="color:var(--ink)">Commencer ici</div>
-    <button class="dest feature" data-go="E7" type="button"><span class="ico">ϟ</span><div class="grow"><span class="t">Règles simples</span><span class="s">Quand il se passe quelque chose, afficher quelque chose. Sans blocs.</span></div>→</button>
-    <button class="dest" data-go="E9" type="button"><span class="ico">☾</span><div class="grow"><span class="t">Personnaliser Ambiant</span><span class="s">Choisis les fonds et la façon dont ils changent.</span></div>→</button>
-    <button class="dest" data-go="E9" type="button"><span class="ico">▦</span><div class="grow"><span class="t">Créer un jouet</span><span class="s">Un nouveau jouet fait de blocs.</span></div>→</button>
-    <button class="dest" data-go="E1" type="button"><span class="ico">⊕</span><div class="grow"><span class="t">Ajouter une règle à un jouet</span><span class="s">Surveiller des événements pendant qu'un jouet tourne.</span></div>→</button>
-    <button class="dest" data-go="E9" type="button"><span class="ico">⌥</span><div class="grow"><span class="t">Commandes et menus perso</span><span class="s">Ce que fait chaque pression de la touche.</span></div>→</button>
-    <div class="chips"><button class="btn primary" data-go="E9" type="button">+ Nouveau</button><button class="btn" data-a="toast:Importer un pipeline (fichier)" type="button">Importer</button></div>
-    <input type="search" id="lib-search" placeholder="Chercher un projet" value="${esc(U.search)}">
-    <div class="seg" role="radiogroup">${["Mes projets", "Exemples", "Originaux"].map((l, i) => `<button role="radio" aria-checked="${sec === i}" data-a="lib:${i}" type="button">${l}</button>`).join("")}</div>
-    ${listHTML || `<p class="hint">Aucun résultat.</p>`}
-  </div>`;
-}
-
-// ---- simple rules ----
+// ---- rules ----
 function forText(r) { return r.dur === 0 ? TRIG[r.trigger].hold : `pendant ${fmtDur(r.dur)}`; }
-function ruleSentence(r) { return `Quand ${TRIG[r.trigger].phrase(r)}, ${DISP[r.display][1]} ${forText(r)}${r.night ? ", sauf la nuit" : ""}.`; }
-function whenLabel(r) { if (r.trigger === "NOTIF_APP") return r.app ? APPS[r.app][0] : "Notif"; if (r.trigger === "DAILY") return `Chaque jour à ${r.time}`; return TRIG[r.trigger].chip; }
-function whatLabel(r) { return `${DISP[r.display][0]} · ${r.dur === 0 ? TRIG[r.trigger].hold : fmtDur(r.dur)}${r.night ? " · pas la nuit" : ""}`; }
-function E7() {
-  return top("Règles simples", "E6") + `<div class="scroll nopad">
-    <p class="hint">Ce que la matrice affiche toute seule, selon ce qui se passe.</p>
-    ${!S.settings.advanced ? `<div class="card"><b>Les fonctions avancées sont désactivées</b><span class="hint" style="margin:0">Active-les pour que tes règles fonctionnent.</span><button class="btn primary" data-a="advOn" type="button" style="justify-self:start">Activer</button></div>` : ""}
+function ruleSentence(r) { return `Quand ${TRIG[r.trigger].phrase(r)}, ${showPhrase(r)} ${forText(r)}${r.night ? ", sauf la nuit" : ""}.`; }
+function whenLabel(r) { if (r.trigger === "NOTIF_APP") return r.app ? `Notif ${APPS[r.app][0]}` : "Notif"; if (r.trigger === "DAILY") return `Chaque jour à ${r.time}`; return TRIG[r.trigger].chip; }
+function whatLabel(r) { return `${showLabel(r)} · ${r.dur === 0 ? TRIG[r.trigger].hold : fmtDur(r.dur)}${r.night ? " · pas la nuit" : ""}`; }
+function E6() {
+  return top("Règles") + `<div class="scroll">
+    <p class="hint">Ce que la matrice affiche toute seule, selon ce qui se passe : un jouet ou un de tes dessins.</p>
     ${S.rules.length ? "" : `<p class="hint">Aucune règle pour l'instant. Ajoutes-en une, par exemple : afficher l'heure quand le téléphone est retourné.</p>`}
-    ${S.rules.map(r => `<div class="rule ${r.on ? "" : "off"}" data-rule="${r.id}"><button class="open" data-a="editRule:${r.id}" type="button"><span class="ico">${DISP[r.display][2]}</span><span class="grow"><span class="w">${esc(whenLabel(r))}</span><span class="x">${esc(whatLabel(r))}</span></span></button>${sw(r.on, `ruleOn:${r.id}`, "Règle active")}</div>`).join("")}
+    ${S.rules.map(r => `<div class="rule ${r.on ? "" : "off"}" data-rule="${r.id}"><button class="open" data-a="editRule:${r.id}" type="button"><span style="width:44px;flex:none">${mxHTML(showFrame(r))}</span><span class="grow"><span class="w">${esc(whenLabel(r))}</span><span class="x">${esc(whatLabel(r))}</span></span></button>${sw(r.on, `ruleOn:${r.id}`, "Règle active")}</div>`).join("")}
     <button class="btn" data-a="newRule" type="button" style="justify-content:center;padding:13px;border-style:dashed">+ Nouvelle règle</button>
-    <p class="hint">Les règles fonctionnent pendant qu'un jouet Glyph est sur la matrice. Chaque règle est un pipeline normal : tu peux l'ouvrir dans l'éditeur de blocs, mais ta prochaine modification ici le remplacera.</p>
+    <p class="hint">Les règles fonctionnent pendant qu'un jouet Glyph est sur la matrice (en veille, écran éteint).</p>
   </div>`;
 }
-function E8() {
-  const r = U.ruleDraft; if (!r) return E7();
+function E7() {
+  const r = U.ruleDraft; if (!r) return E6();
   const t = TRIG[r.trigger]; const groups = {};
   Object.entries(TRIG).forEach(([k, v]) => (groups[v.g] ||= []).push(k));
-  return top(U.ruleNew ? "Nouvelle règle" : "Modifier la règle", "E7") + `<div class="scroll nopad">
+  const tile = (key, label, frame, extra = "") => `<button class="tile" role="radio" aria-checked="${r.display === key && (key !== "DESIGN" || r.design === extra)}" data-a="rd:${key}${extra ? ":" + extra : ""}" type="button"><span style="width:46px">${mxHTML(frame)}</span>${esc(label)}</button>`;
+  return top(U.ruleNew ? "Nouvelle règle" : "Modifier la règle", "E6") + `<div class="scroll nopad">
     <div class="sentence" aria-live="polite">${esc(ruleSentence(r))}</div>
     <div class="step"><h3><b>1</b>Quand…</h3>
       ${Object.entries(groups).map(([g, ks]) => `<div class="mini">${g}</div><div class="chips">${ks.map(k => chip(r.trigger === k, `rt:${k}`, TRIG[k].chip)).join("")}</div>`).join("")}
@@ -628,14 +605,18 @@ function E8() {
       ${r.trigger === "DAILY" ? `<div class="chips" style="align-items:center"><label class="hint" for="rt-time">Heure :</label><input type="time" id="rt-time" value="${r.time}" style="border:1px solid var(--line);border-radius:10px;padding:5px 8px;background:var(--card)"></div>` : ""}
       ${(r.trigger === "NOTIF_ANY" || r.trigger === "NOTIF_APP") && !S.setup.notifAccess ? `<div class="card" style="background:var(--card-2)"><span class="hint" style="margin:0">L'accès aux notifications est désactivé : cette règle ne peut pas encore les voir.</span><button class="btn text" data-a="grantNotif" type="button" style="justify-self:start">Autoriser</button></div>` : ""}
     </div>
-    <div class="step"><h3><b>2</b>Afficher…</h3><div class="tiles">${Object.entries(DISP).map(([k, d]) => `<button class="tile" role="radio" aria-checked="${r.display === k}" data-a="rd:${k}" type="button"><span class="g">${d[2]}</span>${d[0]}</button>`).join("")}</div>
-      ${r.display === "CUSTOM" ? `<span class="hint">Affiche le dessin sélectionné dans Mes dessins.</span>` : ""}</div>
+    <div class="step"><h3><b>2</b>Afficher…</h3>
+      <div class="mini">Jouets</div>
+      <div class="tiles">${Object.entries(SHOW_TOYS).map(([id, [l]]) => tile(id, l, draw(id))).join("")}${tile("OFF", "Éteindre", blank())}</div>
+      <div class="mini">Mes dessins</div>
+      <div class="tiles">${S.designs.map(d => tile("DESIGN", d.name || "Sans nom", d.frames[0].px, d.id)).join("")}<button class="tile" data-go="E4" type="button"><span class="g" style="font-size:26px;line-height:46px">+</span>Nouveau dessin</button></div>
+    </div>
     <div class="step"><h3><b>3</b>Pendant…</h3><div class="chips">${t.state ? chip(r.dur === 0, "rdur:0", t.hold[0].toUpperCase() + t.hold.slice(1)) : ""}${DURS.map(ms => chip(r.dur === ms, `rdur:${ms}`, fmtDur(ms))).join("")}</div></div>
     <div class="card" style="background:var(--card-2);gap:4px"><span class="mini">Plus d'options</span>
       <div class="row" style="padding:6px 0"><div class="grow"><span class="t">Pas la nuit</span><span class="s">Ne rien afficher entre 23 h et 6 h</span></div>${sw(r.night, "rnight", "Pas la nuit")}</div>
       <div class="row" style="padding:6px 0"><div class="grow"><span class="t">Passe devant les autres</span><span class="s">Si deux règles veulent la matrice en même temps</span></div>${sw(r.prio, "rprio", "Prioritaire")}</div>
     </div>
-    <div style="display:flex;align-items:center;gap:4px">${U.ruleNew ? "" : `<button class="btn danger" data-a="delRule" type="button">Supprimer</button><button class="btn text" data-go="E9" type="button">Voir les blocs</button>`}<span style="flex:1"></span><button class="btn primary" data-a="saveRule" type="button" ${r.trigger === "NOTIF_APP" && !r.app ? "disabled" : ""}>Enregistrer</button></div>
+    <div style="display:flex;align-items:center;gap:4px">${U.ruleNew ? "" : `<button class="btn danger" data-a="delRule" type="button">Supprimer</button>`}<span style="flex:1"></span><button class="btn primary" data-a="saveRule" type="button" ${(r.trigger === "NOTIF_APP" && !r.app) || (r.display === "DESIGN" && !designOf(r)) ? "disabled" : ""}>Enregistrer</button></div>
   </div>`;
 }
 function appPickerDialog() {
@@ -645,25 +626,13 @@ function appPickerDialog() {
     <div class="acts"><button class="btn text" data-a="closeApp" type="button">Annuler</button></div></div></div>`;
 }
 
-function E9() {
-  return top("Éditeur de pipeline", "E6") + `<div class="scroll nopad">
-    <p class="hint">Aperçu simplifié de l'éditeur avancé actuel (canevas de blocs). Exemple : la règle « Retourné → l'heure ».</p>
-    <div class="chips">${["Contrôle", "Événements", "Affichage", "Dessin", "Variables", "Routines"].map(c => `<span class="chip">${c}</span>`).join("")}</div>
-    <div class="blk ev">Quand : à chaque mise à jour · condition <code style="background:rgba(255,255,255,.15)">orientation.faceDown</code> · déclenchement : changement · au démarrage si vrai</div>
-    <div class="blk"><b>Si</b> <code>orientation.faceDown</code>
-      <div class="inner"><div class="blk">Afficher le comportement <code>clock</code> · emplacement <code>main</code> · priorité <code>0</code> · durée <code>0 (jusqu'à remplacement)</code></div></div>
-      <b>Sinon</b><div class="inner"><div class="blk">Libérer l'emplacement <code>main</code></div></div></div>
-    <div class="card" style="background:var(--card-2)"><span class="mini">Inspecteur</span><span class="hint" style="margin:0">Réentrée : redémarrer · Priorité du script : 0 · Variables · Paramètres · Simulation (secouer, retourner, notif…)</span></div>
-    <div class="chips"><button class="btn" data-a="toast:Brouillon enregistré" type="button">Enregistrer le brouillon</button><button class="btn primary" data-a="toast:Appliqué" type="button">Appliquer</button></div>
-  </div>`;
-}
-
-function E10() {
+function E8() {
   const st = S.setup, se = S.settings;
   const crow = (ok, t, sOk, sBad, act) => `<button class="row" data-a="${act}" type="button"><span class="dot ${ok === null ? "" : ok ? "ok" : "bad"}"></span><div class="grow"><span class="t">${t}</span><span class="s ${ok ? "ok" : ok === false ? "bad" : ""}">${ok ? sOk : sBad}</span></div></button>`;
   const srow = (k, ic, t, s) => `<div class="row"><span class="ico">${ic}</span><div class="grow"><span class="t">${t}</span>${s ? `<span class="s">${s}</span>` : ""}</div>${sw(se[k], `set:${k}`, t)}</div>`;
   const bad = !st.access || !st.toy;
-  return top("Réglages") + `<div class="scroll">
+  const tutos = [["Tutoriel de la touche Essential", "Chaque pression animée, dans les deux modes"], ["Personnaliser Ambiant", "Choisir les fonds, les faire défiler, ajouter notifs et météo"], ["Créer ton propre dessin", "Une démo guidée de l'éditeur, chaque geste joué"], ["Céder la touche Essential", "Empêcher le système d'agir sur la touche pour que l'appli la reçoive"]];
+  return top("Paramètres", U.backFrom || "E1") + `<div class="scroll nopad">
     <div class="section-h">Configuration initiale ${bad ? '<span style="font-size:12px">● à terminer</span>' : ""}<button data-a="setupToggle" type="button">${se.setupOpen ? "Masquer ▲" : "Afficher ▼"}</button></div>
     ${se.setupOpen ? `<div class="card tight">
       ${crow(st.access, "Écoute de la touche Essential (service d'accessibilité)", "En marche : la touche Essential est capturée", "Désactivé : touche pour l'activer", "su:access")}
@@ -675,8 +644,8 @@ function E10() {
       ${crow(st.weather, "Météo et position", "Météo activée, position autorisée même verrouillé", "Facultatif · active la météo et la position", "su:weather")}
       ${crow(st.alarms, "Alarmes exactes (filet de sécurité du minuteur)", "Accordé", "Touche pour accorder", "su:alarms")}
       <button class="row" data-a="toast:Relance l'assistant de démarrage (rien n'est effacé)" type="button"><span class="ico">▷</span><div class="grow"><span class="t">Refaire la configuration</span><span class="s">Rouvre l'assistant du premier lancement. Rien n'est réinitialisé.</span></div></button>
-    </div><p class="hint">Des guides pas à pas pour les points délicats sont dans l'onglet Tutoriels.</p>` : ""}
-    <div class="section-h">Réglages de l'appli</div>
+    </div>` : ""}
+    <div class="section-h">Réglages</div>
     <div class="card tight">
       ${srow("capture", "⌨", "Capturer la touche Essential", "Activé : chaque pression pilote les jouets Glyph. Désactivé : la touche fonctionne normalement.")}
       ${srow("menu", "☰", "Mode menu de la touche Essential", "Double pression : sélecteur clignotant sur la matrice. Simple pression : jouet suivant, choisi automatiquement après quelques secondes.")}
@@ -686,25 +655,19 @@ function E10() {
       <div class="row" style="flex-wrap:wrap"><span class="ico">☀</span><div class="grow"><span class="t">Luminosité Glyph</span>
         <div style="display:flex;gap:8px;align-items:center"><button class="chip" role="switch" aria-checked="${se.auto}" data-a="set:auto" type="button">Auto</button><input type="range" id="bright" min="5" max="100" value="${se.brightness}" aria-label="Luminosité"></div></div></div>
       <div class="row"><span class="ico">👤</span><div class="grow"><span class="t">Nom de créateur</span><span class="s">Indiqué comme auteur sur tes nouveaux dessins.</span><input type="text" id="creator" value="${esc(se.creator)}" placeholder="Laisser vide pour ne pas créditer"></div></div>
-      <div class="row" style="align-items:flex-start"><span class="ico">⌥</span><div class="grow"><span class="t">Fonctions avancées</span><span class="s">Garde la sélection de jouets et Ambiant habituels, ou active les règles d'événements et les affichages programmables.</span>
-        <div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px"><span style="font-size:14px">Activer le Pipeline Builder</span>${sw(se.advanced, "set:advanced", "Fonctions avancées")}</div>
-        ${se.advanced ? `<button class="btn" data-go="E6" type="button" style="justify-self:start;margin-top:4px">Ouvrir le Pipeline Builder</button>` : ""}</div></div>
-      <button class="row" data-a="toast:GlyphWorks 3.5.0-dev perso · AGPL-3.0" type="button"><span class="ico">ⓘ</span><div class="grow"><span class="t">À propos</span><span class="s">Version, licence, code source</span></div></button>
     </div>
+    <div class="section-h">Tutoriels</div>
+    <div class="card tight">${tutos.map(([t, s]) => `<button class="row" data-a="toast:Ouvre le tutoriel « ${esc(t)} »" type="button"><div class="grow"><span class="t">${t}</span><span class="s">${s}</span></div><span>›</span></button>`).join("")}</div>
+    <div class="card tight"><button class="row" data-a="toast:GlyphWorks 3.5.0-dev perso · AGPL-3.0" type="button"><span class="ico">ⓘ</span><div class="grow"><span class="t">À propos</span><span class="s">Version, licence, code source</span></div></button></div>
   </div>`;
-}
-function E11() {
-  const items = [["Tutoriel de la touche Essential", "Chaque pression animée, dans les deux modes"], ["Personnaliser Ambiant", "Choisir les fonds, les faire défiler, ajouter notifs et météo"], ["Créer ton propre dessin", "Une démo guidée de l'éditeur, chaque geste joué"], ["Céder la touche Essential", "Empêcher le système d'agir sur la touche pour que l'appli la reçoive"], ["Pipeline Builder", "Un premier comportement, puis Ambiant, jouets et commandes"]];
-  return top("Tutoriels") + `<div class="scroll"><p class="hint">De courts guides pour les parties les moins évidentes de l'appli. Touche un sujet.</p>
-    <div class="card tight">${items.map(([t, s]) => `<button class="row" data-a="toast:Ouvre le tutoriel « ${esc(t)} »" type="button"><div class="grow"><span class="t">${t}</span><span class="s">${s}</span></div><span>›</span></button>`).join("")}</div></div>`;
 }
 
 // ================= Render =================
 const screenEl = document.getElementById("screen");
 function render() {
   const d = new Date();
-  const fn = { E1, E3, E5, E6, E7, E8, E9, E10, E11 }[S.screen] || E1;
-  const sub = ["E5", "E7", "E8", "E9"].includes(S.screen);
+  const fn = { E1, E3, E5, E6, E7, E8 }[S.screen] || E1;
+  const sub = ["E5", "E7", "E8"].includes(S.screen);
   let html = `<div class="status"><span>${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}</span><span>●●● 82 %</span></div>` + fn() + (sub ? "" : navHTML());
   if (U.dialog?.kind === "toy") html += toyDialog(U.dialog.id);
   if (U.dialog?.kind === "newDesign") html += newDesignDialog(U.dialog);
@@ -743,7 +706,7 @@ function act(a, el) {
     case "rename": U.menu = null; U.dialog = { kind: "rename", id: v, name: S.designs.find(d => d.id === v).name }; break;
     case "doRename": { const d = S.designs.find(x => x.id === U.dialog.id); d.name = document.getElementById("rn").value.trim() || d.name; U.dialog = null; break; }
     case "dup": { const d = S.designs.find(x => x.id === v); S.designs.push({ ...JSON.parse(JSON.stringify(d)), id: "d" + Date.now(), name: d.name + " (copie)" }); U.menu = null; break; }
-    case "del": S.designs = S.designs.filter(d => d.id !== v); U.menu = null; break;
+    case "del": if (S.rules.some(r => r.design === v)) { toast("Ce dessin est utilisé par une règle : change la règle d'abord."); return; } S.designs = S.designs.filter(d => d.id !== v); U.menu = null; break;
     case "openDesign": U.editDesign = v; U.frameIx = 0; U.history = []; U.future = []; U.playing = false; S.screen = "E5"; break;
     case "nd": U.dialog.dyn = v === "dyn"; U.dialog.name = document.getElementById("nd-name").value; break;
     case "createDesign": { const name = document.getElementById("nd-name").value.trim() || "Mon dessin"; const d = { id: "d" + Date.now(), name, frames: [{ px: blank(), ms: 400 }], loop: U.dialog.dyn }; if (U.dialog.dyn) d.frames.push({ px: blank(), ms: 400 }); S.designs.push(d); U.dialog = null; U.editDesign = d.id; U.frameIx = 0; U.history = []; S.screen = "E5"; break; }
@@ -761,12 +724,11 @@ function act(a, el) {
     case "ms": editFrame(d => { const f = d.frames[U.frameIx]; f.ms = Math.min(5000, Math.max(100, f.ms + +v)); }); break;
     case "loop": { const d = S.designs.find(x => x.id === U.editDesign); d.loop = !d.loop; break; }
     case "lib": S.libSection = +v; break;
-    case "advOn": S.settings.advanced = true; break;
     case "ruleOn": { const x = S.rules.find(r => r.id === v); x.on = !x.on; break; }
-    case "editRule": U.ruleDraft = { ...S.rules.find(r => r.id === v) }; U.ruleNew = false; S.screen = "E8"; break;
-    case "newRule": U.ruleDraft = { id: "r" + Date.now().toString(36), trigger: "FACE_DOWN", display: "CLOCK", dur: 0, on: true, night: false, prio: false, time: "08:00" }; U.ruleNew = true; S.screen = "E8"; break;
+    case "editRule": U.ruleDraft = { ...S.rules.find(r => r.id === v) }; U.ruleNew = false; S.screen = "E7"; break;
+    case "newRule": U.ruleDraft = { id: "r" + Date.now().toString(36), trigger: "FACE_DOWN", display: "clock", dur: 0, on: true, night: false, prio: false, time: "08:00" }; U.ruleNew = true; S.screen = "E7"; break;
     case "rt": { const was = TRIG[r.trigger].state; r.trigger = v; const now = TRIG[v].state; if (now && !was) r.dur = 0; if (!now && r.dur === 0) r.dur = 10000; if (v === "DAILY" && !r.time) r.time = "08:00"; if (v === "NOTIF_APP" && !r.app) U.appPicker = true; break; }
-    case "rd": r.display = v; break;
+    case "rd": r.display = v; if (v === "DESIGN") r.design = w; break;
     case "rdur": r.dur = +v; break;
     case "rnight": r.night = !r.night; break;
     case "rprio": r.prio = !r.prio; break;
@@ -774,10 +736,10 @@ function act(a, el) {
     case "closeApp": U.appPicker = false; break;
     case "pickApp": r.app = v; U.appPicker = false; break;
     case "grantNotif": S.setup.notifAccess = true; break;
-    case "saveRule": { const c = { ...r }; if (c.trigger !== "NOTIF_APP") delete c.app; if (U.ruleNew) S.rules.push(c); else S.rules = S.rules.map(x => x.id === c.id ? c : x); U.ruleDraft = null; S.screen = "E7"; toast("Règle enregistrée"); save(); return; }
+    case "saveRule": { const c = { ...r }; if (c.trigger !== "NOTIF_APP") delete c.app; if (U.ruleNew) S.rules.push(c); else S.rules = S.rules.map(x => x.id === c.id ? c : x); if (c.display !== "DESIGN") delete c.design; U.ruleDraft = null; S.screen = "E6"; toast("Règle enregistrée"); save(); return; }
     case "delRule": U.dialog = { kind: "confirmDelRule" }; break;
-    case "doDelRule": S.rules = S.rules.filter(x => x.id !== r.id); U.dialog = null; U.ruleDraft = null; S.screen = "E7"; break;
-    case "set": S.settings[v] = !S.settings[v]; if (v === "advanced" && !S.settings.advanced) S.createSeg = 0; break;
+    case "doDelRule": S.rules = S.rules.filter(x => x.id !== r.id); U.dialog = null; U.ruleDraft = null; S.screen = "E6"; break;
+    case "set": S.settings[v] = !S.settings[v]; break;
     case "setupToggle": S.settings.setupOpen = !S.settings.setupOpen; break;
     case "su": S.setup[v] = !S.setup[v]; break;
     default: return;
@@ -823,7 +785,7 @@ simEl.addEventListener("click", e => {
     if (k === "notif") U.notifCount = Math.min(9, U.notifCount + 1);
     const rs = S.rules.filter(r => r.on && ((k === "notif" && (r.trigger === "NOTIF_ANY" || (r.trigger === "NOTIF_APP" && r.app === app))) || (k === "shake" && r.trigger === "SHAKE") || (k === "daily" && r.trigger === "DAILY" && r.time === "08:00")));
     const label = ev.textContent; if (!rs.length) log(`${label} → aucune règle`);
-    rs.forEach(r => { if (r.night && isNight()) { log(`${label} → ignorée (pas la nuit)`); return; } U.temps.push({ r, until: Date.now() + r.dur, at: Date.now() }); log(`${label} → ${DISP[r.display][0]}, ${fmtDur(r.dur)}`); const el = screenEl.querySelector(`[data-rule="${r.id}"]`); if (el) { el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 900); } });
+    rs.forEach(r => { if (r.night && isNight()) { log(`${label} → ignorée (pas la nuit)`); return; } U.temps.push({ r, until: Date.now() + r.dur, at: Date.now() }); log(`${label} → ${showLabel(r)}, ${fmtDur(r.dur)}`); const el = screenEl.querySelector(`[data-rule="${r.id}"]`); if (el) { el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 900); } });
   }
 });
 const rearEl = document.getElementById("rear"); const leds = [];
@@ -835,7 +797,7 @@ function rear() {
   U.temps.forEach(x => cands.push({ r: x.r, p: x.r.prio ? 30 : 10, at: x.at, x }));
   cands.sort((a, b) => b.p - a.p || b.at - a.at);
   const win = cands[0]; let frame, nowTxt, why;
-  if (win) { frame = draw(DISP[win.r.display][3]); nowTxt = DISP[win.r.display][0]; why = ruleSentence(win.r) + (win.x ? ` Encore ${Math.ceil((win.x.until - t) / 1000)} s.` : ""); }
+  if (win) { frame = showFrame(win.r); nowTxt = showLabel(win.r); why = ruleSentence(win.r) + (win.x ? ` Encore ${Math.ceil((win.x.until - t) / 1000)} s.` : ""); }
   else { frame = draw(S.toy); nowTxt = TOY[S.toy]?.name || "—"; why = "Jouet sélectionné. Touche Essential (simulateur) : jouet suivant ou action."; }
   const b = (S.settings.auto ? 80 : S.settings.brightness) / 100;
   frame.forEach((v, i) => { leds[i].style.opacity = v ? (0.1 + v * 0.9 * (0.35 + 0.65 * b)).toFixed(2) : "0.06"; });
