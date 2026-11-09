@@ -1,0 +1,85 @@
+<resources>
+    <string name="simple_rules_title">Simple rules</string>
+    <string name="simple_rules_intro">What the Matrix shows on its own, depending on what happens.</string>
+    <string name="simple_rules_destination_detail">When something happens, show something. No blocks needed.</string>
+    <string name="simple_rules_new">New rule</string>
+    <string name="simple_rules_edit">Edit rule</string>
+    <string name="simple_rules_back">Back</string>
+    <string name="simple_rules_empty">No rules yet. Add one, for example: show the time when the phone is face down.</string>
+    <string name="simple_rules_runs_note">Rules run while a Glyph toy is on the Matrix. Each rule is a normal pipeline: you can open it in the block editor, but your next change here replaces it.</string>
+    <string name="simple_rules_advanced_title">Advanced features are off</string>
+    <string name="simple_rules_advanced_body">Simple rules use the pipeline engine. Switch on Advanced features so your rules can run.</string>
+    <string name="simple_rules_advanced_enable">Switch on</string>
+    <string name="simple_rules_toggle">Rule on</string>
+
+    <string name="simple_rules_step_when">When…</string>
+    <string name="simple_rules_step_show">Show…</string>
+    <string name="simple_rules_step_for">For…</string>
+
+    <string name="simple_rules_group_phone">Phone</string>
+    <string name="simple_rules_group_notifications">Notifications</string>
+    <string name="simple_rules_group_time">Time</string>
+    <string name="simple_rules_group_power">Battery and sound</string>
+
+    <string name="simple_rules_trigger_face_down">Face down</string>
+    <string name="simple_rules_trigger_shake">Shaken</string>
+    <string name="simple_rules_trigger_notification_any">Any notification</string>
+    <string name="simple_rules_trigger_notification_app">Notification from an app…</string>
+    <string name="simple_rules_trigger_daily">Every day at…</string>
+    <string name="simple_rules_trigger_charging">Charging</string>
+    <string name="simple_rules_trigger_music">Music playing</string>
+
+    <string name="simple_rules_phrase_face_down">I turn the phone face down</string>
+    <string name="simple_rules_phrase_shake">I shake the phone</string>
+    <string name="simple_rules_phrase_notification_any">I get a notification</string>
+    <string name="simple_rules_phrase_notification_app">I get a notification from %1$s</string>
+    <string name="simple_rules_phrase_notification_app_unset">I get a notification from an app</string>
+    <string name="simple_rules_phrase_daily">it is %1$s</string>
+    <string name="simple_rules_phrase_charging">the phone is charging</string>
+    <string name="simple_rules_phrase_music">music is playing</string>
+
+    <string name="simple_rules_hold_face_down">while it is face down</string>
+    <string name="simple_rules_hold_charging">while it is charging</string>
+    <string name="simple_rules_hold_music">while music is playing</string>
+
+    <string name="simple_rules_display_clock">The time</string>
+    <string name="simple_rules_display_weather">The weather</string>
+    <string name="simple_rules_display_battery">The battery</string>
+    <string name="simple_rules_display_notifications">Notification count</string>
+    <string name="simple_rules_display_custom">My design</string>
+    <string name="simple_rules_display_off">Turn off</string>
+
+    <string name="simple_rules_action_clock">show the time</string>
+    <string name="simple_rules_action_weather">show the weather</string>
+    <string name="simple_rules_action_battery">show the battery</string>
+    <string name="simple_rules_action_notifications">show the notification count</string>
+    <string name="simple_rules_action_custom">show my design</string>
+    <string name="simple_rules_action_off">turn the Matrix off</string>
+
+    <string name="simple_rules_for_duration">for %1$s</string>
+    <string name="simple_rules_seconds">%1$d s</string>
+    <string name="simple_rules_minutes">%1$d min</string>
+    <string name="simple_rules_sentence">When %1$s, %2$s %3$s.</string>
+    <string name="simple_rules_sentence_night">When %1$s, %2$s %3$s, except at night.</string>
+
+    <string name="simple_rules_app_label">App:</string>
+    <string name="simple_rules_app_choose">Choose an app</string>
+    <string name="simple_rules_app_search">Search apps</string>
+    <string name="simple_rules_time_label">Time:</string>
+    <string name="simple_rules_notification_access">Notification access is off, so this rule cannot see notifications yet.</string>
+    <string name="simple_rules_notification_access_open">Allow</string>
+    <string name="simple_rules_custom_hint">Shows the design currently selected in My designs.</string>
+
+    <string name="simple_rules_more">More options</string>
+    <string name="simple_rules_night">Not at night</string>
+    <string name="simple_rules_night_detail">Nothing between 11 pm and 6 am</string>
+    <string name="simple_rules_important">Takes priority</string>
+    <string name="simple_rules_important_detail">When two rules want the Matrix at the same time</string>
+
+    <string name="simple_rules_save">Save</string>
+    <string name="simple_rules_delete">Delete</string>
+    <string name="simple_rules_cancel">Cancel</string>
+    <string name="simple_rules_delete_title">Delete this rule?</string>
+    <string name="simple_rules_view_blocks">View blocks</string>
+    <string name="simple_rules_ok">OK</string>
+</resources>

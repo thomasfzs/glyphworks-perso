@@ -7,6 +7,7 @@ import kotlinx.serialization.json.Json
 import space.linuxct.glyphworks.core.*
 import space.linuxct.glyphworks.pipeline.native.NativeLibrary
 import space.linuxct.glyphworks.pipeline.native.NativeCatalog
+import space.linuxct.glyphworks.pipeline.simple.SimpleRuleCompiler
 import space.linuxct.glyphworks.pipeline.store.PipelineStore
 import space.linuxct.glyphworks.pipeline.store.PipelineReferences
 import space.linuxct.glyphworks.pipeline.templates.BuiltinPipelines
@@ -91,7 +92,7 @@ class PipelineController(
     }
     fun attachManager(value: ScreenManager) { manager = value; if (controllerMode) value.setControllerScreen(advancedScreen()) }
     fun screens(): List<GlyphScreen> = builtins.map { (id, document) -> screen(id, document) } +
-        if (advancedFeaturesEnabled) applied.values.filter { it.entry()?.kind == ProgramKind.TOY }.map { screen("pipeline_${it.id}", it) } else emptyList()
+        if (advancedFeaturesEnabled) applied.values.filter { it.entry()?.kind == ProgramKind.TOY && !SimpleRuleCompiler.isGenerated(it) }.map { screen("pipeline_${it.id}", it) } else emptyList()
     private fun screen(id: String, document: PipelineDocument) = PipelineScreen(id, id.startsWith("pipeline_") || id in setOf("ambient", "dice", "coin", "dino", "bottle", "counter", "breathing", "timer", "custom"), document.entry()?.immediateAction == true, this)
     private fun advancedScreen() = PipelineScreen(ADVANCED_ID, true, projectDocument(controllerId)?.entry()?.immediateAction == true, this)
     fun projects() = applied.values.toList()

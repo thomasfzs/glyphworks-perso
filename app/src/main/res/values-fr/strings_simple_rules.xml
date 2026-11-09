@@ -1,0 +1,85 @@
+<resources>
+    <string name="simple_rules_title">Règles simples</string>
+    <string name="simple_rules_intro">Ce que la matrice affiche toute seule, selon ce qui se passe.</string>
+    <string name="simple_rules_destination_detail">Quand il se passe quelque chose, afficher quelque chose. Sans blocs.</string>
+    <string name="simple_rules_new">Nouvelle règle</string>
+    <string name="simple_rules_edit">Modifier la règle</string>
+    <string name="simple_rules_back">Retour</string>
+    <string name="simple_rules_empty">Aucune règle pour l\'instant. Ajoutes-en une, par exemple : afficher l\'heure quand le téléphone est retourné.</string>
+    <string name="simple_rules_runs_note">Les règles fonctionnent pendant qu\'un jouet Glyph est sur la matrice. Chaque règle est un pipeline normal : tu peux l\'ouvrir dans l\'éditeur de blocs, mais ta prochaine modification ici le remplacera.</string>
+    <string name="simple_rules_advanced_title">Les fonctions avancées sont désactivées</string>
+    <string name="simple_rules_advanced_body">Les règles simples utilisent le moteur de pipelines. Active les fonctions avancées pour que tes règles fonctionnent.</string>
+    <string name="simple_rules_advanced_enable">Activer</string>
+    <string name="simple_rules_toggle">Règle active</string>
+
+    <string name="simple_rules_step_when">Quand…</string>
+    <string name="simple_rules_step_show">Afficher…</string>
+    <string name="simple_rules_step_for">Pendant…</string>
+
+    <string name="simple_rules_group_phone">Téléphone</string>
+    <string name="simple_rules_group_notifications">Notifications</string>
+    <string name="simple_rules_group_time">Heure</string>
+    <string name="simple_rules_group_power">Batterie et son</string>
+
+    <string name="simple_rules_trigger_face_down">Retourné</string>
+    <string name="simple_rules_trigger_shake">Secoué</string>
+    <string name="simple_rules_trigger_notification_any">N\'importe quelle notif</string>
+    <string name="simple_rules_trigger_notification_app">Notif d\'une appli…</string>
+    <string name="simple_rules_trigger_daily">Chaque jour à…</string>
+    <string name="simple_rules_trigger_charging">En charge</string>
+    <string name="simple_rules_trigger_music">Musique en cours</string>
+
+    <string name="simple_rules_phrase_face_down">je retourne le téléphone</string>
+    <string name="simple_rules_phrase_shake">je secoue le téléphone</string>
+    <string name="simple_rules_phrase_notification_any">je reçois une notif</string>
+    <string name="simple_rules_phrase_notification_app">je reçois une notif de %1$s</string>
+    <string name="simple_rules_phrase_notification_app_unset">je reçois une notif d\'une appli</string>
+    <string name="simple_rules_phrase_daily">il est %1$s</string>
+    <string name="simple_rules_phrase_charging">le téléphone est en charge</string>
+    <string name="simple_rules_phrase_music">de la musique joue</string>
+
+    <string name="simple_rules_hold_face_down">tant qu\'il est retourné</string>
+    <string name="simple_rules_hold_charging">tant qu\'il charge</string>
+    <string name="simple_rules_hold_music">tant que la musique joue</string>
+
+    <string name="simple_rules_display_clock">L\'heure</string>
+    <string name="simple_rules_display_weather">La météo</string>
+    <string name="simple_rules_display_battery">La batterie</string>
+    <string name="simple_rules_display_notifications">Nb de notifs</string>
+    <string name="simple_rules_display_custom">Mon dessin</string>
+    <string name="simple_rules_display_off">Éteindre</string>
+
+    <string name="simple_rules_action_clock">afficher l\'heure</string>
+    <string name="simple_rules_action_weather">afficher la météo</string>
+    <string name="simple_rules_action_battery">afficher la batterie</string>
+    <string name="simple_rules_action_notifications">afficher le nombre de notifs</string>
+    <string name="simple_rules_action_custom">afficher mon dessin</string>
+    <string name="simple_rules_action_off">éteindre la matrice</string>
+
+    <string name="simple_rules_for_duration">pendant %1$s</string>
+    <string name="simple_rules_seconds">%1$d s</string>
+    <string name="simple_rules_minutes">%1$d min</string>
+    <string name="simple_rules_sentence">Quand %1$s, %2$s %3$s.</string>
+    <string name="simple_rules_sentence_night">Quand %1$s, %2$s %3$s, sauf la nuit.</string>
+
+    <string name="simple_rules_app_label">Appli :</string>
+    <string name="simple_rules_app_choose">Choisir une appli</string>
+    <string name="simple_rules_app_search">Chercher une appli</string>
+    <string name="simple_rules_time_label">Heure :</string>
+    <string name="simple_rules_notification_access">L\'accès aux notifications est désactivé : cette règle ne peut pas encore les voir.</string>
+    <string name="simple_rules_notification_access_open">Autoriser</string>
+    <string name="simple_rules_custom_hint">Affiche le dessin sélectionné dans Mes dessins.</string>
+
+    <string name="simple_rules_more">Plus d\'options</string>
+    <string name="simple_rules_night">Pas la nuit</string>
+    <string name="simple_rules_night_detail">Ne rien afficher entre 23 h et 6 h</string>
+    <string name="simple_rules_important">Passe devant les autres</string>
+    <string name="simple_rules_important_detail">Si deux règles veulent la matrice en même temps</string>
+
+    <string name="simple_rules_save">Enregistrer</string>
+    <string name="simple_rules_delete">Supprimer</string>
+    <string name="simple_rules_cancel">Annuler</string>
+    <string name="simple_rules_delete_title">Supprimer cette règle ?</string>
+    <string name="simple_rules_view_blocks">Voir les blocs</string>
+    <string name="simple_rules_ok">OK</string>
+</resources>
