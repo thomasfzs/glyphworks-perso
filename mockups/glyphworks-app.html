@@ -1,0 +1,855 @@
+<title>GlyphWorks perso</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: the app (front of the phone) on the left; on the right the back of the phone (Glyph Matrix), the screen map and the simulator. Nothing OS vernacular: Geist, dot type, ink + one red. */
+:root {
+  --bg: #E9E9E6;
+  --app: #F6F6F4;
+  --card: #FFFFFF;
+  --card-2: #EDEDEA;
+  --ink: #121212;
+  --muted: #6A6A64;
+  --line: #D6D6D1;
+  --accent: #D71921;
+  --good: #1E7F4F;
+  --glass: #0B0B0B;
+  --led: #F3F3EF;
+  --f-display: "Doto", "Geist Mono", ui-monospace, monospace;
+  --f-body: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "Geist Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0C0C0B; --app: #121211; --card: #1C1C1B; --card-2: #262624; --ink: #F1F1EC; --muted: #9C9C94;
+    --line: #2F2F2C; --accent: #EC3038; --good: #4CC38A; --glass: #050505; --led: #F3F3EF; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0C0C0B; --app: #121211; --card: #1C1C1B; --card-2: #262624; --ink: #F1F1EC; --muted: #9C9C94;
+  --line: #2F2F2C; --accent: #EC3038; --good: #4CC38A; --glass: #050505; --led: #F3F3EF; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font: 15px/1.45 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 48px;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 24px; }
+header.top { display: grid; gap: 6px; max-width: 75ch; }
+.eyebrow { font: 500 12px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); display: flex; gap: 10px; align-items: center; }
+.eyebrow i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+h1 { font: 900 clamp(34px, 6vw, 54px)/1 var(--f-display); margin: 0; }
+.lede { margin: 0; color: var(--muted); }
+.stage { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 28px; align-items: start; }
+@media (max-width: 900px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+.label { font: 500 11.5px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+
+/* ---------- Phone ---------- */
+.phone { width: 100%; max-width: 400px; margin: 0 auto; background: var(--glass); border-radius: 46px; padding: 10px; box-shadow: 0 24px 60px -24px rgba(0,0,0,.5); }
+.screen { background: var(--app); border-radius: 36px; height: 780px; max-height: 86vh; min-height: 600px; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+.status { display: flex; justify-content: space-between; padding: 12px 24px 0; font: 12px var(--f-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.appbar { display: flex; align-items: center; gap: 6px; padding: 6px 14px 4px; min-height: 48px; }
+.appbar .back { border: 0; background: none; width: 40px; height: 40px; border-radius: 50%; font-size: 20px; }
+.appbar .back:hover { background: var(--card-2); }
+.appbar .ttl { font: 600 18px var(--f-body); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bigtitle { font: 600 32px/1.1 var(--f-body); margin: 4px 18px 10px; letter-spacing: -.01em; }
+.scroll { flex: 1; overflow-y: auto; min-height: 0; padding: 0 16px 110px; display: flex; flex-direction: column; gap: 12px; }
+.scroll.nopad { padding-bottom: 24px; }
+.scroll > * { flex-shrink: 0; }
+
+/* nav pill */
+.nav { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 4px; padding: 6px; border-radius: 999px; background: color-mix(in srgb, var(--card) 86%, transparent); backdrop-filter: blur(14px); border: 1px solid var(--line); box-shadow: 0 10px 30px -12px rgba(0,0,0,.35); z-index: 5; }
+.nav button { border: 0; background: transparent; border-radius: 999px; padding: 8px 12px; display: flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 500; color: var(--muted); }
+.nav button[aria-current="page"] { background: var(--ink); color: var(--app); }
+.nav svg { width: 18px; height: 18px; }
+.fab { position: absolute; right: 18px; bottom: 82px; width: 56px; height: 56px; border-radius: 18px; border: 0; background: var(--ink); color: var(--app); font-size: 28px; z-index: 5; box-shadow: 0 10px 24px -10px rgba(0,0,0,.5); }
+
+/* common */
+.card { background: var(--card); border-radius: 22px; padding: 16px; display: grid; gap: 10px; }
+.card.tight { padding: 0; gap: 0; overflow: hidden; }
+.row { display: flex; gap: 12px; align-items: center; padding: 13px 16px; text-align: left; width: 100%; border: 0; background: transparent; }
+.row + .row { border-top: 1px solid var(--line); }
+button.row:hover { background: var(--card-2); }
+.row .grow { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.row .t { font-weight: 500; font-size: 15px; }
+.row .s { font-size: 12.5px; color: var(--muted); }
+.row .s.ok { color: var(--good); }
+.row .s.bad { color: var(--accent); }
+.ico { width: 36px; height: 36px; border-radius: 50%; background: var(--card-2); display: grid; place-items: center; flex: none; font-size: 16px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--line); }
+.dot.ok { background: var(--good); } .dot.bad { background: var(--accent); }
+.section-h { font: 600 14px var(--f-body); color: var(--accent); margin: 10px 4px 0; display: flex; justify-content: space-between; align-items: center; }
+.section-h button { border: 0; background: none; color: var(--muted); font-size: 13px; }
+.hint { font-size: 12.5px; color: var(--muted); margin: 0 4px; }
+.mini { font: 500 10.5px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.btn { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 9px 15px; font-weight: 500; font-size: 14px; display: inline-flex; gap: 6px; align-items: center; }
+.btn.primary { background: var(--ink); color: var(--app); border-color: var(--ink); }
+.btn.text { border-color: transparent; padding-inline: 10px; }
+.btn.danger { color: var(--accent); border-color: transparent; }
+.btn:disabled { opacity: .4; cursor: default; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 7px 11px; font-size: 13.5px; line-height: 1.2; }
+.chip[aria-checked="true"] { background: var(--ink); color: var(--app); border-color: var(--ink); }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 3px; background: var(--card); }
+.seg button { border: 0; background: transparent; border-radius: 999px; padding: 8px 6px; font-size: 13.5px; font-weight: 500; }
+.seg button[aria-checked="true"] { background: var(--ink); color: var(--app); }
+.switch { position: relative; width: 46px; height: 28px; border-radius: 14px; background: var(--line); border: 0; padding: 0; flex: none; transition: background .15s; }
+.switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--card); transition: transform .15s; }
+.switch[aria-checked="true"] { background: var(--ink); }
+.switch[aria-checked="true"]::after { transform: translateX(18px); }
+input[type="text"], input[type="search"] { width: 100%; border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 10px 12px; }
+input[type="range"] { width: 100%; accent-color: var(--ink); }
+.radio { display: flex; gap: 12px; align-items: center; padding: 9px 2px; width: 100%; border: 0; background: none; text-align: left; font-size: 14.5px; }
+.radio::before { content: ""; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
+.radio[aria-checked="true"]::before { border-color: var(--ink); background: radial-gradient(var(--ink) 0 4px, transparent 5px); }
+.check { display: flex; gap: 12px; align-items: center; padding: 8px 2px; width: 100%; border: 0; background: none; text-align: left; font-size: 14px; }
+.check::before { content: ""; width: 18px; height: 18px; border-radius: 5px; border: 2px solid var(--muted); flex: none; }
+.check[aria-checked="true"]::before { border-color: var(--ink); background: var(--ink); box-shadow: inset 0 0 0 3px var(--card); }
+
+/* LED matrices */
+.mx { display: grid; grid-template-columns: repeat(13, 1fr); aspect-ratio: 1; max-width: 100%; background: var(--glass); border-radius: 50%; padding: 11%; gap: 1px; }
+.mx span { border-radius: 50%; background: var(--led); opacity: .07; }
+
+/* toys tab */
+.toystage { display: grid; place-items: center; padding: 6px 0 2px; }
+.toystage .mx { width: min(230px, 62vw); gap: 3px; cursor: pointer; }
+.toyname { text-align: center; font: 600 24px var(--f-body); margin: 6px 0 0; }
+.toydesc { text-align: center; color: var(--muted); font-size: 14px; min-height: 2.9em; margin: 0 18px; }
+.toyactions { display: flex; justify-content: center; gap: 4px; }
+.deck { display: flex; gap: 10px; overflow-x: auto; padding: 8px 2px 10px; scroll-snap-type: x mandatory; }
+.deckcard { flex: none; width: 92px; scroll-snap-align: center; border: 1px solid var(--line); background: var(--card); border-radius: 20px; padding: 8px; display: grid; gap: 6px; justify-items: center; position: relative; font-size: 11.5px; text-align: center; line-height: 1.2; }
+.deckcard[aria-current="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink) inset; }
+.deckcard.off .mx { opacity: .35; }
+.deckcard .mx { width: 64px; }
+.deckcard .tick { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--muted); background: var(--card); font-size: 11px; display: grid; place-items: center; padding: 0; }
+.deckcard .tick[aria-checked="true"] { background: var(--ink); border-color: var(--ink); color: var(--app); }
+.deckcard .on { position: absolute; top: 8px; left: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+
+/* designs */
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.dcard { background: var(--card); border-radius: 22px; padding: 12px; display: grid; gap: 8px; text-align: left; border: 0; position: relative; }
+.dcard .mx { width: 100%; border-radius: 26%; }
+.dcard .n { font-weight: 500; font-size: 14px; }
+.dcard .m { font-size: 12px; color: var(--muted); }
+.dcard .kebab { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--card); font-size: 16px; }
+.menu { position: absolute; top: 38px; right: 8px; z-index: 6; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px; display: grid; min-width: 210px; box-shadow: 0 16px 30px -14px rgba(0,0,0,.4); }
+.menu button { border: 0; background: none; text-align: left; padding: 9px 12px; border-radius: 10px; font-size: 14px; }
+.menu button:hover { background: var(--card-2); }
+
+/* design editor */
+.canvas { display: grid; grid-template-columns: repeat(13, 1fr); gap: 3px; background: var(--glass); border-radius: 50%; padding: 11%; aspect-ratio: 1; width: min(300px, 76vw); margin: 0 auto; touch-action: none; user-select: none; }
+.canvas span { border-radius: 50%; background: var(--led); opacity: .08; cursor: crosshair; }
+.canvas span.ghost { box-shadow: 0 0 0 1px rgba(236,48,56,.6) inset; }
+.tools { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.tool { border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 7px 10px; font-size: 13px; }
+.tool[aria-pressed="true"] { background: var(--ink); color: var(--app); }
+.levels { display: flex; gap: 6px; justify-content: center; }
+.lvl { width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--line); background: var(--glass); padding: 0; position: relative; }
+.lvl i { position: absolute; inset: 9px; border-radius: 50%; background: var(--led); }
+.lvl[aria-checked="true"] { border-color: var(--accent); }
+.frames { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px; }
+.frame { flex: none; width: 70px; border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 6px; display: grid; gap: 4px; justify-items: center; font: 11px var(--f-mono); }
+.frame[aria-current="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink) inset; }
+.frame .mx { width: 54px; }
+
+/* pipeline library + editor */
+.dest { display: flex; gap: 12px; align-items: center; background: var(--card); border-radius: 18px; padding: 12px 14px; border: 0; text-align: left; width: 100%; }
+.dest:hover { background: var(--card-2); }
+.dest.feature { box-shadow: 0 0 0 2px var(--accent) inset; }
+.dest .grow { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.dest .t { font-weight: 600; font-size: 14.5px; }
+.dest .s { font-size: 12.5px; color: var(--muted); }
+.proj { background: var(--card); border-radius: 20px; padding: 14px 16px; display: grid; gap: 6px; }
+.proj .n { font-weight: 600; font-size: 16px; }
+.blk { border-radius: 14px; padding: 10px 12px; font-size: 13px; display: grid; gap: 6px; border: 1px solid var(--line); background: var(--card); }
+.blk.ev { background: var(--ink); color: var(--app); border-color: var(--ink); font-weight: 500; }
+.blk .inner { border-left: 3px solid var(--line); padding-left: 10px; display: grid; gap: 6px; }
+.blk code { font: 12px var(--f-mono); background: var(--card-2); border-radius: 6px; padding: 1px 6px; }
+
+/* simple rules */
+.rule { display: flex; gap: 12px; align-items: center; background: var(--card); border-radius: 20px; padding: 12px 14px; }
+.rule.off { opacity: .55; }
+.rule.flash { box-shadow: 0 0 0 2px var(--accent) inset; }
+.rule .open { all: unset; cursor: pointer; flex: 1; min-width: 0; display: flex; gap: 12px; align-items: center; }
+.rule .grow { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.rule .w { font: 500 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.rule .x { font-size: 14px; font-weight: 500; }
+.sentence { background: var(--ink); color: var(--app); border-radius: 18px; padding: 14px 16px; font: 500 16px/1.4 var(--f-body); }
+.step { display: grid; gap: 8px; }
+.step h3 { margin: 0; display: flex; gap: 8px; align-items: baseline; font: 600 15px var(--f-body); }
+.step h3 b { font: 900 20px var(--f-display); color: var(--accent); }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tile { border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 10px 4px; display: grid; gap: 4px; justify-items: center; font-size: 12.5px; }
+.tile .g { font-size: 20px; }
+.tile[aria-checked="true"] { background: var(--ink); color: var(--app); border-color: var(--ink); }
+
+/* dialog */
+.scrim { position: absolute; inset: 0; background: rgba(0,0,0,.42); display: grid; place-items: center; padding: 18px; z-index: 20; }
+.dialog { background: var(--card); border-radius: 28px; padding: 20px; width: 100%; max-height: 92%; overflow-y: auto; display: grid; gap: 10px; }
+.dialog h2 { margin: 0; font: 600 21px var(--f-body); }
+.dialog .acts { display: flex; justify-content: flex-end; gap: 4px; margin-top: 4px; }
+.toast { position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--ink); color: var(--app); padding: 9px 14px; border-radius: 12px; font-size: 13px; z-index: 30; max-width: 90%; text-align: center; }
+
+/* ---------- Right side ---------- */
+.side { display: grid; gap: 18px; min-width: 0; }
+.rear { background: var(--glass); border-radius: 32px; padding: 22px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 22px; align-items: center; }
+@media (max-width: 560px) { .rear { grid-template-columns: minmax(0, 1fr); justify-items: center; } }
+.rear .mx { width: min(240px, 66vw); gap: 4px; background: radial-gradient(circle at 50% 40%, #161616, #060606); }
+.rear .mx span { transition: opacity .15s; }
+.rear-info { color: #CDCDC6; display: grid; gap: 8px; min-width: 0; }
+.rear-info .k { font: 500 11px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: #85857E; }
+.rear-info .now { font: 700 26px/1.05 var(--f-display); color: #F3F3EF; }
+.rear-info .why { font-size: 13.5px; color: #B4B4AD; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.panel h2 { margin: 0; font: 600 15px var(--f-body); }
+.panel p { margin: 0; color: var(--muted); font-size: 13px; }
+.map { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.map-g { display: grid; gap: 4px; align-content: start; }
+.map-g .h { font: 600 13px var(--f-body); }
+.map button { border: 0; background: none; text-align: left; padding: 4px 8px; border-radius: 8px; font-size: 13px; color: var(--muted); display: flex; gap: 8px; }
+.map button b { font: 500 11px var(--f-mono); color: var(--accent); min-width: 2.6em; }
+.map button[aria-current="true"] { background: var(--card-2); color: var(--ink); }
+.sim { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px; }
+.ev { border: 1px solid var(--line); background: var(--card-2); border-radius: 12px; padding: 8px 11px; text-align: left; font-size: 13px; display: flex; justify-content: space-between; gap: 6px; }
+.ev[aria-pressed="true"] { background: var(--ink); color: var(--app); border-color: var(--ink); }
+.log { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font: 12px var(--f-mono); color: var(--muted); }
+.log li:first-child { color: var(--ink); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.note { border-top: 2px solid var(--ink); padding-top: 10px; display: grid; gap: 4px; }
+.note h3 { margin: 0; font: 600 14px var(--f-body); }
+.note p { margin: 0; color: var(--muted); font-size: 13.5px; }
+.note.warn { border-top-color: var(--accent); }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow"><i></i>Maquette complète · GlyphWorks perso · Phone (4a) Pro</div>
+    <h1>GlyphWorks</h1>
+    <p class="lede">Toute l'appli, écran par écran, telle qu'elle est dans le code (branche <code>regles-simples</code>), avec l'écran Règles simples déjà intégré. Tout est cliquable. Le dos du téléphone à droite montre ce que la matrice afficherait. Pour demander un changement, cite le numéro de l'écran (ex. « E4 : enlever la ligne Débit »).</p>
+  </header>
+
+  <div class="stage">
+    <section aria-label="L'appli">
+      <p class="label">Face avant · l'appli</p>
+      <div class="phone"><div class="screen" id="screen"></div></div>
+    </section>
+
+    <section class="side" aria-label="Dos du téléphone, plan et simulateur">
+      <div>
+        <p class="label">Dos du téléphone · Glyph Matrix 13 × 13</p>
+        <div class="rear">
+          <div class="mx" id="rear" role="img" aria-label="Matrice au dos"></div>
+          <div class="rear-info">
+            <span class="k">Affiché maintenant</span>
+            <div class="now" id="rear-now">Horloge</div>
+            <div class="why" id="rear-why">Jouet sélectionné.</div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Plan de l'appli</h2>
+        <p>Chaque écran a un numéro. Clique pour y aller.</p>
+        <div class="map" id="map"></div>
+      </div>
+      <div class="panel">
+        <h2>Simulateur</h2>
+        <p>Fais comme si ça arrivait au téléphone. Les règles simples réagissent (et s'affichent par-dessus le jouet).</p>
+        <div class="sim" id="sim"></div>
+        <ul class="log" id="log"><li>Prêt.</li></ul>
+      </div>
+      <div class="panel">
+        <h2>À savoir</h2>
+        <div class="notes">
+          <div class="note"><h3>Langue</h3><p>L'appli réelle est en anglais, sauf Règles simples (traduit). La maquette est en français : si tu valides, je traduis toute l'appli en français dans le code.</p></div>
+          <div class="note"><h3>Éditeurs simplifiés</h3><p>L'éditeur de dessins et l'éditeur de pipelines sont résumés ici (les vrais ont plus de gestes et d'options). Le reste est fidèle au code.</p></div>
+          <div class="note warn"><h3>Point à décider</h3><p>Les règles simples apparaissent aussi dans Pipelines › Mes projets, marquées « Jouet ». On pourrait les cacher là ou les marquer « Règle simple ».</p></div>
+        </div>
+        <button class="btn" id="reset" type="button">Remettre la maquette à zéro</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+// ================= Data (mirrors the code) =================
+const TOYS = [
+  ["ambient", "Ambiant (fond)", "L'essentiel, toujours sous les yeux."],
+  ["clock", "Horloge", "L'heure d'un coup d'œil. Numérique ou analogique."],
+  ["eyes", "Yeux", "Une paire d'yeux animés et joueurs."],
+  ["speed", "Débit", "Ton débit de téléchargement, en temps réel."],
+  ["battery", "Batterie", "Niveau de charge. Puissance de charge."],
+  ["notifications", "Notifications", "Les notifs non lues, d'un coup d'œil."],
+  ["weather", "Météo", "La météo avant de sortir."],
+  ["solar", "Course du soleil", "Suis le soleil, du lever au coucher."],
+  ["moon", "Phase de lune", "La lune, telle qu'elle est ce soir."],
+  ["dice", "Dé", "Choisis ton dé. Lance-le."],
+  ["coin", "Pile ou face", "Pile ou face. Laisse faire le hasard."],
+  ["dino", "Dino Run", "Cours. Saute. Continue."],
+  ["bottle", "Jeu de la bouteille", "Un tour. Une direction au hasard."],
+  ["counter", "Compteur", "Compte d'une pression."],
+  ["breathing", "Respiration", "Inspire. Expire. Choisis ton rythme."],
+  ["timer", "Minuteur", "Règle le temps. Regarde-le défiler."],
+  ["compass", "Boussole", "Trouve le nord. Oriente-toi."],
+  ["level", "Niveau", "Vérifie l'angle. Trouve l'horizontale."],
+  ["visualizer", "Visualiseur musical", "Vois ton son."],
+  ["custom", "Dessin perso", "Ton dessin. Ton affichage."],
+].map(([id, name, desc]) => ({ id, name, desc }));
+const REQUEST = { id: "request", name: "Demander un jouet", desc: "Envoie tes idées de jouets interactifs au développeur." };
+const TOY = Object.fromEntries(TOYS.map(t => [t.id, t]));
+const AMBIENT_BG = [["text_clock","Horloge numérique"],["analog_clock","Horloge analogique"],["connection","État de connexion"],["battery_text","Batterie %"],["speed","Débit"],["tilt_ball","Bille inclinable"],["pixel_clock","Horloge (thème)"],["battery_gauge","Jauge de batterie"],["solar_path","Course du soleil"],["moon_phase","Phase de lune"],["notifications","Notifications"],["weather","Météo"]];
+const STARTERS = [
+  ["Horloge au dos", "Affiche l'heure quand le téléphone est retourné."],
+  ["Secouer pour la météo", "Secoue le téléphone pour voir la météo 30 s."],
+  ["Nouvelle notification", "Montre le compteur de notifs 10 s à chaque notif."],
+  ["Affichage en charge", "Montre la batterie tant que le téléphone charge."],
+  ["Affichage musique", "Montre le visualiseur tant que la musique joue."],
+  ["Météo du matin", "À 8 h, la météo puis la batterie."],
+  ["Mes commandes et menus", "Commandes personnalisées de la touche Essential."],
+  ["Lecteur de dessins", "Joue un dessin avec la touche."],
+];
+const APPS = { whatsapp: ["WhatsApp","com.whatsapp"], gmail: ["Gmail","com.google.android.gm"], messages: ["Messages","com.google.android.apps.messaging"], instagram: ["Instagram","com.instagram.android"], signal: ["Signal","org.thoughtcrime.securesms"] };
+const TRIG = {
+  FACE_DOWN: { g: "Téléphone", chip: "Retourné", state: true, st: "flip", phrase: () => "je retourne le téléphone", hold: "tant qu'il est retourné" },
+  SHAKE: { g: "Téléphone", chip: "Secoué", phrase: () => "je secoue le téléphone" },
+  NOTIF_ANY: { g: "Notifications", chip: "N'importe quelle notif", phrase: () => "je reçois une notif" },
+  NOTIF_APP: { g: "Notifications", chip: "Notif d'une appli…", phrase: r => r.app ? `je reçois une notif de ${APPS[r.app][0]}` : "je reçois une notif d'une appli" },
+  DAILY: { g: "Heure", chip: "Chaque jour à…", phrase: r => `il est ${r.time}` },
+  CHARGING: { g: "Batterie et son", chip: "En charge", state: true, st: "charging", phrase: () => "le téléphone est en charge", hold: "tant qu'il charge" },
+  MUSIC: { g: "Batterie et son", chip: "Musique en cours", state: true, st: "music", phrase: () => "de la musique joue", hold: "tant que la musique joue" },
+};
+const DISP = {
+  CLOCK: ["L'heure", "afficher l'heure", "◷", "clock"], WEATHER: ["La météo", "afficher la météo", "☼", "weather"],
+  BATTERY: ["La batterie", "afficher la batterie", "▭", "battery"], NOTIFICATIONS: ["Nb de notifs", "afficher le nombre de notifs", "✉", "notifications"],
+  CUSTOM: ["Mon dessin", "afficher mon dessin", "✎", "custom"], OFF: ["Éteindre", "éteindre la matrice", "⏻", "off"],
+};
+const DURS = [5000, 10000, 30000, 60000];
+const fmtDur = ms => ms >= 60000 ? `${ms / 60000} min` : `${ms / 1000} s`;
+
+// ================= State =================
+const HEART = [".............","..XX.....XX..",".XXXX...XXXX.","XXXXXX.XXXXXX","XXXXXXXXXXXXX","XXXXXXXXXXXXX",".XXXXXXXXXXX.","..XXXXXXXXX..","...XXXXXXX...","....XXXXX....",".....XXX.....","......X......","............."];
+const frameFrom = rows => rows.join("").split("").map(c => c === "X" ? 1 : 0);
+const SMILE = frameFrom([".............","....XXXXX....","..XX.....XX..",".X.........X.",".X..X...X..X.","X...X...X...X","X...........X","X..X.....X..X",".X..X...X..X.",".X...XXX...X.","..XX.....XX..","....XXXXX....","............."]);
+const defaults = () => ({
+  screen: "E1",
+  toy: "clock", focus: "clock",
+  enabled: Object.fromEntries(TOYS.map(t => [t.id, !["speed", "dino", "level"].includes(t.id)])),
+  order: TOYS.map(t => t.id),
+  opt: { clock: 0, dice: "D6", coin: 0, watts: true, pace: "4", timer: 5, vtheme: 0, vtune: 3, customId: "d1", weather: true },
+  ambient: { bg: ["text_clock", "battery_gauge", "notifications", "weather"], auto: false, charging: true, night: true, shake: false },
+  settings: { capture: true, menu: false, toasts: false, h12: false, lucent: true, brightness: 70, auto: false, creator: "Thomas", advanced: true, setupOpen: false },
+  setup: { access: true, toy: true, notifPerm: true, mic: false, notifAccess: true, location: true, weather: true, alarms: false },
+  designs: [
+    { id: "d1", name: "Cœur", frames: [{ px: frameFrom(HEART), ms: 500 }], loop: true },
+    { id: "d2", name: "Smiley", frames: [{ px: SMILE, ms: 400 }, { px: frameFrom(HEART), ms: 400 }], loop: true },
+  ],
+  createSeg: 0, libSection: 0, counter: 7,
+  rules: [
+    { id: "r1", trigger: "FACE_DOWN", display: "CLOCK", dur: 0, on: true, night: false, prio: false },
+    { id: "r2", trigger: "NOTIF_APP", app: "whatsapp", display: "NOTIFICATIONS", dur: 10000, on: true, night: true, prio: true },
+    { id: "r3", trigger: "SHAKE", display: "WEATHER", dur: 30000, on: true, night: false, prio: false },
+    { id: "r4", trigger: "DAILY", time: "08:00", display: "WEATHER", dur: 30000, on: true, night: false, prio: false },
+    { id: "r5", trigger: "CHARGING", display: "BATTERY", dur: 0, on: false, night: false, prio: false },
+  ],
+});
+const KEY = "gw-full-mockup-v1";
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+if (!S || !S.screen) S = defaults();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+// transient UI state (not saved)
+const U = { dialog: null, menu: null, toast: null, editDesign: null, frameIx: 0, level: 1, onion: false, playing: false, ruleDraft: null, ruleNew: false, history: [], future: [], search: "", appPicker: false, sim: { flip: false, charging: false, music: false }, temps: [], notifCount: 3 };
+
+// ================= Matrix drawing =================
+const N = 13;
+const blank = () => new Array(N * N).fill(0);
+const px = (f, x, y, v = 1) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && x < N && y >= 0 && y < N) f[y * N + x] = Math.max(f[y * N + x], v); };
+const DIG = { 0:["111","101","101","101","111"],1:["010","110","010","010","111"],2:["111","001","111","100","111"],3:["111","001","111","001","111"],4:["101","101","111","001","001"],5:["111","100","111","001","111"],6:["111","100","111","101","111"],7:["111","001","010","010","010"],8:["111","101","111","101","111"],9:["111","101","111","001","111"] };
+const digit = (f, d, x, y, v = 1) => DIG[d].forEach((r, j) => [...r].forEach((c, i) => c === "1" && px(f, x + i, y + j, v)));
+const num2 = (f, n, y, v = 1) => { const s = String(n).padStart(2, "0"); digit(f, +s[0], 2, y, v); digit(f, +s[1], 8, y, v); };
+const line = (f, x0, y0, x1, y1, v = 1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i++) px(f, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, v); };
+const ring = (f, r, v = 1, steps = 60) => { for (let i = 0; i < steps; i++) { const a = i / steps * Math.PI * 2; px(f, 6 + Math.cos(a) * r, 6 + Math.sin(a) * r, v); } };
+const disc = (f, cx, cy, r, v = 1) => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) px(f, x, y, v); };
+const now = () => new Date();
+let tick = 0;
+const rnd = s => { const x = Math.sin(s * 999.1) * 10000; return x - Math.floor(x); };
+
+function draw(id, t = tick) {
+  const f = blank(); const d = now();
+  switch (id) {
+    case "clock": {
+      const th = S.opt.clock;
+      if (th === 3) { ring(f, 6, .35); const h = (d.getHours() % 12 + d.getMinutes() / 60) / 12 * Math.PI * 2, m = d.getMinutes() / 60 * Math.PI * 2; line(f, 6, 6, 6 + Math.sin(h) * 3, 6 - Math.cos(h) * 3); line(f, 6, 6, 6 + Math.sin(m) * 5, 6 - Math.cos(m) * 5, .7); break; }
+      const hh = S.settings.h12 ? ((d.getHours() + 11) % 12 + 1) : d.getHours();
+      num2(f, hh, 1); num2(f, d.getMinutes(), 7, .55);
+      if (th === 1) for (let x = 2; x < 2 + Math.round(.82 * 9); x++) px(f, x, 12, .5);
+      if (th === 2) ring(f, 6.4, .25);
+      break;
+    }
+    case "battery": case "battery_gauge": {
+      for (let x = 1; x <= 10; x++) { px(f, x, 3); px(f, x, 9); } for (let y = 3; y <= 9; y++) { px(f, 1, y); px(f, 10, y); }
+      for (let y = 5; y <= 7; y++) px(f, 11, y, .55);
+      const cols = U.sim.charging ? 4 + (t % 4) : 6; for (let x = 3; x < 3 + cols && x < 10; x++) for (let y = 5; y <= 7; y++) px(f, x, y);
+      break;
+    }
+    case "battery_text": digit(f, 8, 2, 4); digit(f, 2, 6, 4); px(f, 10, 4, .6); px(f, 11, 8, .6); line(f, 10, 8, 11, 4, .6); break;
+    case "notifications": {
+      for (let x = 1; x <= 11; x++) { px(f, x, 0); px(f, x, 6); } for (let y = 0; y <= 6; y++) { px(f, 1, y); px(f, 11, y); }
+      line(f, 2, 1, 6, 4, .55); line(f, 10, 1, 6, 4, .55); digit(f, Math.min(9, Math.max(0, U.notifCount)), 5, 8); break;
+    }
+    case "weather": { disc(f, 6, 2.2, 1.6); [[3,2],[9,2],[6,-.4],[4,0],[8,0],[4,4.4],[8,4.4]].forEach(([x, y]) => px(f, x, y, .45)); digit(f, 1, 2, 7); digit(f, 4, 6, 7); px(f, 10, 7, .55); break; }
+    case "eyes": { const off = Math.round(Math.sin(t / 6) * 1.2), blink = t % 28 === 0; [3, 9].forEach(cx => { if (blink) line(f, cx - 2, 6, cx + 2, 6); else { disc(f, cx, 6, 2.6, .35); disc(f, cx + off, 6.5, 1); } }); break; }
+    case "speed": case "connection": { const h = [3, 5, 4, 7, 9, 6, 8, 10, 7, 9, 11]; h.forEach((v, i) => { const hh = Math.round(v * (.75 + .25 * Math.sin((t + i) / 3))); for (let y = 0; y < hh; y++) px(f, i + 1, 12 - y, y === hh - 1 ? 1 : .45); }); break; }
+    case "solar": case "solar_path": { for (let i = 0; i <= 20; i++) { const a = Math.PI * i / 20; px(f, 6 - Math.cos(a) * 5.5, 9 - Math.sin(a) * 6, .3); } line(f, 0, 10, 12, 10, .5); const a = Math.PI * ((d.getHours() - 6) / 14); disc(f, 6 - Math.cos(a) * 5.5, 9 - Math.sin(a) * 6, 1.1); break; }
+    case "moon": case "moon_phase": { disc(f, 6, 6, 5); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if ((x - 8.5) ** 2 + (y - 5) ** 2 <= 22) f[y * N + x] = Math.min(f[y * N + x], .12); break; }
+    case "dice": { const faces = { D4: 3, D6: 6, D8: 8, D12: 11, D20: 17 }; const n = faces[S.opt.dice]; ring(f, 6, .3, 6 + (S.opt.dice === "D6" ? 0 : 4)); if (n < 10) digit(f, n, 5, 4); else { digit(f, Math.floor(n / 10), 3, 4); digit(f, n % 10, 7, 4); } break; }
+    case "coin": { ring(f, 5.6, .8); if (S.opt.coin === 0) { line(f, 4, 3, 4, 9); line(f, 4, 3, 7, 3); line(f, 7, 3, 7, 6); line(f, 4, 6, 7, 6); } else { disc(f, 6, 4.5, 1.6, .7); line(f, 4, 8, 8, 8, .7); line(f, 3, 9, 9, 9, .7); } break; }
+    case "dino": { const x = 12 - (t % 16); for (let i = 0; i < N; i++) px(f, i, 11, .4); px(f, x, 10); px(f, x, 9); const j = (t % 16 > 9 && t % 16 < 14) ? 3 : 0; [[2,9],[3,9],[3,8],[3,7],[4,7],[2,10],[3,10]].forEach(([a, b]) => px(f, a, b - j)); break; }
+    case "bottle": { const a = t / 4; line(f, 6 - Math.cos(a) * 4, 6 - Math.sin(a) * 4, 6 + Math.cos(a) * 4, 6 + Math.sin(a) * 4, .6); disc(f, 6 + Math.cos(a) * 4, 6 + Math.sin(a) * 4, .9); break; }
+    case "counter": num2(f, S.counter % 100, 4); break;
+    case "breathing": { const p = (Math.sin(t / (+S.opt.pace * 1.6)) + 1) / 2; disc(f, 6, 6, 1.5 + p * 4.3, .3 + p * .7); break; }
+    case "timer": { const tot = S.opt.timer * 60, left = tot - (Math.floor(t / 5) % tot); const m = Math.floor(left / 60), s = left % 60; num2(f, m, 1); num2(f, s, 7, .55); break; }
+    case "compass": { ring(f, 6, .3); const a = Math.sin(t / 15) * .5; line(f, 6, 6, 6 + Math.sin(a) * 5, 6 - Math.cos(a) * 5); px(f, 6 - Math.sin(a) * 3, 6 + Math.cos(a) * 3, .4); break; }
+    case "level": case "tilt_ball": { ring(f, 6, .25); px(f, 6, 6, .3); disc(f, 6 + Math.sin(t / 7) * 3, 6 + Math.cos(t / 9) * 2, 1.2); break; }
+    case "visualizer": { for (let i = 0; i < N; i++) { const h = Math.round(2 + 9 * Math.abs(Math.sin((t + i * 2.3) / (7 - S.opt.vtune)) * rnd(i + Math.floor(t / 2)))); if (S.opt.vtheme === 1) for (let y = 0; y < h / 2; y++) { px(f, i, 6 - y); px(f, i, 6 + y); } else for (let y = 0; y < h; y++) px(f, i, 12 - y, S.opt.vtheme === 2 ? .3 + y / 14 : 1); } break; }
+    case "custom": { const des = S.designs.find(x => x.id === S.opt.customId) || S.designs[0]; if (des) { const fr = des.frames[Math.floor(t / 3) % des.frames.length]; return fr.px.slice(); } break; }
+    case "text_clock": num2(f, d.getHours(), 1); num2(f, d.getMinutes(), 7, .55); break;
+    case "analog_clock": { ring(f, 6, .35); const m = d.getMinutes() / 60 * Math.PI * 2; line(f, 6, 6, 6 + Math.sin(m) * 5, 6 - Math.cos(m) * 5, .7); line(f, 6, 6, 9, 6); break; }
+    case "pixel_clock": num2(f, d.getHours(), 1, .8); num2(f, d.getMinutes(), 7); ring(f, 6.4, .2); break;
+    case "ambient": {
+      const bg = S.ambient.bg; if (!bg.length) { px(f, 6, 6, .2); break; }
+      const ix = S.ambient.auto ? Math.floor(t / 75) % bg.length : 0; return draw(bg[ix], t);
+    }
+    case "request": { ring(f, 5, .4); px(f, 6, 4); px(f, 6, 5); px(f, 6, 6); px(f, 6, 8); break; }
+    case "off": return blank();
+    default: px(f, 6, 6, .3);
+  }
+  return f;
+}
+const mxHTML = (frame, cls = "") => `<div class="mx ${cls}" aria-hidden="true">${frame.map(v => `<span style="opacity:${v ? (0.12 + v * 0.88).toFixed(2) : "0.07"}"></span>`).join("")}</div>`;
+
+// ================= Helpers =================
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+const sw = (on, act, label) => `<button class="switch" role="switch" aria-checked="${on}" aria-label="${esc(label)}" data-a="${act}" type="button"></button>`;
+const radio = (on, act, label) => `<button class="radio" role="radio" aria-checked="${on}" data-a="${act}" type="button">${esc(label)}</button>`;
+const check = (on, act, label) => `<button class="check" role="checkbox" aria-checked="${on}" data-a="${act}" type="button">${esc(label)}</button>`;
+const chip = (on, act, label) => `<button class="chip" role="radio" aria-checked="${on}" data-a="${act}" type="button">${esc(label)}</button>`;
+const ICONS = {
+  toys: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg>',
+  create: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20c3 0 5-1 5-4l9-9-3-3-9 9c-3 0-2 5-2 7z"/></svg>',
+  settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>',
+  tuto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11v5c3 2 7 2 10 0v-5"/></svg>',
+};
+const TAB_OF = s => ({ E1: 0, E2: 0, E3: 1, E4: 1, E5: 1, E6: 1, E7: 1, E8: 1, E9: 1, E10: 2, E11: 3 })[s] ?? 0;
+const SCREENS = [
+  ["Jouets", [["E1", "Jouets (carrousel)"], ["E2", "Réglages d'un jouet"]]],
+  ["Créer › Dessins", [["E3", "Mes dessins"], ["E4", "Nouveau dessin"], ["E5", "Éditeur de dessin"]]],
+  ["Créer › Pipelines", [["E6", "Bibliothèque de pipelines"], ["E7", "Règles simples"], ["E8", "Modifier une règle"], ["E9", "Éditeur de pipeline (avancé)"]]],
+  ["Réglages & aide", [["E10", "Réglages"], ["E11", "Tutoriels"]]],
+];
+function go(screen) { U.menu = null; if (screen !== "E8") U.ruleDraft = null; if (screen === "E2") U.dialog = { kind: "toy", id: S.focus }; else if (screen === "E4") U.dialog = { kind: "newDesign", name: "", dyn: false }; else U.dialog = null;
+  if (screen === "E2") screen = "E1"; if (screen === "E4") { S.createSeg = 0; screen = "E3"; }
+  if (screen === "E5" && !U.editDesign) U.editDesign = S.designs[0]?.id;
+  if (screen === "E8" && !U.ruleDraft) { U.ruleDraft = { ...S.rules[0] }; U.ruleNew = false; }
+  if (["E3"].includes(screen)) S.createSeg = 0; if (["E6","E7","E8","E9"].includes(screen)) { S.createSeg = 1; S.settings.advanced = true; }
+  S.screen = screen; save(); render(); }
+function toast(msg) { U.toast = msg; render(); clearTimeout(toast.t); toast.t = setTimeout(() => { U.toast = null; render(); }, 2400); }
+
+// ================= Screens =================
+function navHTML() {
+  const tab = TAB_OF(S.screen);
+  const items = [["E1", "Jouets", "toys"], [S.createSeg && S.settings.advanced ? "E6" : "E3", "Créer", "create"], ["E10", "Réglages", "settings"], ["E11", "Tutoriels", "tuto"]];
+  const setupBad = !S.setup.access || !S.setup.toy;
+  return `<nav class="nav" aria-label="Onglets">${items.map(([s, l, ic], i) => `<button type="button" data-go="${s}" ${tab === i ? 'aria-current="page"' : ""}>${ICONS[ic]}<span>${l}${i === 2 && setupBad ? ' <span style="color:var(--accent)">●</span>' : ""}</span></button>`).join("")}</nav>`;
+}
+function top(title, back) {
+  return back ? `<div class="appbar"><button class="back" data-go="${back}" aria-label="Retour" type="button">←</button><div class="ttl">${esc(title)}</div></div>` : `<div class="bigtitle">${esc(title)}</div>`;
+}
+
+function E1() {
+  const list = [...S.order.map(id => TOY[id]), REQUEST];
+  const f = list.find(t => t.id === S.focus) || TOY.clock;
+  const isReq = f.id === "request";
+  const active = S.toy === f.id && S.enabled[f.id];
+  return top("Jouets Glyph") + `<div class="scroll">
+    <div class="toystage">${mxHTML(draw(f.id))}</div>
+    <h2 class="toyname">${esc(f.name)}</h2>
+    <p class="toydesc">${esc(f.desc)}</p>
+    <div class="toyactions">
+      ${isReq ? `<button class="btn text" data-a="request" type="button">✉ Envoyer la demande</button>` :
+      `<button class="btn text" data-a="play" type="button" ${S.enabled[f.id] ? "" : "disabled"}>${active ? "✓ Actif sur la matrice" : "▶ Lancer sur la matrice"}</button>
+       <button class="btn text" data-go="E2" type="button">⚙ Réglages du jouet</button>`}
+    </div>
+    <div class="deck" id="deck">${list.map(t => `<div class="deckcard ${t.id !== "request" && !S.enabled[t.id] ? "off" : ""}" ${t.id === f.id ? 'aria-current="true"' : ""}>
+        ${S.toy === t.id ? '<span class="on" title="Sur la matrice"></span>' : ""}
+        ${t.id !== "request" ? `<button class="tick" role="checkbox" aria-checked="${S.enabled[t.id]}" aria-label="Dans la rotation : ${esc(t.name)}" data-a="enable:${t.id}" type="button">${S.enabled[t.id] ? "✓" : ""}</button>` : ""}
+        <button data-a="focus:${t.id}" type="button" style="all:unset;cursor:pointer;display:grid;gap:6px;justify-items:center">${mxHTML(draw(t.id))}<span>${esc(t.name)}</span></button>
+      </div>`).join("")}</div>
+    <p class="hint" style="text-align:center">${isReq ? "Le bouton ouvre ton appli mail avec un formulaire à remplir." : "Fais défiler pour explorer. Touche la coche pour activer.<br>Dans l'appli : maintiens la carte du milieu et fais-la glisser pour changer l'ordre."}</p>
+    ${f.id !== "request" ? `<div class="toyactions"><button class="btn text" data-a="move:-1" type="button">← Plus tôt</button><button class="btn text" data-a="move:1" type="button">Plus tard →</button></div>` : ""}
+  </div>`;
+}
+
+function toyDialog(id) {
+  const t = TOY[id]; const o = S.opt; let body = "";
+  const grp = l => `<div class="mini" style="margin-top:6px">${l}</div>`;
+  switch (id) {
+    case "clock": body = ["Chiffres simples", "Chiffres + barre de batterie", "Chiffres + anneau de batterie", "Analogique"].map((l, i) => radio(o.clock === i, `opt:clock:${i}`, l)).join(""); break;
+    case "dice": body = ["D4", "D6", "D8", "D12", "D20"].map(l => radio(o.dice === l, `opt:dice:${l}`, l)).join(""); break;
+    case "coin": body = grp("Motif") + ["Lettres (P/F)", "Portrait et chiffre"].map((l, i) => radio(o.coin === i, `opt:coin:${i}`, l)).join(""); break;
+    case "battery": body = `<div class="row" style="padding:6px 0"><div class="grow"><span class="t">Afficher la puissance de charge (W)</span></div>${sw(o.watts, "opt:watts", "Puissance")}</div>`; break;
+    case "breathing": body = grp("Rythme (secondes par respiration)") + ["2", "3", "4", "6", "8"].map(l => radio(o.pace === l, `opt:pace:${l}`, l + " s")).join(""); break;
+    case "timer": body = grp("Durée") + [1, 3, 5, 7, 10, 13].map(m => radio(o.timer === m, `opt:timer:${m}`, m + " min")).join(""); break;
+    case "visualizer": body = grp("Thème") + ["Barres", "Barres miroir", "Palette"].map((l, i) => radio(o.vtheme === i, `opt:vtheme:${i}`, l)).join("") + grp("Réactivité") + [1, 2, 3, 4, 5, 6].map(n => radio(o.vtune === n, `opt:vtune:${n}`, n === 1 ? "1 — la plus calme" : n === 6 ? "6 — la plus vive" : String(n))).join(""); break;
+    case "custom": body = S.designs.length ? grp("Dessin affiché") + S.designs.map(d => radio(o.customId === d.id, `opt:customId:${d.id}`, d.name || "Dessin sans nom")).join("") : `<p class="hint">Aucun dessin. Crée-en un dans Créer.</p>`; break;
+    case "notifications": body = `<div class="row" style="padding:6px 0"><span class="dot ${S.setup.notifAccess ? "ok" : "bad"}"></span><div class="grow"><span class="t">Accès aux notifications</span><span class="s">${S.setup.notifAccess ? "Autorisé. Les compteurs restent sur ton téléphone." : "Désactivé : touche pour autoriser."}</span></div></div>`; break;
+    case "weather": body = `<div class="row" style="padding:6px 0"><div class="grow"><span class="t">Activer la météo</span><span class="s">Météo actuelle via Open-Meteo, position approximative.</span></div>${sw(o.weather, "opt:weather", "Météo")}</div>`; break;
+    case "ambient": body = `<p class="hint" style="margin:0">Choisis les affichages ci-dessous. Une pression sur la touche passe au suivant, dans cet ordre. La musique et la charge passent devant. Sans rien de coché, le fond reste vide.</p>${grp("Affichages de fond")}${AMBIENT_BG.map(([k, l]) => check(S.ambient.bg.includes(k), `bg:${k}`, l)).join("")}
+      <div style="display:grid;gap:2px;margin-top:6px">${[["auto", "Changer automatiquement toutes les 15 s"], ["charging", "Indicateur de charge"], ["night", "Afficher le fond la nuit (23 h–6 h)"], ["shake", "N'afficher le fond que 30 s après une secousse"]].map(([k, l]) => `<div class="row" style="padding:6px 0"><div class="grow"><span class="t" style="font-size:14px">${l}</span></div>${sw(S.ambient[k], `amb:${k}`, l)}</div>`).join("")}</div>
+      <p class="hint" style="margin:0">Les réglages de chaque jouet s'appliquent aussi dans Ambiant.</p>`; break;
+    default: body = `<p class="hint" style="margin:0">Ce jouet n'a pas de réglages.</p>`;
+  }
+  const adv = S.settings.advanced && id !== "ambient" ? `<div class="card tight" style="background:var(--card-2);margin-top:6px"><button class="row" data-go="E9" type="button"><span class="ico">⌥</span><div class="grow"><span class="t">Voir le pipeline d'origine</span><span class="s">Copie ce jouet pour le personnaliser</span></div></button><button class="row" data-a="toast:Choix d'un pipeline à surveiller pendant ce jouet (règles d'activation)" type="button"><span class="ico">ϟ</span><div class="grow"><span class="t">Règles d'activation</span></div></button></div>` : "";
+  return `<div class="scrim" data-a="close"><div class="dialog" role="dialog" aria-label="${esc(t.name)}" data-stop>
+    <h2>${esc(t.name)}</h2>${body}${adv}<div class="acts"><button class="btn text" data-a="close" type="button">OK</button></div></div></div>`;
+}
+
+function E3() {
+  const seg = S.settings.advanced ? `<div class="seg" role="radiogroup"><button role="radio" aria-checked="true" type="button">Dessins</button><button role="radio" aria-checked="false" data-go="E6" type="button">Pipelines</button></div>` : "";
+  return top("Mes dessins") + `<div class="scroll">${seg}
+    <p class="hint">Les dessins faits ici s'affichent sur la Glyph Matrix. Utilise « Afficher sur la Glyph Matrix » dans le menu ⋮ d'un dessin pour le mettre sur la matrice.</p>
+    ${S.designs.length ? `<div class="grid2">${S.designs.map(d => `<div style="position:relative"><button class="dcard" data-a="openDesign:${d.id}" type="button" style="width:100%">${mxHTML(d.frames[0].px)}<span class="n">${esc(d.name || "Dessin sans nom")}</span><span class="m">${d.frames.length > 1 ? `${d.frames.length} images · animé` : "Image fixe"} · par ${esc(S.settings.creator || "—")}</span></button>
+      <button class="kebab" aria-label="Plus d'options pour ce dessin" data-a="menu:${d.id}" type="button">⋮</button>
+      ${U.menu === d.id ? `<div class="menu" data-stop><button data-a="show:${d.id}" type="button">Afficher sur la Glyph Matrix</button><button data-a="rename:${d.id}" type="button">Renommer</button><button data-a="dup:${d.id}" type="button">Dupliquer</button><button data-a="toast:Exporté dans un fichier" type="button">Exporter dans un fichier</button><button data-a="toast:Partage…" type="button">Partager</button><button data-a="del:${d.id}" type="button" style="color:var(--accent)">Supprimer</button></div>` : ""}</div>`).join("")}</div>` :
+    `<div class="card" style="text-align:center"><b>Rien de dessiné pour l'instant</b><span class="hint">Une image fixe ou une animation qui joue sur la Glyph Matrix.</span><button class="btn primary" data-go="E4" type="button" style="justify-self:center">Commencer mon premier dessin</button></div>`}
+    <button class="btn" data-a="toast:Importer un dessin (fichier .json)" type="button" style="justify-self:start">Importer un dessin</button>
+  </div><button class="fab" data-go="E4" aria-label="Nouveau dessin" type="button">+</button>`;
+}
+function newDesignDialog(d) {
+  return `<div class="scrim" data-a="close"><div class="dialog" role="dialog" aria-label="Nouveau dessin" data-stop><h2>Nouveau dessin</h2>
+    <label class="mini" for="nd-name">Nom</label><input type="text" id="nd-name" value="${esc(d.name)}" placeholder="Mon dessin">
+    <div class="seg" role="radiogroup"><button role="radio" aria-checked="${!d.dyn}" data-a="nd:static" type="button">Fixe</button><button role="radio" aria-checked="${d.dyn}" data-a="nd:dyn" type="button">Animé</button></div>
+    <p class="hint" style="margin:0">${d.dyn ? "Plusieurs images, jouées dans l'ordre avec leur propre durée." : "Une seule image fixe."}</p>
+    <div class="mini">Dessiner pour</div><div class="chips">${chip(true, "", "13 × 13 (ce téléphone)")}${chip(false, "toast:Le 4a Pro n'a que la matrice 13 × 13", "25 × 25")}${chip(false, "toast:Le 4a Pro n'a que la matrice 13 × 13", "Les deux")}</div>
+    <div class="acts"><button class="btn text" data-a="close" type="button">Annuler</button><button class="btn text" data-a="createDesign" type="button"><b>Créer</b></button></div></div></div>`;
+}
+function E5() {
+  const d = S.designs.find(x => x.id === U.editDesign) || S.designs[0]; if (!d) return E3();
+  const ix = Math.min(U.frameIx, d.frames.length - 1); const fr = d.frames[ix];
+  const prev = U.onion && ix > 0 ? d.frames[ix - 1].px : null;
+  const shown = U.playing ? d.frames[Math.floor(tick / Math.max(1, Math.round(d.frames[0].ms / 200))) % d.frames.length].px : fr.px;
+  const total = d.frames.reduce((a, f) => a + f.ms, 0);
+  return top(d.name || "Dessin sans nom", "E3") + `<div class="scroll nopad">
+    <div class="canvas" id="canvas" aria-label="Glyph Matrix : glisse pour peindre">${shown.map((v, i) => `<span data-px="${i}" class="${prev && prev[i] && !v ? "ghost" : ""}" style="opacity:${v ? (0.12 + v * 0.88).toFixed(2) : "0.08"}"></span>`).join("")}</div>
+    <div class="levels" role="radiogroup" aria-label="Luminosité du pinceau">${[0, .25, .5, .75, 1].map(l => `<button class="lvl" role="radio" aria-checked="${U.level === l}" aria-label="${l ? l * 100 + " %" : "Éteint"}" data-a="lvl:${l}" type="button"><i style="opacity:${l ? .12 + l * .88 : .07}"></i></button>`).join("")}</div>
+    <div class="tools">
+      <button class="tool" data-a="undo" type="button" ${U.history.length ? "" : "disabled"}>↶ Annuler</button>
+      <button class="tool" data-a="redo" type="button" ${U.future.length ? "" : "disabled"}>↷ Rétablir</button>
+      <button class="tool" data-a="fill" type="button">Remplir</button>
+      <button class="tool" data-a="clear" type="button">Effacer</button>
+      <button class="tool" aria-pressed="${U.onion}" data-a="onion" type="button">Pelure d'oignon</button>
+      <button class="tool" data-a="toast:Texte défilant : tape un texte, il défile sur la matrice" type="button">Texte défilant</button>
+      <button class="tool" aria-pressed="${U.playing}" data-a="playD" type="button">${U.playing ? "■ Stop" : "▶ Lire"}</button>
+    </div>
+    <div class="mini">Images · image ${ix + 1} sur ${d.frames.length} · ${(total / 1000).toFixed(1)} s au total</div>
+    <div class="frames">${d.frames.map((f, i) => `<button class="frame" ${i === ix ? 'aria-current="true"' : ""} data-a="frame:${i}" type="button">${mxHTML(f.px)}<span>${f.ms} ms</span></button>`).join("")}</div>
+    <div class="tools">
+      <button class="tool" data-a="addFrame" type="button">+ Image</button>
+      <button class="tool" data-a="dupFrame" type="button">Dupliquer</button>
+      <button class="tool" data-a="delFrame" type="button" ${d.frames.length > 1 ? "" : "disabled"}>Supprimer</button>
+      <button class="tool" data-a="ms:-100" type="button">− durée</button>
+      <button class="tool" data-a="ms:100" type="button">+ durée</button>
+    </div>
+    <div class="card" style="background:var(--card-2)"><div class="mini">Réglages du dessin</div>
+      <div class="row" style="padding:2px 0"><div class="grow"><span class="t">Répéter</span><span class="s">${d.loop ? "Se répète jusqu'à ce que tu mettes en pause." : "Joue une fois, puis garde la dernière image."}</span></div>${sw(d.loop, "loop", "Répéter")}</div>
+      <div class="mini">Ce que fait la touche Essential</div><div class="chips">${chip(true, "", "Lecture / pause")}${chip(false, "", "Jouer une fois")}</div>
+    </div>
+    <div style="display:flex;justify-content:space-between;gap:8px"><button class="btn" data-a="show:${d.id}" type="button">Afficher sur la matrice</button><button class="btn primary" data-go="E3" type="button">Enregistrer et fermer</button></div>
+  </div>`;
+}
+
+function E6() {
+  const yours = S.rules.map(r => ({ name: ruleSentence(r), kind: "Jouet", applied: true, simple: true }));
+  yours.unshift({ name: "Mon Ambiant", kind: "Ambiant", applied: true }, { name: "Mes commandes et menus", kind: "Commandes", applied: true });
+  const q = U.search.toLowerCase();
+  const sec = S.libSection;
+  const listHTML = sec === 0 ? yours.filter(p => p.name.toLowerCase().includes(q)).map(p => `<div class="proj"><div style="display:flex;justify-content:space-between;align-items:center"><span class="mini">${p.kind}${p.simple ? ' <span style="color:var(--accent)">· règle simple</span>' : ""}</span><span>⋮</span></div><div class="n">${esc(p.name)}</div><div style="display:flex;justify-content:space-between;align-items:center"><span class="hint" style="margin:0">Appliqué · 13 × 13</span><button class="btn text" data-go="${p.simple ? "E7" : "E9"}" type="button">Ouvrir →</button></div></div>`).join("")
+    : (sec === 1 ? STARTERS : TOYS.map(t => [t.name, t.desc])).filter(([n]) => n.toLowerCase().includes(q)).map(([n, dsc]) => `<div class="proj"><span class="mini">${sec === 1 ? "Exemple" : "Jouet d'origine"}</span><div class="n">${esc(n)}</div><span class="hint" style="margin:0">${esc(dsc)}</span><div style="display:flex;gap:6px;justify-content:flex-end"><button class="btn text" data-go="E9" type="button">Voir les blocs</button><button class="btn primary" data-a="toast:Copie créée dans Mes projets" type="button">Copier</button></div></div>`).join("");
+  return top("Créer") + `<div class="scroll">
+    <div class="seg" role="radiogroup"><button role="radio" aria-checked="false" data-go="E3" type="button">Dessins</button><button role="radio" aria-checked="true" type="button">Pipelines</button></div>
+    <p class="hint">Crée des jouets, façonne Ambiant ou construis tes propres commandes.</p>
+    <div class="card"><span class="mini">Affichage actuel</span><b>Ambiant standard</b><span class="hint" style="margin:0">L'affichage par défaut est utilisé.</span></div>
+    <div class="section-h" style="color:var(--ink)">Commencer ici</div>
+    <button class="dest feature" data-go="E7" type="button"><span class="ico">ϟ</span><div class="grow"><span class="t">Règles simples</span><span class="s">Quand il se passe quelque chose, afficher quelque chose. Sans blocs.</span></div>→</button>
+    <button class="dest" data-go="E9" type="button"><span class="ico">☾</span><div class="grow"><span class="t">Personnaliser Ambiant</span><span class="s">Choisis les fonds et la façon dont ils changent.</span></div>→</button>
+    <button class="dest" data-go="E9" type="button"><span class="ico">▦</span><div class="grow"><span class="t">Créer un jouet</span><span class="s">Un nouveau jouet fait de blocs.</span></div>→</button>
+    <button class="dest" data-go="E1" type="button"><span class="ico">⊕</span><div class="grow"><span class="t">Ajouter une règle à un jouet</span><span class="s">Surveiller des événements pendant qu'un jouet tourne.</span></div>→</button>
+    <button class="dest" data-go="E9" type="button"><span class="ico">⌥</span><div class="grow"><span class="t">Commandes et menus perso</span><span class="s">Ce que fait chaque pression de la touche.</span></div>→</button>
+    <div class="chips"><button class="btn primary" data-go="E9" type="button">+ Nouveau</button><button class="btn" data-a="toast:Importer un pipeline (fichier)" type="button">Importer</button></div>
+    <input type="search" id="lib-search" placeholder="Chercher un projet" value="${esc(U.search)}">
+    <div class="seg" role="radiogroup">${["Mes projets", "Exemples", "Originaux"].map((l, i) => `<button role="radio" aria-checked="${sec === i}" data-a="lib:${i}" type="button">${l}</button>`).join("")}</div>
+    ${listHTML || `<p class="hint">Aucun résultat.</p>`}
+  </div>`;
+}
+
+// ---- simple rules ----
+function forText(r) { return r.dur === 0 ? TRIG[r.trigger].hold : `pendant ${fmtDur(r.dur)}`; }
+function ruleSentence(r) { return `Quand ${TRIG[r.trigger].phrase(r)}, ${DISP[r.display][1]} ${forText(r)}${r.night ? ", sauf la nuit" : ""}.`; }
+function whenLabel(r) { if (r.trigger === "NOTIF_APP") return r.app ? APPS[r.app][0] : "Notif"; if (r.trigger === "DAILY") return `Chaque jour à ${r.time}`; return TRIG[r.trigger].chip; }
+function whatLabel(r) { return `${DISP[r.display][0]} · ${r.dur === 0 ? TRIG[r.trigger].hold : fmtDur(r.dur)}${r.night ? " · pas la nuit" : ""}`; }
+function E7() {
+  return top("Règles simples", "E6") + `<div class="scroll nopad">
+    <p class="hint">Ce que la matrice affiche toute seule, selon ce qui se passe.</p>
+    ${!S.settings.advanced ? `<div class="card"><b>Les fonctions avancées sont désactivées</b><span class="hint" style="margin:0">Active-les pour que tes règles fonctionnent.</span><button class="btn primary" data-a="advOn" type="button" style="justify-self:start">Activer</button></div>` : ""}
+    ${S.rules.length ? "" : `<p class="hint">Aucune règle pour l'instant. Ajoutes-en une, par exemple : afficher l'heure quand le téléphone est retourné.</p>`}
+    ${S.rules.map(r => `<div class="rule ${r.on ? "" : "off"}" data-rule="${r.id}"><button class="open" data-a="editRule:${r.id}" type="button"><span class="ico">${DISP[r.display][2]}</span><span class="grow"><span class="w">${esc(whenLabel(r))}</span><span class="x">${esc(whatLabel(r))}</span></span></button>${sw(r.on, `ruleOn:${r.id}`, "Règle active")}</div>`).join("")}
+    <button class="btn" data-a="newRule" type="button" style="justify-content:center;padding:13px;border-style:dashed">+ Nouvelle règle</button>
+    <p class="hint">Les règles fonctionnent pendant qu'un jouet Glyph est sur la matrice. Chaque règle est un pipeline normal : tu peux l'ouvrir dans l'éditeur de blocs, mais ta prochaine modification ici le remplacera.</p>
+  </div>`;
+}
+function E8() {
+  const r = U.ruleDraft; if (!r) return E7();
+  const t = TRIG[r.trigger]; const groups = {};
+  Object.entries(TRIG).forEach(([k, v]) => (groups[v.g] ||= []).push(k));
+  return top(U.ruleNew ? "Nouvelle règle" : "Modifier la règle", "E7") + `<div class="scroll nopad">
+    <div class="sentence" aria-live="polite">${esc(ruleSentence(r))}</div>
+    <div class="step"><h3><b>1</b>Quand…</h3>
+      ${Object.entries(groups).map(([g, ks]) => `<div class="mini">${g}</div><div class="chips">${ks.map(k => chip(r.trigger === k, `rt:${k}`, TRIG[k].chip)).join("")}</div>`).join("")}
+      ${r.trigger === "NOTIF_APP" ? `<div class="chips" style="align-items:center"><span class="hint">Appli :</span><button class="chip" data-a="appPicker" type="button">▦ ${r.app ? APPS[r.app][0] : "Choisir une appli"}</button></div>` : ""}
+      ${r.trigger === "DAILY" ? `<div class="chips" style="align-items:center"><label class="hint" for="rt-time">Heure :</label><input type="time" id="rt-time" value="${r.time}" style="border:1px solid var(--line);border-radius:10px;padding:5px 8px;background:var(--card)"></div>` : ""}
+      ${(r.trigger === "NOTIF_ANY" || r.trigger === "NOTIF_APP") && !S.setup.notifAccess ? `<div class="card" style="background:var(--card-2)"><span class="hint" style="margin:0">L'accès aux notifications est désactivé : cette règle ne peut pas encore les voir.</span><button class="btn text" data-a="grantNotif" type="button" style="justify-self:start">Autoriser</button></div>` : ""}
+    </div>
+    <div class="step"><h3><b>2</b>Afficher…</h3><div class="tiles">${Object.entries(DISP).map(([k, d]) => `<button class="tile" role="radio" aria-checked="${r.display === k}" data-a="rd:${k}" type="button"><span class="g">${d[2]}</span>${d[0]}</button>`).join("")}</div>
+      ${r.display === "CUSTOM" ? `<span class="hint">Affiche le dessin sélectionné dans Mes dessins.</span>` : ""}</div>
+    <div class="step"><h3><b>3</b>Pendant…</h3><div class="chips">${t.state ? chip(r.dur === 0, "rdur:0", t.hold[0].toUpperCase() + t.hold.slice(1)) : ""}${DURS.map(ms => chip(r.dur === ms, `rdur:${ms}`, fmtDur(ms))).join("")}</div></div>
+    <div class="card" style="background:var(--card-2);gap:4px"><span class="mini">Plus d'options</span>
+      <div class="row" style="padding:6px 0"><div class="grow"><span class="t">Pas la nuit</span><span class="s">Ne rien afficher entre 23 h et 6 h</span></div>${sw(r.night, "rnight", "Pas la nuit")}</div>
+      <div class="row" style="padding:6px 0"><div class="grow"><span class="t">Passe devant les autres</span><span class="s">Si deux règles veulent la matrice en même temps</span></div>${sw(r.prio, "rprio", "Prioritaire")}</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:4px">${U.ruleNew ? "" : `<button class="btn danger" data-a="delRule" type="button">Supprimer</button><button class="btn text" data-go="E9" type="button">Voir les blocs</button>`}<span style="flex:1"></span><button class="btn primary" data-a="saveRule" type="button" ${r.trigger === "NOTIF_APP" && !r.app ? "disabled" : ""}>Enregistrer</button></div>
+  </div>`;
+}
+function appPickerDialog() {
+  return `<div class="scrim" data-a="closeApp"><div class="dialog" role="dialog" aria-label="Choisir une appli" data-stop><h2>Choisir une appli</h2>
+    <input type="search" placeholder="Chercher une appli" aria-label="Chercher une appli">
+    ${Object.entries(APPS).map(([k, [l, pkg]]) => `<button class="row" data-a="pickApp:${k}" type="button"><span class="ico">${l[0]}</span><div class="grow"><span class="t">${l}</span><span class="s">${pkg}</span></div></button>`).join("")}
+    <div class="acts"><button class="btn text" data-a="closeApp" type="button">Annuler</button></div></div></div>`;
+}
+
+function E9() {
+  return top("Éditeur de pipeline", "E6") + `<div class="scroll nopad">
+    <p class="hint">Aperçu simplifié de l'éditeur avancé actuel (canevas de blocs). Exemple : la règle « Retourné → l'heure ».</p>
+    <div class="chips">${["Contrôle", "Événements", "Affichage", "Dessin", "Variables", "Routines"].map(c => `<span class="chip">${c}</span>`).join("")}</div>
+    <div class="blk ev">Quand : à chaque mise à jour · condition <code style="background:rgba(255,255,255,.15)">orientation.faceDown</code> · déclenchement : changement · au démarrage si vrai</div>
+    <div class="blk"><b>Si</b> <code>orientation.faceDown</code>
+      <div class="inner"><div class="blk">Afficher le comportement <code>clock</code> · emplacement <code>main</code> · priorité <code>0</code> · durée <code>0 (jusqu'à remplacement)</code></div></div>
+      <b>Sinon</b><div class="inner"><div class="blk">Libérer l'emplacement <code>main</code></div></div></div>
+    <div class="card" style="background:var(--card-2)"><span class="mini">Inspecteur</span><span class="hint" style="margin:0">Réentrée : redémarrer · Priorité du script : 0 · Variables · Paramètres · Simulation (secouer, retourner, notif…)</span></div>
+    <div class="chips"><button class="btn" data-a="toast:Brouillon enregistré" type="button">Enregistrer le brouillon</button><button class="btn primary" data-a="toast:Appliqué" type="button">Appliquer</button></div>
+  </div>`;
+}
+
+function E10() {
+  const st = S.setup, se = S.settings;
+  const crow = (ok, t, sOk, sBad, act) => `<button class="row" data-a="${act}" type="button"><span class="dot ${ok === null ? "" : ok ? "ok" : "bad"}"></span><div class="grow"><span class="t">${t}</span><span class="s ${ok ? "ok" : ok === false ? "bad" : ""}">${ok ? sOk : sBad}</span></div></button>`;
+  const srow = (k, ic, t, s) => `<div class="row"><span class="ico">${ic}</span><div class="grow"><span class="t">${t}</span>${s ? `<span class="s">${s}</span>` : ""}</div>${sw(se[k], `set:${k}`, t)}</div>`;
+  const bad = !st.access || !st.toy;
+  return top("Réglages") + `<div class="scroll">
+    <div class="section-h">Configuration initiale ${bad ? '<span style="font-size:12px">● à terminer</span>' : ""}<button data-a="setupToggle" type="button">${se.setupOpen ? "Masquer ▲" : "Afficher ▼"}</button></div>
+    ${se.setupOpen ? `<div class="card tight">
+      ${crow(st.access, "Écoute de la touche Essential (service d'accessibilité)", "En marche : la touche Essential est capturée", "Désactivé : touche pour l'activer", "su:access")}
+      ${crow(st.toy, "Jouet Glyph toujours actif", "Sélectionné : vérifié par le système (touche pour changer)", "Choisis « GlyphWorks » dans les réglages Glyph pour que les jouets tournent en AOD", "su:toy")}
+      ${crow(st.notifPerm, "Publier des notifications (Minuteur)", "Accordé", "Touche pour accorder", "su:notifPerm")}
+      ${crow(st.mic, "Micro (visualiseur musical)", "Accordé", "Touche pour accorder", "su:mic")}
+      ${crow(st.notifAccess, "Accès aux notifications", "Autorisé. Les compteurs restent sur ton téléphone.", "Désactivé : nécessaire pour Notifications et les règles de notif", "su:notifAccess")}
+      ${crow(st.location, "Position approximative (Boussole, Soleil, Météo)", "Accordé", "Touche pour accorder", "su:location")}
+      ${crow(st.weather, "Météo et position", "Météo activée, position autorisée même verrouillé", "Facultatif · active la météo et la position", "su:weather")}
+      ${crow(st.alarms, "Alarmes exactes (filet de sécurité du minuteur)", "Accordé", "Touche pour accorder", "su:alarms")}
+      <button class="row" data-a="toast:Relance l'assistant de démarrage (rien n'est effacé)" type="button"><span class="ico">▷</span><div class="grow"><span class="t">Refaire la configuration</span><span class="s">Rouvre l'assistant du premier lancement. Rien n'est réinitialisé.</span></div></button>
+    </div><p class="hint">Des guides pas à pas pour les points délicats sont dans l'onglet Tutoriels.</p>` : ""}
+    <div class="section-h">Réglages de l'appli</div>
+    <div class="card tight">
+      ${srow("capture", "⌨", "Capturer la touche Essential", "Activé : chaque pression pilote les jouets Glyph. Désactivé : la touche fonctionne normalement.")}
+      ${srow("menu", "☰", "Mode menu de la touche Essential", "Double pression : sélecteur clignotant sur la matrice. Simple pression : jouet suivant, choisi automatiquement après quelques secondes.")}
+      ${srow("toasts", "📣", "Annoncer les actions de la touche", "Un court message à l'écran nomme chaque geste et ce qu'il a fait.")}
+      ${srow("h12", "◷", "Format 12 heures", "")}
+      ${srow("lucent", "◐", "Thème Lucent de Nothing OS 5", "Surfaces translucides, couleurs du fond d'écran et police Geist")}
+      <div class="row" style="flex-wrap:wrap"><span class="ico">☀</span><div class="grow"><span class="t">Luminosité Glyph</span>
+        <div style="display:flex;gap:8px;align-items:center"><button class="chip" role="switch" aria-checked="${se.auto}" data-a="set:auto" type="button">Auto</button><input type="range" id="bright" min="5" max="100" value="${se.brightness}" aria-label="Luminosité"></div></div></div>
+      <div class="row"><span class="ico">👤</span><div class="grow"><span class="t">Nom de créateur</span><span class="s">Indiqué comme auteur sur tes nouveaux dessins.</span><input type="text" id="creator" value="${esc(se.creator)}" placeholder="Laisser vide pour ne pas créditer"></div></div>
+      <div class="row" style="align-items:flex-start"><span class="ico">⌥</span><div class="grow"><span class="t">Fonctions avancées</span><span class="s">Garde la sélection de jouets et Ambiant habituels, ou active les règles d'événements et les affichages programmables.</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px"><span style="font-size:14px">Activer le Pipeline Builder</span>${sw(se.advanced, "set:advanced", "Fonctions avancées")}</div>
+        ${se.advanced ? `<button class="btn" data-go="E6" type="button" style="justify-self:start;margin-top:4px">Ouvrir le Pipeline Builder</button>` : ""}</div></div>
+      <button class="row" data-a="toast:GlyphWorks 3.5.0-dev perso · AGPL-3.0" type="button"><span class="ico">ⓘ</span><div class="grow"><span class="t">À propos</span><span class="s">Version, licence, code source</span></div></button>
+    </div>
+  </div>`;
+}
+function E11() {
+  const items = [["Tutoriel de la touche Essential", "Chaque pression animée, dans les deux modes"], ["Personnaliser Ambiant", "Choisir les fonds, les faire défiler, ajouter notifs et météo"], ["Créer ton propre dessin", "Une démo guidée de l'éditeur, chaque geste joué"], ["Céder la touche Essential", "Empêcher le système d'agir sur la touche pour que l'appli la reçoive"], ["Pipeline Builder", "Un premier comportement, puis Ambiant, jouets et commandes"]];
+  return top("Tutoriels") + `<div class="scroll"><p class="hint">De courts guides pour les parties les moins évidentes de l'appli. Touche un sujet.</p>
+    <div class="card tight">${items.map(([t, s]) => `<button class="row" data-a="toast:Ouvre le tutoriel « ${esc(t)} »" type="button"><div class="grow"><span class="t">${t}</span><span class="s">${s}</span></div><span>›</span></button>`).join("")}</div></div>`;
+}
+
+// ================= Render =================
+const screenEl = document.getElementById("screen");
+function render() {
+  const d = new Date();
+  const fn = { E1, E3, E5, E6, E7, E8, E9, E10, E11 }[S.screen] || E1;
+  const sub = ["E5", "E7", "E8", "E9"].includes(S.screen);
+  let html = `<div class="status"><span>${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}</span><span>●●● 82 %</span></div>` + fn() + (sub ? "" : navHTML());
+  if (U.dialog?.kind === "toy") html += toyDialog(U.dialog.id);
+  if (U.dialog?.kind === "newDesign") html += newDesignDialog(U.dialog);
+  if (U.dialog?.kind === "rename") html += `<div class="scrim" data-a="close"><div class="dialog" data-stop role="dialog" aria-label="Renommer"><h2>Renommer le dessin</h2><input type="text" id="rn" value="${esc(U.dialog.name)}"><div class="acts"><button class="btn text" data-a="close" type="button">Annuler</button><button class="btn text" data-a="doRename" type="button"><b>Renommer</b></button></div></div></div>`;
+  if (U.dialog?.kind === "confirmDelRule") html += `<div class="scrim" data-a="close"><div class="dialog" data-stop role="dialog" aria-label="Supprimer"><h2>Supprimer cette règle ?</h2><p class="hint" style="margin:0">${esc(ruleSentence(U.ruleDraft))}</p><div class="acts"><button class="btn text" data-a="close" type="button">Annuler</button><button class="btn text" data-a="doDelRule" type="button" style="color:var(--accent)">Supprimer</button></div></div></div>`;
+  if (U.appPicker) html += appPickerDialog();
+  if (U.toast) html += `<div class="toast" role="status">${esc(U.toast)}</div>`;
+  const keep = screenEl.querySelector(".scroll")?.scrollTop || 0; const deckX = screenEl.querySelector("#deck")?.scrollLeft;
+  screenEl.innerHTML = html;
+  const sc = screenEl.querySelector(".scroll"); if (sc && render.last === S.screen) sc.scrollTop = keep; render.last = S.screen;
+  const dk = screenEl.querySelector("#deck"); if (dk && deckX != null) dk.scrollLeft = deckX;
+  renderMap();
+}
+function renderMap() {
+  document.getElementById("map").innerHTML = SCREENS.map(([g, list]) => `<div class="map-g"><span class="h">${g}</span>${list.map(([id, l]) => `<button data-go="${id}" type="button" ${S.screen === id || (U.dialog?.kind === "toy" && id === "E2") || (U.dialog?.kind === "newDesign" && id === "E4") ? 'aria-current="true"' : ""}><b>${id}</b>${l}</button>`).join("")}</div>`).join("");
+}
+
+// ================= Actions =================
+function editFrame(mut) { const d = S.designs.find(x => x.id === U.editDesign); if (!d) return; U.history.push(JSON.stringify(d.frames)); U.future = []; if (U.history.length > 40) U.history.shift(); mut(d); save(); }
+function act(a, el) {
+  const [k, v, w] = a.split(":");
+  const r = U.ruleDraft;
+  switch (k) {
+    case "close": U.dialog = null; break;
+    case "toast": toast(a.slice(6)); return;
+    case "play": S.toy = S.focus; toast(`${TOY[S.focus].name} est sur la matrice`); break;
+    case "request": toast("Ouvre ton appli mail"); return;
+    case "focus": S.focus = v; break;
+    case "enable": { const on = !S.enabled[v]; if (!on && Object.entries(S.enabled).filter(([id, e]) => e && id !== v).length === 0) { toast("Garde au moins un jouet activé."); return; } S.enabled[v] = on; if (!on && S.toy === v) S.toy = S.order.find(id => S.enabled[id]); break; }
+    case "move": { const i = S.order.indexOf(S.focus), j = i + +v; if (i < 0 || j < 0 || j >= S.order.length) return; [S.order[i], S.order[j]] = [S.order[j], S.order[i]]; break; }
+    case "opt": { const cur = S.opt[v]; S.opt[v] = w === undefined ? !cur : (typeof cur === "number" ? +w : w); break; }
+    case "bg": { const i = S.ambient.bg.indexOf(v); if (i >= 0) S.ambient.bg.splice(i, 1); else S.ambient.bg = AMBIENT_BG.map(x => x[0]).filter(x => x === v || S.ambient.bg.includes(x)); break; }
+    case "amb": S.ambient[v] = !S.ambient[v]; break;
+    case "menu": U.menu = U.menu === v ? null : v; break;
+    case "show": S.opt.customId = v; S.toy = "custom"; S.enabled.custom = true; U.menu = null; toast("Affiché sur la Glyph Matrix"); break;
+    case "rename": U.menu = null; U.dialog = { kind: "rename", id: v, name: S.designs.find(d => d.id === v).name }; break;
+    case "doRename": { const d = S.designs.find(x => x.id === U.dialog.id); d.name = document.getElementById("rn").value.trim() || d.name; U.dialog = null; break; }
+    case "dup": { const d = S.designs.find(x => x.id === v); S.designs.push({ ...JSON.parse(JSON.stringify(d)), id: "d" + Date.now(), name: d.name + " (copie)" }); U.menu = null; break; }
+    case "del": S.designs = S.designs.filter(d => d.id !== v); U.menu = null; break;
+    case "openDesign": U.editDesign = v; U.frameIx = 0; U.history = []; U.future = []; U.playing = false; S.screen = "E5"; break;
+    case "nd": U.dialog.dyn = v === "dyn"; U.dialog.name = document.getElementById("nd-name").value; break;
+    case "createDesign": { const name = document.getElementById("nd-name").value.trim() || "Mon dessin"; const d = { id: "d" + Date.now(), name, frames: [{ px: blank(), ms: 400 }], loop: U.dialog.dyn }; if (U.dialog.dyn) d.frames.push({ px: blank(), ms: 400 }); S.designs.push(d); U.dialog = null; U.editDesign = d.id; U.frameIx = 0; U.history = []; S.screen = "E5"; break; }
+    case "lvl": U.level = +v; break;
+    case "undo": { const d = S.designs.find(x => x.id === U.editDesign); if (!U.history.length) return; U.future.push(JSON.stringify(d.frames)); d.frames = JSON.parse(U.history.pop()); break; }
+    case "redo": { const d = S.designs.find(x => x.id === U.editDesign); if (!U.future.length) return; U.history.push(JSON.stringify(d.frames)); d.frames = JSON.parse(U.future.pop()); break; }
+    case "fill": editFrame(d => d.frames[U.frameIx].px = new Array(N * N).fill(U.level || 1)); break;
+    case "clear": editFrame(d => d.frames[U.frameIx].px = blank()); break;
+    case "onion": U.onion = !U.onion; break;
+    case "playD": U.playing = !U.playing; break;
+    case "frame": U.frameIx = +v; U.playing = false; break;
+    case "addFrame": editFrame(d => { d.frames.splice(U.frameIx + 1, 0, { px: blank(), ms: 400 }); U.frameIx++; }); break;
+    case "dupFrame": editFrame(d => { d.frames.splice(U.frameIx + 1, 0, JSON.parse(JSON.stringify(d.frames[U.frameIx]))); U.frameIx++; }); break;
+    case "delFrame": editFrame(d => { if (d.frames.length > 1) { d.frames.splice(U.frameIx, 1); U.frameIx = Math.max(0, U.frameIx - 1); } }); break;
+    case "ms": editFrame(d => { const f = d.frames[U.frameIx]; f.ms = Math.min(5000, Math.max(100, f.ms + +v)); }); break;
+    case "loop": { const d = S.designs.find(x => x.id === U.editDesign); d.loop = !d.loop; break; }
+    case "lib": S.libSection = +v; break;
+    case "advOn": S.settings.advanced = true; break;
+    case "ruleOn": { const x = S.rules.find(r => r.id === v); x.on = !x.on; break; }
+    case "editRule": U.ruleDraft = { ...S.rules.find(r => r.id === v) }; U.ruleNew = false; S.screen = "E8"; break;
+    case "newRule": U.ruleDraft = { id: "r" + Date.now().toString(36), trigger: "FACE_DOWN", display: "CLOCK", dur: 0, on: true, night: false, prio: false, time: "08:00" }; U.ruleNew = true; S.screen = "E8"; break;
+    case "rt": { const was = TRIG[r.trigger].state; r.trigger = v; const now = TRIG[v].state; if (now && !was) r.dur = 0; if (!now && r.dur === 0) r.dur = 10000; if (v === "DAILY" && !r.time) r.time = "08:00"; if (v === "NOTIF_APP" && !r.app) U.appPicker = true; break; }
+    case "rd": r.display = v; break;
+    case "rdur": r.dur = +v; break;
+    case "rnight": r.night = !r.night; break;
+    case "rprio": r.prio = !r.prio; break;
+    case "appPicker": U.appPicker = true; break;
+    case "closeApp": U.appPicker = false; break;
+    case "pickApp": r.app = v; U.appPicker = false; break;
+    case "grantNotif": S.setup.notifAccess = true; break;
+    case "saveRule": { const c = { ...r }; if (c.trigger !== "NOTIF_APP") delete c.app; if (U.ruleNew) S.rules.push(c); else S.rules = S.rules.map(x => x.id === c.id ? c : x); U.ruleDraft = null; S.screen = "E7"; toast("Règle enregistrée"); save(); return; }
+    case "delRule": U.dialog = { kind: "confirmDelRule" }; break;
+    case "doDelRule": S.rules = S.rules.filter(x => x.id !== r.id); U.dialog = null; U.ruleDraft = null; S.screen = "E7"; break;
+    case "set": S.settings[v] = !S.settings[v]; if (v === "advanced" && !S.settings.advanced) S.createSeg = 0; break;
+    case "setupToggle": S.settings.setupOpen = !S.settings.setupOpen; break;
+    case "su": S.setup[v] = !S.setup[v]; break;
+    default: return;
+  }
+  save(); render();
+}
+screenEl.addEventListener("click", e => {
+  const g = e.target.closest("[data-go]"); if (g) { go(g.dataset.go); return; }
+  const a = e.target.closest("[data-a]");
+  if (a && a.classList.contains("scrim") && e.target.closest("[data-stop]")) return;
+  if (a && a.dataset.a) { act(a.dataset.a, a); return; }
+  if (U.menu && !e.target.closest(".menu")) { U.menu = null; render(); }
+});
+document.getElementById("map").addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) go(g.dataset.go); });
+screenEl.addEventListener("input", e => {
+  if (e.target.id === "lib-search") { U.search = e.target.value; const pos = e.target.selectionStart; render(); const s = document.getElementById("lib-search"); s.focus(); s.setSelectionRange(pos, pos); }
+  if (e.target.id === "bright") { S.settings.brightness = +e.target.value; S.settings.auto = false; save(); }
+  if (e.target.id === "creator") { S.settings.creator = e.target.value; save(); }
+});
+screenEl.addEventListener("change", e => { if (e.target.id === "rt-time" && e.target.value && U.ruleDraft) { U.ruleDraft.time = e.target.value; render(); } if (e.target.id === "creator") render(); });
+// painting
+let painting = false;
+const paintAt = el => { const i = el?.dataset?.px; if (i == null) return; const d = S.designs.find(x => x.id === U.editDesign); const fr = d.frames[U.frameIx]; if (fr.px[+i] === U.level) return; fr.px[+i] = U.level; el.style.opacity = U.level ? (0.12 + U.level * 0.88).toFixed(2) : "0.08"; };
+screenEl.addEventListener("pointerdown", e => { const c = e.target.closest("#canvas"); if (!c || U.playing) return; e.preventDefault(); const d = S.designs.find(x => x.id === U.editDesign); U.history.push(JSON.stringify(d.frames)); U.future = []; painting = true; paintAt(e.target); });
+screenEl.addEventListener("pointermove", e => { if (!painting) return; paintAt(document.elementFromPoint(e.clientX, e.clientY)); });
+window.addEventListener("pointerup", () => { if (painting) { painting = false; save(); render(); } });
+
+// ================= Simulator + rear matrix =================
+const SIM = [["state", "flip", "Retourner le téléphone"], ["state", "charging", "Brancher le chargeur"], ["state", "music", "Lancer de la musique"], ["ev", "notif:whatsapp", "Notif WhatsApp"], ["ev", "notif:gmail", "Notif Gmail"], ["ev", "shake", "Secouer"], ["ev", "daily", "Il est 08:00"], ["ev", "key", "Appui touche Essential"]];
+const simEl = document.getElementById("sim");
+function renderSim() { simEl.innerHTML = SIM.map(([t, k, l]) => t === "state" ? `<button class="ev" data-s="${k}" aria-pressed="${U.sim[k]}" type="button">${l}<span>${U.sim[k] ? "oui" : "non"}</span></button>` : `<button class="ev" data-e="${k}" type="button">${l}</button>`).join(""); }
+const logEl = document.getElementById("log");
+const log = m => { const d = new Date(); const li = document.createElement("li"); li.textContent = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}  ${m}`; logEl.prepend(li); while (logEl.children.length > 5) logEl.lastChild.remove(); };
+const isNight = () => { const h = new Date().getHours(); return h >= 23 || h < 6; };
+simEl.addEventListener("click", e => {
+  const s = e.target.closest("[data-s]"), ev = e.target.closest("[data-e]");
+  if (s) { const k = s.dataset.s; U.sim[k] = !U.sim[k]; const map = { flip: "FACE_DOWN", charging: "CHARGING", music: "MUSIC" };
+    const rs = S.rules.filter(r => r.on && r.trigger === map[k]);
+    if (U.sim[k]) rs.filter(r => r.dur > 0 && !(r.night && isNight())).forEach(r => U.temps.push({ r, until: Date.now() + r.dur, at: Date.now() }));
+    log(`${s.firstChild.textContent} : ${U.sim[k] ? "oui" : "non"}${rs.length ? "" : " → aucune règle"}`); renderSim(); }
+  if (ev) { const [k, app] = ev.dataset.e.split(":");
+    if (k === "key") { if (S.toy === "counter") S.counter++; const en = S.order.filter(id => S.enabled[id]); if (!["counter", "dice", "coin", "bottle"].includes(S.toy)) { S.toy = en[(en.indexOf(S.toy) + 1) % en.length]; log(`Touche → jouet suivant : ${TOY[S.toy].name}`); } else log(`Touche → action du jouet ${TOY[S.toy].name}`); save(); render(); return; }
+    if (k === "notif") U.notifCount = Math.min(9, U.notifCount + 1);
+    const rs = S.rules.filter(r => r.on && ((k === "notif" && (r.trigger === "NOTIF_ANY" || (r.trigger === "NOTIF_APP" && r.app === app))) || (k === "shake" && r.trigger === "SHAKE") || (k === "daily" && r.trigger === "DAILY" && r.time === "08:00")));
+    const label = ev.textContent; if (!rs.length) log(`${label} → aucune règle`);
+    rs.forEach(r => { if (r.night && isNight()) { log(`${label} → ignorée (pas la nuit)`); return; } U.temps.push({ r, until: Date.now() + r.dur, at: Date.now() }); log(`${label} → ${DISP[r.display][0]}, ${fmtDur(r.dur)}`); const el = screenEl.querySelector(`[data-rule="${r.id}"]`); if (el) { el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 900); } });
+  }
+});
+const rearEl = document.getElementById("rear"); const leds = [];
+for (let i = 0; i < N * N; i++) { const s = document.createElement("span"); rearEl.appendChild(s); leds.push(s); }
+function rear() {
+  const t = Date.now(); U.temps = U.temps.filter(x => x.until > t && x.r.on && S.rules.includes(x.r));
+  const cands = [];
+  S.rules.forEach(r => { const st = TRIG[r.trigger].st; if (r.on && st && r.dur === 0 && U.sim[st] && !(r.night && isNight())) cands.push({ r, p: r.prio ? 20 : 0, at: 0 }); });
+  U.temps.forEach(x => cands.push({ r: x.r, p: x.r.prio ? 30 : 10, at: x.at, x }));
+  cands.sort((a, b) => b.p - a.p || b.at - a.at);
+  const win = cands[0]; let frame, nowTxt, why;
+  if (win) { frame = draw(DISP[win.r.display][3]); nowTxt = DISP[win.r.display][0]; why = ruleSentence(win.r) + (win.x ? ` Encore ${Math.ceil((win.x.until - t) / 1000)} s.` : ""); }
+  else { frame = draw(S.toy); nowTxt = TOY[S.toy]?.name || "—"; why = "Jouet sélectionné. Touche Essential (simulateur) : jouet suivant ou action."; }
+  const b = (S.settings.auto ? 80 : S.settings.brightness) / 100;
+  frame.forEach((v, i) => { leds[i].style.opacity = v ? (0.1 + v * 0.9 * (0.35 + 0.65 * b)).toFixed(2) : "0.06"; });
+  document.getElementById("rear-now").textContent = nowTxt; document.getElementById("rear-why").textContent = why;
+}
+document.getElementById("reset").addEventListener("click", () => { S = defaults(); Object.assign(U, { dialog: null, menu: null, ruleDraft: null, temps: [], sim: { flip: false, charging: false, music: false } }); save(); renderSim(); render(); });
+
+// animate the stage/deck previews without rebuilding interactive state too often
+setInterval(() => {
+  tick++; rear();
+  if (painting || document.activeElement?.matches?.("input")) return;
+  if (S.screen === "E1" && !U.dialog) { const st = screenEl.querySelector(".toystage .mx"); if (st) st.outerHTML = mxHTML(draw(S.focus)); }
+  if (S.screen === "E5" && U.playing) render();
+}, 200);
+renderSim(); render(); rear();
+})();
+</script>
