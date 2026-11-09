@@ -356,9 +356,9 @@ const defaults = () => ({
   ],
   counter: 7,
   rules: [
-    { id: "r1", trigger: "FACE_DOWN", display: "clock", dur: 0, on: true, night: false, prio: false },
-    { id: "r4", trigger: "DAILY", time: "08:00", display: "weather", dur: 30000, on: true, night: false, prio: false },
-    { id: "r5", trigger: "CHARGING", display: "battery", dur: 0, on: false, night: false, prio: false },
+    { id: "r1", trigger: "FACE_DOWN", display: "clock", dur: 0, on: true, night: false, nightFrom: "23:00", nightTo: "06:00", prio: false },
+    { id: "r4", trigger: "DAILY", time: "08:00", display: "weather", dur: 30000, on: true, night: false, nightFrom: "23:00", nightTo: "06:00", prio: false },
+    { id: "r5", trigger: "CHARGING", display: "battery", dur: 0, on: false, night: false, nightFrom: "23:00", nightTo: "06:00", prio: false },
   ],
 });
 const KEY = "gw-full-mockup-v3";
@@ -521,7 +521,7 @@ function toyDialog(id) {
   }
   const mine = S.rules.filter(r => r.display === id);
   const rulesPart = SHOW_TOYS[id] ? `<div class="mini" style="margin-top:10px">Quand l'afficher</div>
-    <div class="card tight" style="background:var(--card-2)">${mine.map(r => `<div class="row"><button class="grow" data-a="editRule:${r.id}" type="button" style="all:unset;cursor:pointer;flex:1;min-width:0;display:grid;gap:2px"><span class="t" style="font-size:14px">${esc(whenLabel(r))}</span><span class="s">${esc(forText(r))}${r.night ? " · pas la nuit" : ""}</span></button>${sw(r.on, `ruleOn:${r.id}`, "Règle active")}</div>`).join("") || `<div class="row"><span class="s">Aucune règle : ce jouet ne s'affiche que si tu le lances.</span></div>`}
+    <div class="card tight" style="background:var(--card-2)">${mine.map(r => `<div class="row"><button class="grow" data-a="editRule:${r.id}" type="button" style="all:unset;cursor:pointer;flex:1;min-width:0;display:grid;gap:2px"><span class="t" style="font-size:14px">${esc(whenLabel(r))}</span><span class="s">${esc(forText(r))}${r.night ? esc(` · pas ${nightRange(r)}`) : ""}</span></button>${sw(r.on, `ruleOn:${r.id}`, "Règle active")}</div>`).join("") || `<div class="row"><span class="s">Aucune règle : ce jouet ne s'affiche que si tu le lances.</span></div>`}
     <button class="row" data-a="newRule:toy:${id}" type="button"><span class="ico">+</span><div class="grow"><span class="t" style="font-size:14px">Ajouter une règle pour ce jouet</span></div></button></div>` : "";
   return `<div class="scrim" data-a="close"><div class="dialog" role="dialog" aria-label="${esc(t.name)}" data-stop>
     <h2>${esc(t.name)}</h2>${body}${rulesPart}<div class="acts"><button class="btn text" data-a="close" type="button">OK</button></div></div></div>`;
@@ -582,9 +582,11 @@ function E5() {
 
 // ---- rules ----
 function forText(r) { return r.dur === 0 ? TRIG[r.trigger].hold : `pendant ${fmtDur(r.dur)}`; }
-function ruleSentence(r) { return `Quand ${TRIG[r.trigger].phrase(r)}, ${showPhrase(r)} ${forText(r)}${r.night ? ", sauf la nuit" : ""}.`; }
+const fmtHour = t => { const [h, m] = t.split(":").map(Number); return m ? `${h} h ${String(m).padStart(2, "0")}` : `${h} h`; };
+const nightRange = r => `entre ${fmtHour(r.nightFrom || "23:00")} et ${fmtHour(r.nightTo || "06:00")}`;
+function ruleSentence(r) { return `Quand ${TRIG[r.trigger].phrase(r)}, ${showPhrase(r)} ${forText(r)}${r.night ? `, sauf ${nightRange(r)}` : ""}.`; }
 function whenLabel(r) { if (r.trigger === "NOTIF_APP") return r.app ? `Notif ${APPS[r.app][0]}` : "Notif"; if (r.trigger === "DAILY") return `Chaque jour à ${r.time}`; return TRIG[r.trigger].chip; }
-function whatLabel(r) { return `${showLabel(r)} · ${r.dur === 0 ? TRIG[r.trigger].hold : fmtDur(r.dur)}${r.night ? " · pas la nuit" : ""}`; }
+function whatLabel(r) { return `${showLabel(r)} · ${r.dur === 0 ? TRIG[r.trigger].hold : fmtDur(r.dur)}${r.night ? ` · pas ${nightRange(r)}` : ""}`; }
 function E6() {
   return top("Règles") + `<div class="scroll">
     <p class="hint">Ce que la matrice affiche toute seule, selon ce qui se passe : un jouet ou un de tes dessins.</p>
@@ -616,7 +618,8 @@ function E7() {
     </div>
     <div class="step"><h3><b>3</b>Pendant…</h3><div class="chips">${t.state ? chip(r.dur === 0, "rdur:0", t.hold[0].toUpperCase() + t.hold.slice(1)) : ""}${DURS.map(ms => chip(r.dur === ms, `rdur:${ms}`, fmtDur(ms))).join("")}</div></div>
     <div class="card" style="background:var(--card-2);gap:4px"><span class="mini">Plus d'options</span>
-      <div class="row" style="padding:6px 0"><div class="grow"><span class="t">Pas la nuit</span><span class="s">Ne rien afficher entre 23 h et 6 h</span></div>${sw(r.night, "rnight", "Pas la nuit")}</div>
+      <div class="row" style="padding:6px 0"><div class="grow"><span class="t">Pas la nuit</span><span class="s">${r.night ? `Ne rien afficher ${nightRange(r)}` : "Ne rien afficher pendant les heures que tu choisis"}</span></div>${sw(r.night, "rnight", "Pas la nuit")}</div>
+      ${r.night ? `<div class="chips" style="align-items:center;padding:0 0 6px"><label class="hint" for="nf" style="margin:0">De</label><input type="time" id="nf" value="${r.nightFrom || "23:00"}" style="border:1px solid var(--line);border-radius:10px;padding:5px 8px;background:var(--card)"><label class="hint" for="nt" style="margin:0">à</label><input type="time" id="nt" value="${r.nightTo || "06:00"}" style="border:1px solid var(--line);border-radius:10px;padding:5px 8px;background:var(--card)"></div>` : ""}
       <div class="row" style="padding:6px 0"><div class="grow"><span class="t">Passe devant les autres</span><span class="s">Si deux règles veulent la matrice en même temps</span></div>${sw(r.prio, "rprio", "Prioritaire")}</div>
     </div>
     <div style="display:flex;align-items:center;gap:4px">${U.ruleNew ? "" : `<button class="btn danger" data-a="delRule" type="button">Supprimer</button>`}<span style="flex:1"></span><button class="btn primary" data-a="saveRule" type="button" ${(r.trigger === "NOTIF_APP" && !r.app) || (r.display === "DESIGN" && !designOf(r)) ? "disabled" : ""}>Enregistrer</button></div>
@@ -754,7 +757,7 @@ function act(a, el) {
     case "lib": S.libSection = +v; break;
     case "ruleOn": { const x = S.rules.find(r => r.id === v); x.on = !x.on; break; }
     case "editRule": U.ruleDraft = { ...S.rules.find(r => r.id === v) }; U.ruleNew = false; S.screen = "E7"; break;
-    case "newRule": U.dialog = null; U.ruleDraft = { id: "r" + Date.now().toString(36), trigger: v === "toy" ? "FACE_DOWN" : "NOTIF_APP", display: v === "toy" ? w : "clock", dur: v === "toy" ? 0 : 10000, on: true, night: false, prio: false, time: "08:00" }; U.ruleNew = true; S.screen = "E7"; break;
+    case "newRule": U.dialog = null; U.ruleDraft = { id: "r" + Date.now().toString(36), trigger: v === "toy" ? "FACE_DOWN" : "NOTIF_APP", display: v === "toy" ? w : "clock", dur: v === "toy" ? 0 : 10000, on: true, night: false, nightFrom: "23:00", nightTo: "06:00", prio: false, time: "08:00" }; U.ruleNew = true; S.screen = "E7"; break;
     case "rt": { const was = TRIG[r.trigger].state; r.trigger = v; const now = TRIG[v].state; if (now && !was) r.dur = 0; if (!now && r.dur === 0) r.dur = 10000; if (v === "DAILY" && !r.time) r.time = "08:00"; if (v === "NOTIF_APP" && !r.app) U.appPicker = true; break; }
     case "rd": r.display = v; if (v === "DESIGN") r.design = w; break;
     case "rdur": r.dur = +v; break;
@@ -787,7 +790,7 @@ screenEl.addEventListener("input", e => {
   if (e.target.id === "bright") { S.settings.brightness = +e.target.value; S.settings.auto = false; save(); }
   if (e.target.id === "creator") { S.settings.creator = e.target.value; save(); }
 });
-screenEl.addEventListener("change", e => { if (e.target.id === "rt-time" && e.target.value && U.ruleDraft) { U.ruleDraft.time = e.target.value; render(); } if (e.target.id === "creator") render(); });
+screenEl.addEventListener("change", e => { if (e.target.id === "rt-time" && e.target.value && U.ruleDraft) { U.ruleDraft.time = e.target.value; render(); } if ((e.target.id === "nf" || e.target.id === "nt") && e.target.value && U.ruleDraft) { U.ruleDraft[e.target.id === "nf" ? "nightFrom" : "nightTo"] = e.target.value; render(); } if (e.target.id === "creator") render(); });
 // painting
 let painting = false;
 const paintAt = el => { const i = el?.dataset?.px; if (i == null) return; const d = S.designs.find(x => x.id === U.editDesign); const fr = d.frames[U.frameIx]; if (fr.px[+i] === U.level) return; fr.px[+i] = U.level; el.style.opacity = U.level ? (0.12 + U.level * 0.88).toFixed(2) : "0.08"; };
@@ -801,19 +804,20 @@ const simEl = document.getElementById("sim");
 function renderSim() { simEl.innerHTML = SIM.map(([t, k, l]) => t === "state" ? `<button class="ev" data-s="${k}" aria-pressed="${U.sim[k]}" type="button">${l}<span>${U.sim[k] ? "oui" : "non"}</span></button>` : `<button class="ev" data-e="${k}" type="button">${l}</button>`).join(""); }
 const logEl = document.getElementById("log");
 const log = m => { const d = new Date(); const li = document.createElement("li"); li.textContent = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}  ${m}`; logEl.prepend(li); while (logEl.children.length > 5) logEl.lastChild.remove(); };
-const isNight = () => { const h = new Date().getHours(); return h >= 23 || h < 6; };
+const toMin = t => { const [h, m] = (t || "0:0").split(":").map(Number); return h * 60 + m; };
+const isNight = r => { const d = new Date(), n = d.getHours() * 60 + d.getMinutes(), a = toMin(r.nightFrom || "23:00"), b = toMin(r.nightTo || "06:00"); return a <= b ? n >= a && n < b : n >= a || n < b; };
 simEl.addEventListener("click", e => {
   const s = e.target.closest("[data-s]"), ev = e.target.closest("[data-e]");
   if (s) { const k = s.dataset.s; U.sim[k] = !U.sim[k]; const map = { flip: "FACE_DOWN", charging: "CHARGING", music: "MUSIC" };
     const rs = S.rules.filter(r => r.on && r.trigger === map[k]);
-    if (U.sim[k]) rs.filter(r => r.dur > 0 && !(r.night && isNight())).forEach(r => U.temps.push({ r, until: Date.now() + r.dur, at: Date.now() }));
+    if (U.sim[k]) rs.filter(r => r.dur > 0 && !(r.night && isNight(r))).forEach(r => U.temps.push({ r, until: Date.now() + r.dur, at: Date.now() }));
     log(`${s.firstChild.textContent} : ${U.sim[k] ? "oui" : "non"}${rs.length ? "" : " → aucune règle"}`); renderSim(); }
   if (ev) { const [k, app] = ev.dataset.e.split(":");
     if (k === "key") { if (S.toy === "counter") S.counter++; const en = S.order.filter(id => S.enabled[id]); if (!["counter", "dice", "coin", "bottle"].includes(S.toy)) { S.toy = en[(en.indexOf(S.toy) + 1) % en.length]; log(`Touche → jouet suivant : ${TOY[S.toy].name}`); } else log(`Touche → action du jouet ${TOY[S.toy].name}`); save(); render(); return; }
     if (k === "notif") U.notifCount = Math.min(9, U.notifCount + 1);
     const rs = S.rules.filter(r => r.on && ((k === "notif" && (r.trigger === "NOTIF_ANY" || (r.trigger === "NOTIF_APP" && r.app === app))) || (k === "shake" && r.trigger === "SHAKE") || (k === "daily" && r.trigger === "DAILY" && r.time === "08:00")));
     const label = ev.textContent; if (!rs.length) log(`${label} → aucune règle`);
-    rs.forEach(r => { if (r.night && isNight()) { log(`${label} → ignorée (pas la nuit)`); return; } U.temps.push({ r, until: Date.now() + r.dur, at: Date.now() }); log(`${label} → ${showLabel(r)}, ${fmtDur(r.dur)}`); const el = screenEl.querySelector(`[data-rule="${r.id}"]`); if (el) { el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 900); } });
+    rs.forEach(r => { if (r.night && isNight(r)) { log(`${label} → ignorée (${nightRange(r)})`); return; } U.temps.push({ r, until: Date.now() + r.dur, at: Date.now() }); log(`${label} → ${showLabel(r)}, ${fmtDur(r.dur)}`); const el = screenEl.querySelector(`[data-rule="${r.id}"]`); if (el) { el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 900); } });
   }
 });
 const rearEl = document.getElementById("rear"); const leds = [];
@@ -821,7 +825,7 @@ for (let i = 0; i < N * N; i++) { const s = document.createElement("span"); rear
 function rear() {
   const t = Date.now(); U.temps = U.temps.filter(x => x.until > t && x.r.on && S.rules.includes(x.r));
   const cands = [];
-  S.rules.forEach(r => { const st = TRIG[r.trigger].st; if (r.on && st && r.dur === 0 && U.sim[st] && !(r.night && isNight())) cands.push({ r, p: r.prio ? 20 : 0, at: 0 }); });
+  S.rules.forEach(r => { const st = TRIG[r.trigger].st; if (r.on && st && r.dur === 0 && U.sim[st] && !(r.night && isNight(r))) cands.push({ r, p: r.prio ? 20 : 0, at: 0 }); });
   U.temps.forEach(x => cands.push({ r: x.r, p: x.r.prio ? 30 : 10, at: x.at, x }));
   cands.sort((a, b) => b.p - a.p || b.at - a.at);
   const win = cands[0]; let frame, nowTxt, why;
