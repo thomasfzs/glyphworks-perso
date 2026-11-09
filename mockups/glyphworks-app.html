@@ -269,6 +269,7 @@ input[type="range"] { width: 100%; accent-color: var(--ink); }
         <h2>À savoir</h2>
         <div class="notes">
           <div class="note"><h3>Langue</h3><p>L'appli réelle est en anglais, sauf Règles simples (traduit). La maquette est en français : si tu valides, je traduis toute l'appli en français dans le code.</p></div>
+          <div class="note"><h3>Nouveau en v3</h3><p>Réglages d'un jouet : ses règles « Quand l'afficher ». Seule l'Horloge est cochée au départ. Importer un dessin : fichier, texte collé, ou consigne toute prête pour une IA.</p></div>
           <div class="note"><h3>Ce qui a disparu</h3><p>Bibliothèque de pipelines, éditeur de blocs, créer un jouet, commandes perso, fonctions avancées et le tutoriel Pipeline Builder. Le moteur reste dans le code, mais on ne le voit plus.</p></div>
           <div class="note warn"><h3>Pour le code</h3><p>« Afficher un de mes dessins » dans une règle demandera un peu de code en plus : aujourd'hui une règle ne sait montrer que le dessin choisi dans le jouet Dessin perso.</p></div>
         </div>
@@ -325,7 +326,7 @@ const TRIG = {
   NOTIF_APP: { g: "Notifications", chip: "Notif d'une appli…", phrase: r => r.app ? `je reçois une notif de ${APPS[r.app][0]}` : "je reçois une notif d'une appli" },
   DAILY: { g: "Heure", chip: "Chaque jour à…", phrase: r => `il est ${r.time}` },
   CHARGING: { g: "Batterie et son", chip: "En charge", state: true, st: "charging", phrase: () => "le téléphone est en charge", hold: "tant qu'il charge" },
-  MUSIC: { g: "Batterie et son", chip: "Musique en cours", state: true, st: "music", phrase: () => "de la musique joue", hold: "tant que la musique joue" },
+  MUSIC: { g: "Batterie et son", chip: "Musique en cours", state: true, st: "music", phrase: () => "une appli de musique joue", hold: "tant que la musique joue" },
 };
 // What a rule can show: the predefined toys, then the user's own designs, then "off".
 const SHOW_TOYS = { clock: ["L'heure", "l'heure"], weather: ["La météo", "la météo"], battery: ["La batterie", "la batterie"], notifications: ["Nb de notifs", "le nombre de notifs"], moon: ["La lune", "la phase de lune"], solar: ["Le soleil", "la course du soleil"], timer: ["Le minuteur", "le minuteur"], visualizer: ["La musique", "le visualiseur musical"], eyes: ["Les yeux", "les yeux"], compass: ["La boussole", "la boussole"], ambient: ["Ambiant", "Ambiant"] };
@@ -343,7 +344,7 @@ const SMILE = frameFrom([".............","....XXXXX....","..XX.....XX..",".X....
 const defaults = () => ({
   screen: "E1",
   toy: "clock", focus: "clock",
-  enabled: Object.fromEntries(TOYS.map(t => [t.id, !["speed", "dino", "level"].includes(t.id)])),
+  enabled: Object.fromEntries(TOYS.map(t => [t.id, t.id === "clock"])),
   order: TOYS.map(t => t.id),
   opt: { clock: 0, dice: "D6", coin: 0, watts: true, pace: "4", timer: 5, vtheme: 0, vtune: 3, customId: "d1", weather: true },
   ambient: { bg: ["text_clock", "battery_gauge", "notifications", "weather"], auto: false, charging: true, night: true, shake: false },
@@ -356,13 +357,11 @@ const defaults = () => ({
   counter: 7,
   rules: [
     { id: "r1", trigger: "FACE_DOWN", display: "clock", dur: 0, on: true, night: false, prio: false },
-    { id: "r2", trigger: "NOTIF_APP", app: "whatsapp", display: "DESIGN", design: "d1", dur: 10000, on: true, night: true, prio: true },
-    { id: "r3", trigger: "SHAKE", display: "weather", dur: 30000, on: true, night: false, prio: false },
     { id: "r4", trigger: "DAILY", time: "08:00", display: "weather", dur: 30000, on: true, night: false, prio: false },
     { id: "r5", trigger: "CHARGING", display: "battery", dur: 0, on: false, night: false, prio: false },
   ],
 });
-const KEY = "gw-full-mockup-v2";
+const KEY = "gw-full-mockup-v3";
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
 if (!S || !S.screen) S = defaults();
@@ -497,8 +496,7 @@ function E1() {
         ${t.id !== "request" ? `<button class="tick" role="checkbox" aria-checked="${S.enabled[t.id]}" aria-label="Dans la rotation : ${esc(t.name)}" data-a="enable:${t.id}" type="button">${S.enabled[t.id] ? "✓" : ""}</button>` : ""}
         <button data-a="focus:${t.id}" type="button" style="all:unset;cursor:pointer;display:grid;gap:6px;justify-items:center">${mxHTML(draw(t.id))}<span>${esc(t.name)}</span></button>
       </div>`).join("")}</div>
-    <p class="hint" style="text-align:center">${isReq ? "Le bouton ouvre ton appli mail avec un formulaire à remplir." : "Fais défiler pour explorer. Touche la coche pour activer.<br>Dans l'appli : maintiens la carte du milieu et fais-la glisser pour changer l'ordre."}</p>
-    ${f.id !== "request" ? `<div class="toyactions"><button class="btn text" data-a="move:-1" type="button">← Plus tôt</button><button class="btn text" data-a="move:1" type="button">Plus tard →</button></div>` : ""}
+
   </div>`;
 }
 
@@ -521,8 +519,12 @@ function toyDialog(id) {
       <p class="hint" style="margin:0">Les réglages de chaque jouet s'appliquent aussi dans Ambiant.</p>`; break;
     default: body = `<p class="hint" style="margin:0">Ce jouet n'a pas de réglages.</p>`;
   }
+  const mine = S.rules.filter(r => r.display === id);
+  const rulesPart = SHOW_TOYS[id] ? `<div class="mini" style="margin-top:10px">Quand l'afficher</div>
+    <div class="card tight" style="background:var(--card-2)">${mine.map(r => `<div class="row"><button class="grow" data-a="editRule:${r.id}" type="button" style="all:unset;cursor:pointer;flex:1;min-width:0;display:grid;gap:2px"><span class="t" style="font-size:14px">${esc(whenLabel(r))}</span><span class="s">${esc(forText(r))}${r.night ? " · pas la nuit" : ""}</span></button>${sw(r.on, `ruleOn:${r.id}`, "Règle active")}</div>`).join("") || `<div class="row"><span class="s">Aucune règle : ce jouet ne s'affiche que si tu le lances.</span></div>`}
+    <button class="row" data-a="newRule:toy:${id}" type="button"><span class="ico">+</span><div class="grow"><span class="t" style="font-size:14px">Ajouter une règle pour ce jouet</span></div></button></div>` : "";
   return `<div class="scrim" data-a="close"><div class="dialog" role="dialog" aria-label="${esc(t.name)}" data-stop>
-    <h2>${esc(t.name)}</h2>${body}<div class="acts"><button class="btn text" data-a="close" type="button">OK</button></div></div></div>`;
+    <h2>${esc(t.name)}</h2>${body}${rulesPart}<div class="acts"><button class="btn text" data-a="close" type="button">OK</button></div></div></div>`;
 }
 
 function E3() {
@@ -532,7 +534,7 @@ function E3() {
       <button class="kebab" aria-label="Plus d'options pour ce dessin" data-a="menu:${d.id}" type="button">⋮</button>
       ${U.menu === d.id ? `<div class="menu" data-stop><button data-a="show:${d.id}" type="button">Afficher sur la Glyph Matrix</button><button data-a="rename:${d.id}" type="button">Renommer</button><button data-a="dup:${d.id}" type="button">Dupliquer</button><button data-a="toast:Exporté dans un fichier" type="button">Exporter dans un fichier</button><button data-a="toast:Partage…" type="button">Partager</button><button data-a="del:${d.id}" type="button" style="color:var(--accent)">Supprimer</button></div>` : ""}</div>`).join("")}</div>` :
     `<div class="card" style="text-align:center"><b>Rien de dessiné pour l'instant</b><span class="hint">Une image fixe ou une animation qui joue sur la Glyph Matrix.</span><button class="btn primary" data-go="E4" type="button" style="justify-self:center">Commencer mon premier dessin</button></div>`}
-    <button class="btn" data-a="toast:Importer un dessin (fichier .json)" type="button" style="justify-self:start">Importer un dessin</button>
+    <button class="btn" data-a="importSheet" type="button" style="justify-self:start">Importer un dessin</button>
   </div><button class="fab" data-go="E4" aria-label="Nouveau dessin" type="button">+</button>`;
 }
 function newDesignDialog(d) {
@@ -602,6 +604,7 @@ function E7() {
     <div class="step"><h3><b>1</b>Quand…</h3>
       ${Object.entries(groups).map(([g, ks]) => `<div class="mini">${g}</div><div class="chips">${ks.map(k => chip(r.trigger === k, `rt:${k}`, TRIG[k].chip)).join("")}</div>`).join("")}
       ${r.trigger === "NOTIF_APP" ? `<div class="chips" style="align-items:center"><span class="hint">Appli :</span><button class="chip" data-a="appPicker" type="button">▦ ${r.app ? APPS[r.app][0] : "Choisir une appli"}</button></div>` : ""}
+      ${r.trigger === "MUSIC" ? `<span class="hint">Seulement quand une appli de musique joue (Spotify, Deezer, YouTube Music…). Les vidéos, jeux et autres sons ne comptent pas.</span>` : ""}
       ${r.trigger === "DAILY" ? `<div class="chips" style="align-items:center"><label class="hint" for="rt-time">Heure :</label><input type="time" id="rt-time" value="${r.time}" style="border:1px solid var(--line);border-radius:10px;padding:5px 8px;background:var(--card)"></div>` : ""}
       ${(r.trigger === "NOTIF_ANY" || r.trigger === "NOTIF_APP") && !S.setup.notifAccess ? `<div class="card" style="background:var(--card-2)"><span class="hint" style="margin:0">L'accès aux notifications est désactivé : cette règle ne peut pas encore les voir.</span><button class="btn text" data-a="grantNotif" type="button" style="justify-self:start">Autoriser</button></div>` : ""}
     </div>
@@ -618,6 +621,27 @@ function E7() {
     </div>
     <div style="display:flex;align-items:center;gap:4px">${U.ruleNew ? "" : `<button class="btn danger" data-a="delRule" type="button">Supprimer</button>`}<span style="flex:1"></span><button class="btn primary" data-a="saveRule" type="button" ${(r.trigger === "NOTIF_APP" && !r.app) || (r.display === "DESIGN" && !designOf(r)) ? "disabled" : ""}>Enregistrer</button></div>
   </div>`;
+}
+const AI_PROMPT = `Crée-moi un fichier de dessin GlyphWorks pour la matrice 13 × 13 du Nothing Phone (4a) Pro.
+Réponds uniquement avec le JSON, sans commentaire.
+Format :
+{"format":"glyph.design","formatVersion":1,"id":"mon-dessin","name":"Mon dessin","createdAt":"2026-11-09T12:00:00Z","modifiedAt":"2026-11-09T12:00:00Z","createdWith":"IA","kind":"dynamic","loop":true,"levels":[0,2048,4095],"variants":{"bellsprout":{"frames":[{"durationMs":120,"cells":"…"}]}}}
+Règles :
+- "kind" vaut "static" pour une image fixe (une seule image) ou "dynamic" pour une animation.
+- Chaque "cells" fait exactement 169 caractères : 13 lignes de 13 points, de haut en bas et de gauche à droite.
+- 0 = éteint, 1 = moyen, 2 = fort. La matrice est ronde : les coins ne se voient presque pas.
+- "durationMs" entre 20 et 60000 ; 240 images au maximum.
+Mon idée : [décris ton image ou ton animation]`;
+function importDialog(d) {
+  return `<div class="scrim" data-a="close"><div class="dialog" role="dialog" aria-label="Importer un dessin" data-stop><h2>Importer un dessin</h2>
+    ${d.prompt ? `<p class="hint" style="margin:0">Copie cette consigne, colle-la dans ton IA (ChatGPT, Claude, Gemini…) et remplace la dernière ligne par ton idée. Elle te rend un fichier ou un texte : importe-le ici.</p>
+      <pre id="ai-prompt" style="white-space:pre-wrap;overflow-wrap:anywhere;font:11.5px/1.45 var(--f-mono);background:var(--card-2);border-radius:12px;padding:10px;margin:0;max-height:240px;overflow:auto;user-select:all">${esc(AI_PROMPT)}</pre>
+      <div class="acts"><button class="btn text" data-a="importSheet" type="button">Retour</button><button class="btn primary" data-a="copyPrompt" type="button">Copier la consigne</button></div>` :
+    `<button class="row" data-a="toast:Choisir un fichier .json (dessin glyph.design)" type="button"><span class="ico">📄</span><div class="grow"><span class="t">Depuis un fichier</span><span class="s">Un fichier .json reçu ou téléchargé</span></div></button>
+      <button class="row" data-a="toast:Colle le texte JSON que ton IA t'a donné" type="button"><span class="ico">📋</span><div class="grow"><span class="t">Coller le texte</span><span class="s">Si ton IA t'a répondu avec du texte plutôt qu'un fichier</span></div></button>
+      <button class="row" data-a="showPrompt" type="button"><span class="ico">✨</span><div class="grow"><span class="t">Créer avec une IA</span><span class="s">Copie une consigne toute prête pour ton IA</span></div></button>
+      <div class="acts"><button class="btn text" data-a="close" type="button">Fermer</button></div>`}
+  </div></div>`;
 }
 function appPickerDialog() {
   return `<div class="scrim" data-a="closeApp"><div class="dialog" role="dialog" aria-label="Choisir une appli" data-stop><h2>Choisir une appli</h2>
@@ -673,6 +697,7 @@ function render() {
   if (U.dialog?.kind === "newDesign") html += newDesignDialog(U.dialog);
   if (U.dialog?.kind === "rename") html += `<div class="scrim" data-a="close"><div class="dialog" data-stop role="dialog" aria-label="Renommer"><h2>Renommer le dessin</h2><input type="text" id="rn" value="${esc(U.dialog.name)}"><div class="acts"><button class="btn text" data-a="close" type="button">Annuler</button><button class="btn text" data-a="doRename" type="button"><b>Renommer</b></button></div></div></div>`;
   if (U.dialog?.kind === "confirmDelRule") html += `<div class="scrim" data-a="close"><div class="dialog" data-stop role="dialog" aria-label="Supprimer"><h2>Supprimer cette règle ?</h2><p class="hint" style="margin:0">${esc(ruleSentence(U.ruleDraft))}</p><div class="acts"><button class="btn text" data-a="close" type="button">Annuler</button><button class="btn text" data-a="doDelRule" type="button" style="color:var(--accent)">Supprimer</button></div></div></div>`;
+  if (U.dialog?.kind === "import") html += importDialog(U.dialog);
   if (U.appPicker) html += appPickerDialog();
   if (U.toast) html += `<div class="toast" role="status">${esc(U.toast)}</div>`;
   const keep = screenEl.querySelector(".scroll")?.scrollTop || 0; const deckX = screenEl.querySelector("#deck")?.scrollLeft;
@@ -710,6 +735,9 @@ function act(a, el) {
     case "openDesign": U.editDesign = v; U.frameIx = 0; U.history = []; U.future = []; U.playing = false; S.screen = "E5"; break;
     case "nd": U.dialog.dyn = v === "dyn"; U.dialog.name = document.getElementById("nd-name").value; break;
     case "createDesign": { const name = document.getElementById("nd-name").value.trim() || "Mon dessin"; const d = { id: "d" + Date.now(), name, frames: [{ px: blank(), ms: 400 }], loop: U.dialog.dyn }; if (U.dialog.dyn) d.frames.push({ px: blank(), ms: 400 }); S.designs.push(d); U.dialog = null; U.editDesign = d.id; U.frameIx = 0; U.history = []; S.screen = "E5"; break; }
+    case "importSheet": U.dialog = { kind: "import", prompt: false }; break;
+    case "showPrompt": U.dialog.prompt = true; break;
+    case "copyPrompt": { const tx = document.getElementById("ai-prompt").textContent; try { navigator.clipboard.writeText(tx).then(() => toast("Consigne copiée"), () => toast("Sélectionne le texte pour le copier")); } catch (e) { toast("Sélectionne le texte pour le copier"); } return; }
     case "lvl": U.level = +v; break;
     case "undo": { const d = S.designs.find(x => x.id === U.editDesign); if (!U.history.length) return; U.future.push(JSON.stringify(d.frames)); d.frames = JSON.parse(U.history.pop()); break; }
     case "redo": { const d = S.designs.find(x => x.id === U.editDesign); if (!U.future.length) return; U.history.push(JSON.stringify(d.frames)); d.frames = JSON.parse(U.future.pop()); break; }
@@ -726,7 +754,7 @@ function act(a, el) {
     case "lib": S.libSection = +v; break;
     case "ruleOn": { const x = S.rules.find(r => r.id === v); x.on = !x.on; break; }
     case "editRule": U.ruleDraft = { ...S.rules.find(r => r.id === v) }; U.ruleNew = false; S.screen = "E7"; break;
-    case "newRule": U.ruleDraft = { id: "r" + Date.now().toString(36), trigger: "FACE_DOWN", display: "clock", dur: 0, on: true, night: false, prio: false, time: "08:00" }; U.ruleNew = true; S.screen = "E7"; break;
+    case "newRule": U.dialog = null; U.ruleDraft = { id: "r" + Date.now().toString(36), trigger: v === "toy" ? "FACE_DOWN" : "NOTIF_APP", display: v === "toy" ? w : "clock", dur: v === "toy" ? 0 : 10000, on: true, night: false, prio: false, time: "08:00" }; U.ruleNew = true; S.screen = "E7"; break;
     case "rt": { const was = TRIG[r.trigger].state; r.trigger = v; const now = TRIG[v].state; if (now && !was) r.dur = 0; if (!now && r.dur === 0) r.dur = 10000; if (v === "DAILY" && !r.time) r.time = "08:00"; if (v === "NOTIF_APP" && !r.app) U.appPicker = true; break; }
     case "rd": r.display = v; if (v === "DESIGN") r.design = w; break;
     case "rdur": r.dur = +v; break;
