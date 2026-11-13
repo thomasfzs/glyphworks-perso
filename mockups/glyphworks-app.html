@@ -269,6 +269,7 @@ input[type="range"] { width: 100%; accent-color: var(--ink); }
         <h2>À savoir</h2>
         <div class="notes">
           <div class="note"><h3>Langue</h3><p>L'appli réelle est en anglais, sauf Règles simples (traduit). La maquette est en français : si tu valides, je traduis toute l'appli en français dans le code.</p></div>
+          <div class="note"><h3>Nouveau en v6</h3><p>Tous les jouets (dé, pile ou face, bouteille, Dino, compteur, minuteur…) marchent dans les règles, avec leur action (« et le lancer »). Nouveau déclencheur : deux tapes au dos, seulement s'il est retourné.</p></div>
           <div class="note"><h3>Nouveau en v5</h3><p>Dessins › Importer › « Depuis une photo, un GIF ou une vidéo » (E9) : conversion réelle de tes fichiers, avec cadrage, contraste, nuances et 9 petites animations. Visualiseur : style « Depuis le centre ».</p></div>
           <div class="note"><h3>Nouveau en v3</h3><p>Réglages d'un jouet : ses règles « Quand l'afficher ». Seule l'Horloge est cochée au départ. Importer un dessin : fichier, texte collé, ou consigne toute prête pour une IA.</p></div>
           <div class="note"><h3>Ce qui a disparu</h3><p>Bibliothèque de pipelines, éditeur de blocs, créer un jouet, commandes perso, fonctions avancées et le tutoriel Pipeline Builder. Le moteur reste dans le code, mais on ne le voit plus.</p></div>
@@ -323,6 +324,7 @@ const APPS = { whatsapp: ["WhatsApp","com.whatsapp"], gmail: ["Gmail","com.googl
 const TRIG = {
   FACE_DOWN: { g: "Téléphone", chip: "Retourné", state: true, st: "flip", phrase: () => "je retourne le téléphone", hold: "tant qu'il est retourné" },
   SHAKE: { g: "Téléphone", chip: "Secoué", phrase: () => "je secoue le téléphone" },
+  DOUBLE_TAP: { g: "Téléphone", chip: "Deux tapes au dos", phrase: r => r.onlyFaceDown !== false ? "je tape deux fois au dos du téléphone retourné" : "je tape deux fois au dos du téléphone" },
   NOTIF_ANY: { g: "Notifications", chip: "N'importe quelle notif", phrase: () => "je reçois une notif" },
   NOTIF_APP: { g: "Notifications", chip: "Notif d'une appli…", phrase: r => r.app ? `je reçois une notif de ${APPS[r.app][0]}` : "je reçois une notif d'une appli" },
   DAILY: { g: "Heure", chip: "Chaque jour à…", phrase: r => `il est ${r.time}` },
@@ -330,9 +332,13 @@ const TRIG = {
   MUSIC: { g: "Batterie et son", chip: "Musique en cours", state: true, st: "music", phrase: () => "une appli de musique joue", hold: "tant que la musique joue" },
 };
 // What a rule can show: the predefined toys, then the user's own designs, then "off".
-const SHOW_TOYS = { clock: ["L'heure", "l'heure"], weather: ["La météo", "la météo"], battery: ["La batterie", "la batterie"], notifications: ["Nb de notifs", "le nombre de notifs"], moon: ["La lune", "la phase de lune"], solar: ["Le soleil", "la course du soleil"], timer: ["Le minuteur", "le minuteur"], visualizer: ["La musique", "le visualiseur musical"], eyes: ["Les yeux", "les yeux"], compass: ["La boussole", "la boussole"], ambient: ["Ambiant", "Ambiant"] };
+const SHOW_TOYS = { clock: ["L'heure", "l'heure"], weather: ["La météo", "la météo"], battery: ["La batterie", "la batterie"], notifications: ["Nb de notifs", "le nombre de notifs"], moon: ["La lune", "la phase de lune"], solar: ["Le soleil", "la course du soleil"], speed: ["Le débit", "le débit"], compass: ["La boussole", "la boussole"], level: ["Le niveau", "le niveau"], visualizer: ["La musique", "le visualiseur musical"], eyes: ["Les yeux", "les yeux"], ambient: ["Ambiant", "Ambiant"],
+  dice: ["Le dé", "le dé"], coin: ["Pile ou face", "la pièce"], bottle: ["La bouteille", "la bouteille"], dino: ["Dino Run", "Dino Run"], counter: ["Le compteur", "le compteur"], breathing: ["Respiration", "la respiration"], timer: ["Le minuteur", "le minuteur"] };
+const GAME_IDS = ["dice", "coin", "bottle", "dino", "counter", "breathing", "timer"];
+// What "et …" does for toys that have an action (the engine's native.command).
+const TOY_ACTION = { dice: "le lancer", coin: "la lancer", bottle: "la faire tourner", dino: "lancer une partie", counter: "ajouter 1", breathing: "démarrer", timer: "le démarrer" };
 const showLabel = r => r.display === "OFF" ? "Éteindre" : r.display === "DESIGN" ? (designOf(r)?.name || "Mon dessin") : SHOW_TOYS[r.display][0];
-const showPhrase = r => r.display === "OFF" ? "éteindre la matrice" : r.display === "DESIGN" ? `afficher mon dessin « ${designOf(r)?.name || "?"} »` : `afficher ${SHOW_TOYS[r.display][1]}`;
+const showPhrase = r => r.display === "OFF" ? "éteindre la matrice" : r.display === "DESIGN" ? `afficher mon dessin « ${designOf(r)?.name || "?"} »` : `afficher ${SHOW_TOYS[r.display][1]}${r.act && TOY_ACTION[r.display] ? ` et ${TOY_ACTION[r.display]}` : ""}`;
 const showFrame = r => r.display === "OFF" ? blank() : r.display === "DESIGN" ? (designOf(r) ? designOf(r).frames[Math.floor(tick / 3) % designOf(r).frames.length].px.slice() : blank()) : draw(r.display);
 const designOf = r => S.designs.find(d => d.id === r.design) || null;
 const DURS = [5000, 10000, 30000, 60000];
@@ -358,11 +364,12 @@ const defaults = () => ({
   counter: 7,
   rules: [
     { id: "r1", trigger: "FACE_DOWN", display: "clock", dur: 0, on: true, night: false, nightFrom: "23:00", nightTo: "06:00", prio: false },
+    { id: "r2", trigger: "DOUBLE_TAP", onlyFaceDown: true, display: "weather", dur: 10000, on: true, night: false, nightFrom: "23:00", nightTo: "06:00", prio: false },
     { id: "r4", trigger: "DAILY", time: "08:00", display: "weather", dur: 30000, on: true, night: false, nightFrom: "23:00", nightTo: "06:00", prio: false },
     { id: "r5", trigger: "CHARGING", display: "battery", dur: 0, on: false, night: false, nightFrom: "23:00", nightTo: "06:00", prio: false },
   ],
 });
-const KEY = "gw-full-mockup-v3";
+const KEY = "gw-full-mockup-v6";
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
 if (!S || !S.screen) S = defaults();
@@ -412,7 +419,7 @@ function draw(id, t = tick) {
     case "speed": case "connection": { const h = [3, 5, 4, 7, 9, 6, 8, 10, 7, 9, 11]; h.forEach((v, i) => { const hh = Math.round(v * (.75 + .25 * Math.sin((t + i) / 3))); for (let y = 0; y < hh; y++) px(f, i + 1, 12 - y, y === hh - 1 ? 1 : .45); }); break; }
     case "solar": case "solar_path": { for (let i = 0; i <= 20; i++) { const a = Math.PI * i / 20; px(f, 6 - Math.cos(a) * 5.5, 9 - Math.sin(a) * 6, .3); } line(f, 0, 10, 12, 10, .5); const a = Math.PI * ((d.getHours() - 6) / 14); disc(f, 6 - Math.cos(a) * 5.5, 9 - Math.sin(a) * 6, 1.1); break; }
     case "moon": case "moon_phase": { disc(f, 6, 6, 5); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if ((x - 8.5) ** 2 + (y - 5) ** 2 <= 22) f[y * N + x] = Math.min(f[y * N + x], .12); break; }
-    case "dice": { const faces = { D4: 3, D6: 6, D8: 8, D12: 11, D20: 17 }; const n = faces[S.opt.dice]; ring(f, 6, .3, 6 + (S.opt.dice === "D6" ? 0 : 4)); if (n < 10) digit(f, n, 5, 4); else { digit(f, Math.floor(n / 10), 3, 4); digit(f, n % 10, 7, 4); } break; }
+    case "dice": { const faces = { D4: 3, D6: 6, D8: 8, D12: 11, D20: 17 }; const n = U.diceFace || faces[S.opt.dice]; ring(f, 6, .3, 6 + (S.opt.dice === "D6" ? 0 : 4)); if (n < 10) digit(f, n, 5, 4); else { digit(f, Math.floor(n / 10), 3, 4); digit(f, n % 10, 7, 4); } break; }
     case "coin": { ring(f, 5.6, .8); if (S.opt.coin === 0) { line(f, 4, 3, 4, 9); line(f, 4, 3, 7, 3); line(f, 7, 3, 7, 6); line(f, 4, 6, 7, 6); } else { disc(f, 6, 4.5, 1.6, .7); line(f, 4, 8, 8, 8, .7); line(f, 3, 9, 9, 9, .7); } break; }
     case "dino": { const x = 12 - (t % 16); for (let i = 0; i < N; i++) px(f, i, 11, .4); px(f, x, 10); px(f, x, 9); const j = (t % 16 > 9 && t % 16 < 14) ? 3 : 0; [[2,9],[3,9],[3,8],[3,7],[4,7],[2,10],[3,10]].forEach(([a, b]) => px(f, a, b - j)); break; }
     case "bottle": { const a = t / 4; line(f, 6 - Math.cos(a) * 4, 6 - Math.sin(a) * 4, 6 + Math.cos(a) * 4, 6 + Math.sin(a) * 4, .6); disc(f, 6 + Math.cos(a) * 4, 6 + Math.sin(a) * 4, .9); break; }
@@ -522,7 +529,7 @@ function toyDialog(id) {
     default: body = `<p class="hint" style="margin:0">Ce jouet n'a pas de réglages.</p>`;
   }
   const mine = S.rules.filter(r => r.display === id);
-  const rulesPart = SHOW_TOYS[id] ? `<div class="mini" style="margin-top:10px">Quand l'afficher</div>
+  const rulesPart = id !== "request" ? `<div class="mini" style="margin-top:10px">Quand l'afficher</div>
     <div class="card tight" style="background:var(--card-2)">${mine.map(r => `<div class="row"><button class="grow" data-a="editRule:${r.id}" type="button" style="all:unset;cursor:pointer;flex:1;min-width:0;display:grid;gap:2px"><span class="t" style="font-size:14px">${esc(whenLabel(r))}</span><span class="s">${esc(forText(r))}${r.night ? esc(` · pas ${nightRange(r)}`) : ""}</span></button>${sw(r.on, `ruleOn:${r.id}`, "Règle active")}</div>`).join("") || `<div class="row"><span class="s">Aucune règle : ce jouet ne s'affiche que si tu le lances.</span></div>`}
     <button class="row" data-a="newRule:toy:${id}" type="button"><span class="ico">+</span><div class="grow"><span class="t" style="font-size:14px">Ajouter une règle pour ce jouet</span></div></button></div>` : "";
   return `<div class="scrim" data-a="close"><div class="dialog" role="dialog" aria-label="${esc(t.name)}" data-stop>
@@ -609,13 +616,17 @@ function E7() {
     <div class="step"><h3><b>1</b>Quand…</h3>
       ${Object.entries(groups).map(([g, ks]) => `<div class="mini">${g}</div><div class="chips">${ks.map(k => chip(r.trigger === k, `rt:${k}`, TRIG[k].chip)).join("")}</div>`).join("")}
       ${r.trigger === "NOTIF_APP" ? `<div class="chips" style="align-items:center"><span class="hint">Appli :</span><button class="chip" data-a="appPicker" type="button">▦ ${r.app ? APPS[r.app][0] : "Choisir une appli"}</button></div>` : ""}
+      ${r.trigger === "DOUBLE_TAP" ? `<div class="card" style="background:var(--card-2);gap:2px"><div class="row" style="padding:4px 0"><div class="grow"><span class="t" style="font-size:14px">Seulement quand il est retourné</span><span class="s">Pratique avec « Retourné → l'heure » : deux tapes et la météo passe devant pendant la durée choisie</span></div>${sw(r.onlyFaceDown !== false, "rfd", "Seulement retourné")}</div><span class="hint" style="margin:0">Tape franchement deux fois au dos, comme sur une table. À régler sur le vrai téléphone (sensibilité).</span></div>` : ""}
       ${r.trigger === "MUSIC" ? `<span class="hint">Seulement quand une appli de musique joue (Spotify, Deezer, YouTube Music…). Les vidéos, jeux et autres sons ne comptent pas.</span>` : ""}
       ${r.trigger === "DAILY" ? `<div class="chips" style="align-items:center"><label class="hint" for="rt-time">Heure :</label><input type="time" id="rt-time" value="${r.time}" style="border:1px solid var(--line);border-radius:10px;padding:5px 8px;background:var(--card)"></div>` : ""}
       ${(r.trigger === "NOTIF_ANY" || r.trigger === "NOTIF_APP") && !S.setup.notifAccess ? `<div class="card" style="background:var(--card-2)"><span class="hint" style="margin:0">L'accès aux notifications est désactivé : cette règle ne peut pas encore les voir.</span><button class="btn text" data-a="grantNotif" type="button" style="justify-self:start">Autoriser</button></div>` : ""}
     </div>
     <div class="step"><h3><b>2</b>Afficher…</h3>
-      <div class="mini">Jouets</div>
-      <div class="tiles">${Object.entries(SHOW_TOYS).map(([id, [l]]) => tile(id, l, draw(id))).join("")}${tile("OFF", "Éteindre", blank())}</div>
+      <div class="mini">Infos</div>
+      <div class="tiles">${Object.entries(SHOW_TOYS).filter(([id]) => !GAME_IDS.includes(id)).map(([id, [l]]) => tile(id, l, draw(id))).join("")}${tile("OFF", "Éteindre", blank())}</div>
+      <div class="mini">Jeux et outils</div>
+      <div class="tiles">${GAME_IDS.map(id => tile(id, SHOW_TOYS[id][0], draw(id))).join("")}</div>
+      ${TOY_ACTION[r.display] ? `<div class="card" style="background:var(--card-2)"><div class="row" style="padding:2px 0"><div class="grow"><span class="t" style="font-size:14px">Et ${TOY_ACTION[r.display]}</span><span class="s">Ex. : « Quand je secoue, afficher le dé et le lancer »</span></div>${sw(!!r.act, "ract", "Action")}</div></div>` : ""}
       <div class="mini">Mes dessins</div>
       <div class="tiles">${S.designs.map(d => tile("DESIGN", d.name || "Sans nom", d.frames[0].px, d.id)).join("")}<button class="tile" data-go="E4" type="button"><span class="g" style="font-size:26px;line-height:46px">+</span>Nouveau dessin</button></div>
     </div>
@@ -837,7 +848,7 @@ function act(a, el) {
     case "focus": S.focus = v; break;
     case "enable": { const on = !S.enabled[v]; if (!on && Object.entries(S.enabled).filter(([id, e]) => e && id !== v).length === 0) { toast("Garde au moins un jouet activé."); return; } S.enabled[v] = on; if (!on && S.toy === v) S.toy = S.order.find(id => S.enabled[id]); break; }
     case "move": { const i = S.order.indexOf(S.focus), j = i + +v; if (i < 0 || j < 0 || j >= S.order.length) return; [S.order[i], S.order[j]] = [S.order[j], S.order[i]]; break; }
-    case "opt": { const cur = S.opt[v]; S.opt[v] = w === undefined ? !cur : (typeof cur === "number" ? +w : w); break; }
+    case "opt": { if (v === "dice") U.diceFace = 0; const cur = S.opt[v]; S.opt[v] = w === undefined ? !cur : (typeof cur === "number" ? +w : w); break; }
     case "bg": { const i = S.ambient.bg.indexOf(v); if (i >= 0) S.ambient.bg.splice(i, 1); else S.ambient.bg = AMBIENT_BG.map(x => x[0]).filter(x => x === v || S.ambient.bg.includes(x)); break; }
     case "amb": S.ambient[v] = !S.ambient[v]; break;
     case "menu": U.menu = U.menu === v ? null : v; break;
@@ -872,8 +883,10 @@ function act(a, el) {
     case "ruleOn": { const x = S.rules.find(r => r.id === v); x.on = !x.on; break; }
     case "editRule": U.ruleDraft = { ...S.rules.find(r => r.id === v) }; U.ruleNew = false; S.screen = "E7"; break;
     case "newRule": U.dialog = null; U.ruleDraft = { id: "r" + Date.now().toString(36), trigger: v === "toy" ? "FACE_DOWN" : "NOTIF_APP", display: v === "toy" ? w : "clock", dur: v === "toy" ? 0 : 10000, on: true, night: false, nightFrom: "23:00", nightTo: "06:00", prio: false, time: "08:00" }; U.ruleNew = true; S.screen = "E7"; break;
-    case "rt": { const was = TRIG[r.trigger].state; r.trigger = v; const now = TRIG[v].state; if (now && !was) r.dur = 0; if (!now && r.dur === 0) r.dur = 10000; if (v === "DAILY" && !r.time) r.time = "08:00"; if (v === "NOTIF_APP" && !r.app) U.appPicker = true; break; }
-    case "rd": r.display = v; if (v === "DESIGN") r.design = w; break;
+    case "rt": { const was = TRIG[r.trigger].state; r.trigger = v; const now = TRIG[v].state; if (now && !was) r.dur = 0; if (!now && r.dur === 0) r.dur = 10000; if (v === "DAILY" && !r.time) r.time = "08:00"; if (v === "NOTIF_APP" && !r.app) U.appPicker = true; if (v === "DOUBLE_TAP" && r.onlyFaceDown === undefined) r.onlyFaceDown = true; break; }
+    case "rd": r.display = v; if (v === "DESIGN") r.design = w; if (!TOY_ACTION[v]) delete r.act; break;
+    case "ract": r.act = !r.act; break;
+    case "rfd": r.onlyFaceDown = r.onlyFaceDown === false; break;
     case "rdur": r.dur = +v; break;
     case "rnight": r.night = !r.night; break;
     case "rprio": r.prio = !r.prio; break;
@@ -914,7 +927,7 @@ screenEl.addEventListener("pointermove", e => { if (!painting) return; paintAt(d
 window.addEventListener("pointerup", () => { if (painting) { painting = false; save(); render(); } });
 
 // ================= Simulator + rear matrix =================
-const SIM = [["state", "flip", "Retourner le téléphone"], ["state", "charging", "Brancher le chargeur"], ["state", "music", "Lancer de la musique"], ["ev", "notif:whatsapp", "Notif WhatsApp"], ["ev", "notif:gmail", "Notif Gmail"], ["ev", "shake", "Secouer"], ["ev", "daily", "Il est 08:00"], ["ev", "key", "Appui touche Essential"]];
+const SIM = [["state", "flip", "Retourner le téléphone"], ["state", "charging", "Brancher le chargeur"], ["state", "music", "Lancer de la musique"], ["ev", "notif:whatsapp", "Notif WhatsApp"], ["ev", "notif:gmail", "Notif Gmail"], ["ev", "shake", "Secouer"], ["ev", "tap", "Deux tapes au dos"], ["ev", "daily", "Il est 08:00"], ["ev", "key", "Appui touche Essential"]];
 const simEl = document.getElementById("sim");
 function renderSim() { simEl.innerHTML = SIM.map(([t, k, l]) => t === "state" ? `<button class="ev" data-s="${k}" aria-pressed="${U.sim[k]}" type="button">${l}<span>${U.sim[k] ? "oui" : "non"}</span></button>` : `<button class="ev" data-e="${k}" type="button">${l}</button>`).join(""); }
 const logEl = document.getElementById("log");
@@ -930,9 +943,9 @@ simEl.addEventListener("click", e => {
   if (ev) { const [k, app] = ev.dataset.e.split(":");
     if (k === "key") { if (S.toy === "counter") S.counter++; const en = S.order.filter(id => S.enabled[id]); if (!["counter", "dice", "coin", "bottle"].includes(S.toy)) { S.toy = en[(en.indexOf(S.toy) + 1) % en.length]; log(`Touche → jouet suivant : ${TOY[S.toy].name}`); } else log(`Touche → action du jouet ${TOY[S.toy].name}`); save(); render(); return; }
     if (k === "notif") U.notifCount = Math.min(9, U.notifCount + 1);
-    const rs = S.rules.filter(r => r.on && ((k === "notif" && (r.trigger === "NOTIF_ANY" || (r.trigger === "NOTIF_APP" && r.app === app))) || (k === "shake" && r.trigger === "SHAKE") || (k === "daily" && r.trigger === "DAILY" && r.time === "08:00")));
-    const label = ev.textContent; if (!rs.length) log(`${label} → aucune règle`);
-    rs.forEach(r => { if (r.night && isNight(r)) { log(`${label} → ignorée (${nightRange(r)})`); return; } U.temps.push({ r, until: Date.now() + r.dur, at: Date.now() }); log(`${label} → ${showLabel(r)}, ${fmtDur(r.dur)}`); const el = screenEl.querySelector(`[data-rule="${r.id}"]`); if (el) { el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 900); } });
+    const rs = S.rules.filter(r => r.on && ((k === "notif" && (r.trigger === "NOTIF_ANY" || (r.trigger === "NOTIF_APP" && r.app === app))) || (k === "shake" && r.trigger === "SHAKE") || (k === "tap" && r.trigger === "DOUBLE_TAP" && (r.onlyFaceDown === false || U.sim.flip)) || (k === "daily" && r.trigger === "DAILY" && r.time === "08:00")));
+    const label = ev.textContent; if (!rs.length) log(`${label} → ${k === "tap" && !U.sim.flip && S.rules.some(r => r.trigger === "DOUBLE_TAP") ? "ignoré (téléphone pas retourné)" : "aucune règle"}`);
+    rs.forEach(r => { if (r.night && isNight(r)) { log(`${label} → ignorée (${nightRange(r)})`); return; } U.temps.push({ r, until: Date.now() + r.dur, at: Date.now() }); let extra = ''; if (r.act) { if (r.display === 'dice') { U.diceFace = 1 + Math.floor(Math.random() * ({ D4: 4, D6: 6, D8: 8, D12: 12, D20: 20 }[S.opt.dice])); extra = ` (${U.diceFace})`; } if (r.display === 'counter') { S.counter++; save(); } } log(`${label} → ${showLabel(r)}${r.act ? ' + action' + extra : ''}, ${fmtDur(r.dur)}`); const el = screenEl.querySelector(`[data-rule="${r.id}"]`); if (el) { el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 900); } });
   }
 });
 const rearEl = document.getElementById("rear"); const leds = [];
