@@ -7,11 +7,12 @@ import space.linuxct.pipeline.*
 class SimpleRuleCompilerTest {
     private class Host : PipelineHost {
         var elapsed = 0L
+        var wallOverride: Long? = null
         override val size = 13
         override val clock = object : PipelineClock {
             override fun elapsedMillis() = elapsed
             // Mid-afternoon UTC on 2026-09-21, so "not at night" rules are allowed.
-            override fun wallMillis() = 1_790_000_000_000L + elapsed
+            override fun wallMillis() = (wallOverride ?: 1_790_000_000_000L) + elapsed
         }
         override val random = object : PipelineRandom { override fun nextInt(bound: Int) = 0; override fun nextDouble() = 0.5 }
         val input = mutableMapOf<String, Value>()
@@ -34,19 +35,24 @@ class SimpleRuleCompilerTest {
         fun step(runtime: PipelineRuntime, ms: Long) { repeat((ms / 25).toInt()) { elapsed += 25; runtime.advance() } }
     }
 
+    private val design = kotlinx.serialization.json.Json.parseToJsonElement(
+        """{"format":"glyph.design","formatVersion":1,"id":"heart","name":"Heart","createdAt":"2026-11-13T12:00:00Z","modifiedAt":"2026-11-13T12:00:00Z","kind":"dynamic","loop":true,"levels":[0,2048,4095],"variants":{"bellsprout":{"frames":[{"durationMs":200,"cells":"${"0".repeat(84)}2${"0".repeat(84)}"},{"durationMs":200,"cells":"${"1".repeat(169)}"}]}}}"""
+    ) as kotlinx.serialization.json.JsonObject
+
     private fun every(): List<SimpleRule> = SimpleTrigger.entries.flatMap { trigger ->
-        SimpleDisplay.entries.flatMap { display ->
+        (SimpleShow.TOYS + SimpleShow.OFF + SimpleShow.DESIGN).flatMap { show ->
             val durations = if (trigger.isState) listOf(0L, 10_000L) else listOf(10_000L)
             durations.flatMap { duration -> listOf(false, true).map { flag ->
-                SimpleRule(id = "r${trigger.ordinal}${display.ordinal}$duration$flag", trigger = trigger, display = display, durationMs = duration,
-                    appPackage = "com.whatsapp", appLabel = "WhatsApp", notAtNight = flag, important = flag)
+                SimpleRule(id = "r${trigger.ordinal}_${show}_$duration$flag", trigger = trigger, show = show, durationMs = duration,
+                    designId = "heart", designName = "Heart", withAction = flag, onlyFaceDown = flag,
+                    appPackage = "com.whatsapp", appLabel = "WhatsApp", notAtNight = flag, nightFrom = if (flag) 22 * 60 + 30 else 23 * 60, important = flag)
             } }
         }
     }
 
     @Test fun `every combination compiles to a valid document that survives storage`() {
         for (rule in every()) {
-            val document = SimpleRuleCompiler.compile(rule, "Rule")
+            val document = SimpleRuleCompiler.compile(rule, "Rule", design = if (rule.show == SimpleShow.DESIGN) design else null)
             assertEquals(rule.toString(), emptyList<Diagnostic>(), PipelineCodec.validate(document))
             val decoded = PipelineCodec.decode(PipelineCodec.encode(document))
             assertTrue("$rule: $decoded", decoded is PipelineCodec.Result.Ok)
@@ -55,9 +61,16 @@ class SimpleRuleCompilerTest {
         }
     }
 
+    @Test fun `default rules are complete and valid`() {
+        for (rule in SimpleRule.defaults()) {
+            assertTrue(rule.toString(), rule.isComplete)
+            assertEquals(emptyList<Diagnostic>(), PipelineCodec.validate(SimpleRuleCompiler.compile(rule, "Rule")))
+        }
+    }
+
     @Test fun `face down shows the clock only while face down`() {
         val host = Host()
-        val runtime = PipelineRuntime(SimpleRuleCompiler.compile(SimpleRule(id = "a", trigger = SimpleTrigger.FACE_DOWN, display = SimpleDisplay.CLOCK), "Rule"), host)
+        val runtime = PipelineRuntime(SimpleRuleCompiler.compile(SimpleRule(id = "a", trigger = SimpleTrigger.FACE_DOWN, show = "clock"), "Rule"), host)
         host.input["orientation.faceDown"] = boolean(false)
         runtime.start(); host.step(runtime, 100)
         assertFalse(runtime.hasDisplay())
@@ -70,7 +83,7 @@ class SimpleRuleCompilerTest {
     }
 
     @Test fun `app notification rule ignores other apps and expires after its duration`() {
-        val rule = SimpleRule(id = "b", trigger = SimpleTrigger.NOTIFICATION_APP, display = SimpleDisplay.NOTIFICATIONS, durationMs = 5_000, appPackage = "com.whatsapp", appLabel = "WhatsApp", important = true)
+        val rule = SimpleRule(id = "b", trigger = SimpleTrigger.NOTIFICATION_APP, show = "notifications", durationMs = 5_000, appPackage = "com.whatsapp", appLabel = "WhatsApp", important = true)
         val host = Host()
         val runtime = PipelineRuntime(SimpleRuleCompiler.compile(rule, "Rule"), host)
         runtime.start(); host.step(runtime, 50)
@@ -86,8 +99,51 @@ class SimpleRuleCompilerTest {
         runtime.close()
     }
 
+    @Test fun `double tap only counts face down and shows over the face down clock`() {
+        val host = Host()
+        val faceDown = PipelineRuntime(SimpleRuleCompiler.compile(SimpleRule.defaults()[0], "Clock"), host)
+        val tap = PipelineRuntime(SimpleRuleCompiler.compile(SimpleRule.defaults()[1], "Tap"), host)
+        host.input["orientation.faceDown"] = boolean(false)
+        faceDown.start(); tap.start(); host.step(faceDown, 50); host.step(tap, 50)
+        tap.dispatch(PipelineEvent("tap.double")); host.step(tap, 50)
+        assertFalse("not face down", tap.hasDisplay())
+        host.input["orientation.faceDown"] = boolean(true); host.step(faceDown, 100); host.step(tap, 100)
+        tap.dispatch(PipelineEvent("tap.double")); host.step(tap, 50)
+        assertTrue(tap.hasDisplay()); assertTrue(faceDown.hasDisplay())
+        assertTrue((tap.presentationPriority() ?: 0) > (faceDown.presentationPriority() ?: 0))
+        host.step(tap, 11_000)
+        assertFalse(tap.hasDisplay()); assertTrue(faceDown.hasDisplay())
+        assertTrue(host.errors.toString(), host.errors.isEmpty())
+        faceDown.close(); tap.close()
+    }
+
+    @Test fun `a game rule also runs the game's action`() {
+        val rule = SimpleRule(id = "g", trigger = SimpleTrigger.SHAKE, show = "dice", withAction = true)
+        val blocks = SimpleRuleCompiler.compile(rule, "Dice").programs.single().scripts.single().blocks
+        assertEquals(listOf("display.toy", "native.command"), blocks.map { it.op })
+        assertEquals("roll", blocks[1].arguments["command"]?.value?.text())
+    }
+
+    @Test fun `quiet hours wrap past midnight`() {
+        fun quiet(from: Int, to: Int, hour: Int, minute: Int): Boolean {
+            val host = Host()
+            val doc = PipelineDocument(entryPoint = "p", programs = listOf(Program(id = "p", name = "p", variables = listOf(Variable("q", "q", ValueType.BOOLEAN, boolean(false))),
+                scripts = listOf(Script(blocks = listOf(Block(op = "variable.set", arguments = mapOf("variable" to Expression.str("q"), "value" to SimpleRuleCompiler.quietHours(from, to)))))))))
+            val runtime = PipelineRuntime(doc, host)
+            host.wallOverride = java.time.ZonedDateTime.of(2026, 11, 13, hour, minute, 0, 0, java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            runtime.start(); val q = runtime.values()["q"]?.boolean() ?: false; runtime.close(); return q
+        }
+        assertTrue(quiet(22 * 60 + 30, 6 * 60, 23, 10))
+        assertTrue(quiet(22 * 60 + 30, 6 * 60, 3, 0))
+        assertFalse(quiet(22 * 60 + 30, 6 * 60, 12, 0))
+        assertFalse(quiet(22 * 60 + 30, 6 * 60, 22, 29))
+        assertTrue(quiet(13 * 60, 14 * 60, 13, 30))
+        assertFalse(quiet(13 * 60, 14 * 60, 14, 0))
+    }
+
     @Test fun `normalizing fixes durations and drops stale app choices`() {
-        val rule = SimpleRule(id = "c", trigger = SimpleTrigger.SHAKE, durationMs = 0, appPackage = "x", appLabel = "X").normalized()
+        val rule = SimpleRule(id = "c", trigger = SimpleTrigger.SHAKE, durationMs = 0, appPackage = "x", appLabel = "X", withAction = true).normalized()
+        assertFalse("the clock has no action", rule.withAction)
         assertEquals(SimpleRule.DEFAULT_DURATION_MS, rule.durationMs)
         assertEquals("", rule.appPackage)
         assertFalse(SimpleRule(id = "d", trigger = SimpleTrigger.NOTIFICATION_APP).isComplete)

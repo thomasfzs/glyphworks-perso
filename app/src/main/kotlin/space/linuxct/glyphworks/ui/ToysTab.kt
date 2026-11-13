@@ -276,19 +276,6 @@ internal fun ToysTab(
             item("deck") {
                 ToyDeck(deck, panelSize, thumbnails, ::toggle, ::persistOrder, onDeckGesture, names = toyNames)
             }
-            item("hint") {
-                Text(
-                    stringResource(when {
-                        requestSelected -> R.string.toys_request_hint
-                        deck.heldId != null -> R.string.toys_drag_hint
-                        else -> R.string.toys_deck_hint
-                    }),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 36.dp, vertical = 14.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            }
         }
     }
     dialogId?.let { id ->

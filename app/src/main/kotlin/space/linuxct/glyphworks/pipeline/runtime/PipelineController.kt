@@ -7,6 +7,7 @@ import kotlinx.serialization.json.Json
 import space.linuxct.glyphworks.core.*
 import space.linuxct.glyphworks.pipeline.native.NativeLibrary
 import space.linuxct.glyphworks.pipeline.native.NativeCatalog
+import space.linuxct.glyphworks.pipeline.simple.SimpleRule
 import space.linuxct.glyphworks.pipeline.simple.SimpleRuleCompiler
 import space.linuxct.glyphworks.pipeline.store.PipelineStore
 import space.linuxct.glyphworks.pipeline.store.PipelineReferences
@@ -150,7 +151,7 @@ class PipelineController(
     }
     fun setPocketProtection(enabled: Boolean) { prefs.putBoolean(PipelinePrefs.POCKET_PROTECTION, enabled); scheduler.run { updateDemand() } }
     fun setTrigger(toyId: String, projectId: String?) {
-        require(advancedFeaturesEnabled) { "Enable Advanced features in App settings before adding toy rules." }
+        require(advancedFeaturesEnabled || toyId.startsWith(SimpleRule.TRIGGER_PREFIX)) { "Enable Advanced features in App settings before adding toy rules." }
         val mapping = triggers().toMutableMap()
         if (projectId == null) mapping.remove(toyId) else {
             require(selectableDocument(projectId) != null)
@@ -172,7 +173,8 @@ class PipelineController(
     }
     fun triggerFor(toyId: String) = triggers()[toyId]
     private fun storedTriggers() = prefs.getString(PipelinePrefs.TRIGGERS, "").split(',').mapNotNull { token -> token.split('=', limit = 2).takeIf { it.size == 2 && it.all(String::isNotBlank) }?.let { it[0] to it[1] } }.toMap()
-    private fun triggers() = if (advancedFeaturesEnabled) storedTriggers() else emptyMap()
+    /** Simple rules run for everyone; hand-made trigger projects stay behind Advanced features. */
+    private fun triggers() = if (advancedFeaturesEnabled) storedTriggers() else storedTriggers().filterKeys { it.startsWith(SimpleRule.TRIGGER_PREFIX) }
     fun stop() { prefs.putBoolean(PipelinePrefs.STOPPED, true); scheduler.run { alarms.cancelAll(); closeRuntimes(); context?.pushFrame(IntArray(size * size)) } }
     fun resume() { clearDiagnostic(); prefs.putBoolean(PipelinePrefs.STOPPED, false); scheduler.run { manager?.refreshCurrentScreen() } }
     fun suspendPreview() { previewSuspended = true; selected?.runtime?.externallyCovered(true); rules.values.forEach { it.runtime.externallyCovered(true) } }

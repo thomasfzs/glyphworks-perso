@@ -1,15 +1,11 @@
 <resources>
     <string name="simple_rules_title">Simple rules</string>
-    <string name="simple_rules_intro">What the Matrix shows on its own, depending on what happens.</string>
-    <string name="simple_rules_destination_detail">When something happens, show something. No blocks needed.</string>
+    <string name="simple_rules_intro">What the Matrix shows on its own, depending on what happens: a toy or one of your designs.</string>
     <string name="simple_rules_new">New rule</string>
     <string name="simple_rules_edit">Edit rule</string>
     <string name="simple_rules_back">Back</string>
     <string name="simple_rules_empty">No rules yet. Add one, for example: show the time when the phone is face down.</string>
-    <string name="simple_rules_runs_note">Rules run while a Glyph toy is on the Matrix. Each rule is a normal pipeline: you can open it in the block editor, but your next change here replaces it.</string>
-    <string name="simple_rules_advanced_title">Advanced features are off</string>
-    <string name="simple_rules_advanced_body">Simple rules use the pipeline engine. Switch on Advanced features so your rules can run.</string>
-    <string name="simple_rules_advanced_enable">Switch on</string>
+    <string name="simple_rules_runs_note">Rules run while a Glyph toy is on the Matrix (on the always-on display, screen off).</string>
     <string name="simple_rules_toggle">Rule on</string>
 
     <string name="simple_rules_step_when">When…</string>
@@ -41,19 +37,6 @@
     <string name="simple_rules_hold_face_down">while it is face down</string>
     <string name="simple_rules_hold_charging">while it is charging</string>
     <string name="simple_rules_hold_music">while music is playing</string>
-
-    <string name="simple_rules_display_clock">The time</string>
-    <string name="simple_rules_display_weather">The weather</string>
-    <string name="simple_rules_display_battery">The battery</string>
-    <string name="simple_rules_display_notifications">Notification count</string>
-    <string name="simple_rules_display_custom">My design</string>
-    <string name="simple_rules_display_off">Turn off</string>
-
-    <string name="simple_rules_action_clock">show the time</string>
-    <string name="simple_rules_action_weather">show the weather</string>
-    <string name="simple_rules_action_battery">show the battery</string>
-    <string name="simple_rules_action_notifications">show the notification count</string>
-    <string name="simple_rules_action_custom">show my design</string>
     <string name="simple_rules_action_off">turn the Matrix off</string>
 
     <string name="simple_rules_for_duration">for %1$s</string>
@@ -68,11 +51,9 @@
     <string name="simple_rules_time_label">Time:</string>
     <string name="simple_rules_notification_access">Notification access is off, so this rule cannot see notifications yet.</string>
     <string name="simple_rules_notification_access_open">Allow</string>
-    <string name="simple_rules_custom_hint">Shows the design currently selected in My designs.</string>
 
     <string name="simple_rules_more">More options</string>
     <string name="simple_rules_night">Not at night</string>
-    <string name="simple_rules_night_detail">Nothing between 11 pm and 6 am</string>
     <string name="simple_rules_important">Takes priority</string>
     <string name="simple_rules_important_detail">When two rules want the Matrix at the same time</string>
 
@@ -80,6 +61,84 @@
     <string name="simple_rules_delete">Delete</string>
     <string name="simple_rules_cancel">Cancel</string>
     <string name="simple_rules_delete_title">Delete this rule?</string>
-    <string name="simple_rules_view_blocks">View blocks</string>
     <string name="simple_rules_ok">OK</string>
+
+    <string name="simple_rules_group_games">Games and tools</string>
+    <string name="simple_rules_group_info">Information</string>
+    <string name="simple_rules_group_designs">My designs</string>
+    <string name="simple_rules_trigger_double_tap">Double tap on the back</string>
+    <string name="simple_rules_phrase_double_tap">I tap the back twice</string>
+    <string name="simple_rules_phrase_double_tap_face_down">I tap the back of the face-down phone twice</string>
+    <string name="simple_rules_only_face_down">Only when face down</string>
+    <string name="simple_rules_only_face_down_detail">With “face down → the time”, two taps bring something else up for the chosen time</string>
+    <string name="simple_rules_tap_hint">Tap firmly twice on the back, like knocking on a table.</string>
+    <string name="simple_rules_music_hint">Only when a music app plays (Spotify, Deezer, YouTube Music…). Videos, games and other sounds don\'t count.</string>
+    <string name="simple_rules_with_action">And %1$s</string>
+    <string name="simple_rules_with_action_detail">For example: “When I shake, show the dice and roll it”</string>
+    <string name="simple_rules_new_design">New design</string>
+    <string name="simple_rules_design_missing">Design removed</string>
+    <string name="simple_rules_night_from">From</string>
+    <string name="simple_rules_night_to">to</string>
+    <string name="simple_rules_night_range">between %1$s and %2$s</string>
+    <string name="simple_rules_sentence_quiet">When %1$s, %2$s %3$s, except %4$s.</string>
+    <string name="simple_rules_not_range">not %1$s</string>
+    <string name="simple_rules_toy_section">When to show it</string>
+    <string name="simple_rules_toy_none">No rules: this toy only shows when you start it.</string>
+    <string name="simple_rules_toy_add">Add a rule for this toy</string>
+    <string name="simple_rules_action_design">show my design “%1$s”</string>
+    <string name="nav_designs">Designs</string>
+    <string name="nav_rules">Rules</string>
+    <string name="settings_open">Settings</string>
+    <string name="settings_tutorials">Tutorials</string>
+    <string name="simple_rules_tile_clock">The time</string>
+    <string name="simple_rules_tile_weather">The weather</string>
+    <string name="simple_rules_tile_battery">The battery</string>
+    <string name="simple_rules_tile_notifications">Notifications</string>
+    <string name="simple_rules_tile_moon">The moon</string>
+    <string name="simple_rules_tile_solar">The sun</string>
+    <string name="simple_rules_tile_speed">Speed</string>
+    <string name="simple_rules_tile_compass">Compass</string>
+    <string name="simple_rules_tile_level">Level</string>
+    <string name="simple_rules_tile_visualizer">The music</string>
+    <string name="simple_rules_tile_eyes">The eyes</string>
+    <string name="simple_rules_tile_ambient">Ambient</string>
+    <string name="simple_rules_tile_dice">Dice</string>
+    <string name="simple_rules_tile_coin">Coin flip</string>
+    <string name="simple_rules_tile_bottle">The bottle</string>
+    <string name="simple_rules_tile_dino">Dino Run</string>
+    <string name="simple_rules_tile_counter">Counter</string>
+    <string name="simple_rules_tile_breathing">Breathing</string>
+    <string name="simple_rules_tile_timer">Timer</string>
+    <string name="simple_rules_show_clock">show the time</string>
+    <string name="simple_rules_show_weather">show the weather</string>
+    <string name="simple_rules_show_battery">show the battery</string>
+    <string name="simple_rules_show_notifications">show the notification count</string>
+    <string name="simple_rules_show_moon">show the moon phase</string>
+    <string name="simple_rules_show_solar">show the sun\'s path</string>
+    <string name="simple_rules_show_speed">show the download speed</string>
+    <string name="simple_rules_show_compass">show the compass</string>
+    <string name="simple_rules_show_level">show the level</string>
+    <string name="simple_rules_show_visualizer">show the music visualizer</string>
+    <string name="simple_rules_show_eyes">show the eyes</string>
+    <string name="simple_rules_show_ambient">show Ambient</string>
+    <string name="simple_rules_show_dice">show the dice</string>
+    <string name="simple_rules_show_coin">show the coin</string>
+    <string name="simple_rules_show_bottle">show the bottle</string>
+    <string name="simple_rules_show_dino">show Dino Run</string>
+    <string name="simple_rules_show_counter">show the counter</string>
+    <string name="simple_rules_show_breathing">show breathing</string>
+    <string name="simple_rules_show_timer">show the timer</string>
+    <string name="simple_rules_act_dice">roll it</string>
+    <string name="simple_rules_act_coin">flip it</string>
+    <string name="simple_rules_act_bottle">spin it</string>
+    <string name="simple_rules_act_dino">start a game</string>
+    <string name="simple_rules_act_counter">add 1</string>
+    <string name="simple_rules_act_breathing">start</string>
+    <string name="simple_rules_act_timer">start it</string>
+    <string name="simple_rules_display_off_tile">Turn off</string>
+    <string name="simple_rules_and">and</string>
+    <string name="simple_rules_night_pick">Nothing shown during the hours you choose</string>
+    <string name="vis_style_bottom">From the bottom</string>
+    <string name="vis_style_center">From the centre, up and down</string>
+    <string name="vis_style_palette">Palette (brightness changes)</string>
 </resources>

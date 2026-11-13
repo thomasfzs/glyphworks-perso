@@ -1,6 +1,7 @@
 package space.linuxct.glyphworks.pipeline.simple
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 import space.linuxct.pipeline.*
 
 /**
@@ -12,7 +13,12 @@ import space.linuxct.pipeline.*
 data class SimpleRule(
     val id: String,
     val trigger: SimpleTrigger = SimpleTrigger.FACE_DOWN,
-    val display: SimpleDisplay = SimpleDisplay.CLOCK,
+    /** A built-in toy id ([SimpleShow.TOYS]), [SimpleShow.DESIGN] or [SimpleShow.OFF]. */
+    val show: String = "clock",
+    val designId: String = "",
+    val designName: String = "",
+    /** Also run the toy's own action (roll the die, flip the coin…), when it has one. */
+    val withAction: Boolean = false,
     /** 0 means "while the state lasts"; only valid for state triggers. */
     val durationMs: Long = 0,
     val appPackage: String = "",
@@ -20,52 +26,76 @@ data class SimpleRule(
     val hour: Int = 8,
     val minute: Int = 0,
     val notAtNight: Boolean = false,
+    /** Minutes after midnight; the quiet range may cross midnight. */
+    val nightFrom: Int = 23 * 60,
+    val nightTo: Int = 6 * 60,
+    /** Double tap only counts while the phone lies face down. */
+    val onlyFaceDown: Boolean = true,
     val important: Boolean = false,
     val enabled: Boolean = true,
 ) {
     val holdsWhileActive: Boolean get() = trigger.isState && durationMs <= 0
     val projectId: String get() = PROJECT_PREFIX + id
     val triggerKey: String get() = TRIGGER_PREFIX + id
+    val action: String? get() = if (withAction) SimpleShow.ACTIONS[show] else null
 
     /** Repairs combinations the editor can produce while the user is switching options. */
     fun normalized(): SimpleRule {
         var rule = this
         if (!trigger.isState && durationMs <= 0) rule = rule.copy(durationMs = DEFAULT_DURATION_MS)
         if (trigger != SimpleTrigger.NOTIFICATION_APP) rule = rule.copy(appPackage = "", appLabel = "")
-        return rule.copy(hour = hour.coerceIn(0, 23), minute = minute.coerceIn(0, 59))
+        if (show != SimpleShow.DESIGN) rule = rule.copy(designId = "", designName = "")
+        if (show !in SimpleShow.ACTIONS) rule = rule.copy(withAction = false)
+        return rule.copy(
+            hour = hour.coerceIn(0, 23), minute = minute.coerceIn(0, 59),
+            nightFrom = nightFrom.coerceIn(0, MINUTES_PER_DAY - 1), nightTo = nightTo.coerceIn(0, MINUTES_PER_DAY - 1),
+        )
     }
 
     /** Usable only once every required detail is chosen. */
-    val isComplete: Boolean get() = trigger != SimpleTrigger.NOTIFICATION_APP || appPackage.isNotBlank()
+    val isComplete: Boolean get() = (trigger != SimpleTrigger.NOTIFICATION_APP || appPackage.isNotBlank()) &&
+        (show != SimpleShow.DESIGN || designId.isNotBlank()) &&
+        (show == SimpleShow.DESIGN || show == SimpleShow.OFF || show in SimpleShow.TOYS)
 
     companion object {
         const val PROJECT_PREFIX = "simple_"
         const val TRIGGER_PREFIX = "simple_"
         const val DEFAULT_DURATION_MS = 10_000L
+        const val MINUTES_PER_DAY = 24 * 60
         val DURATIONS = listOf(5_000L, 10_000L, 30_000L, 60_000L)
         fun newId(): String = pipelineId().take(12)
+
+        /** What a fresh install starts with. */
+        fun defaults(): List<SimpleRule> = listOf(
+            SimpleRule(id = "default_facedown", trigger = SimpleTrigger.FACE_DOWN, show = "clock"),
+            SimpleRule(id = "default_tap", trigger = SimpleTrigger.DOUBLE_TAP, show = "weather", durationMs = 10_000),
+            SimpleRule(id = "default_morning", trigger = SimpleTrigger.DAILY, show = "weather", durationMs = 30_000, hour = 8, minute = 0),
+            SimpleRule(id = "default_charging", trigger = SimpleTrigger.CHARGING, show = "battery", enabled = false),
+        )
     }
+}
+
+object SimpleShow {
+    const val DESIGN = "design"
+    const val OFF = "off"
+    /** Information toys, then games and tools, in the order the editor lists them. */
+    val INFO = listOf("clock", "weather", "battery", "notifications", "moon", "solar", "speed", "compass", "level", "visualizer", "eyes", "ambient")
+    val GAMES = listOf("dice", "coin", "bottle", "dino", "counter", "breathing", "timer")
+    val TOYS = INFO + GAMES
+    /** The engine command each game understands (see NativeCatalog). */
+    val ACTIONS = mapOf("dice" to "roll", "coin" to "flip", "bottle" to "spin", "dino" to "restart", "counter" to "increment", "breathing" to "start", "timer" to "start")
 }
 
 @Serializable
 enum class SimpleTrigger(val isState: Boolean, val input: String = "", val event: String = "") {
     FACE_DOWN(true, input = "orientation.faceDown"),
     SHAKE(false, event = "shake"),
+    DOUBLE_TAP(false, event = "tap.double"),
     NOTIFICATION_ANY(false, event = "notification.posted"),
     NOTIFICATION_APP(false, event = "notification.posted"),
     DAILY(false, event = "calendar.daily"),
     CHARGING(true, input = "battery.charging"),
-    MUSIC(true, input = "music.playing"),
-}
-
-@Serializable
-enum class SimpleDisplay(val toy: String?) {
-    CLOCK("clock"),
-    WEATHER("weather"),
-    BATTERY("battery"),
-    NOTIFICATIONS("notifications"),
-    CUSTOM("custom"),
-    OFF(null),
+    MUSIC(true, input = "music.app"),
 }
 
 /** Pure translation from a rule to the engine's document format. */
@@ -74,14 +104,26 @@ object SimpleRuleCompiler {
 
     fun isGenerated(document: PipelineDocument): Boolean = document.createdWith == CREATED_WITH
 
-    fun compile(source: SimpleRule, name: String, now: String = ""): PipelineDocument {
+    /** [design] is the glyph.design JSON of [SimpleRule.designId], required when the rule shows a design. */
+    fun compile(source: SimpleRule, name: String, now: String = "", design: JsonObject? = null): PipelineDocument {
         val rule = source.normalized()
+        require(rule.show != SimpleShow.DESIGN || design != null) { "The design for this rule is missing." }
         val program = Program(id = rule.projectId, name = name, scripts = listOf(script(rule)), description = name)
         return PipelineDocument(
             id = rule.projectId, name = name, author = "GlyphWorks", createdAt = now, modifiedAt = now,
             createdWith = CREATED_WITH, entryPoint = program.id, programs = listOf(program),
+            designs = if (rule.show == SimpleShow.DESIGN && design != null) mapOf(rule.designId to design) else emptyMap(),
+            panels = if (rule.show == SimpleShow.DESIGN && design != null) designPanels(design) else setOf(13, 25),
         )
     }
+
+    /** The Matrix sizes a design has artwork for, so the project doesn't promise the others. */
+    private fun designPanels(design: JsonObject): Set<Int> {
+        val variants = design["variants"] as? JsonObject ?: return setOf(13)
+        return PANEL_BY_CODENAME.filter { (codename, _) -> ((variants[codename] as? JsonObject)?.get("frames") as? kotlinx.serialization.json.JsonArray)?.isNotEmpty() == true }
+            .values.toSet().ifEmpty { setOf(13) }
+    }
+    private val PANEL_BY_CODENAME = mapOf("bellsprout" to 13, "arbok" to 25)
 
     /** Higher wins when several rules want the Matrix at once; short alerts beat lasting states. */
     fun priority(rule: SimpleRule): Int = when {
@@ -92,10 +134,11 @@ object SimpleRuleCompiler {
     }
 
     private fun script(rule: SimpleRule): Script {
-        val show = showBlock(rule)
+        val show = showBlocks(rule)
         val filters = buildList {
             if (rule.trigger == SimpleTrigger.NOTIFICATION_APP) add(op("equal", Expression.event("package"), Expression.str(rule.appPackage)))
-            if (rule.notAtNight) add(op("not", night()))
+            if (rule.trigger == SimpleTrigger.DOUBLE_TAP && rule.onlyFaceDown) add(Expression.input("orientation.faceDown"))
+            if (rule.notAtNight) add(op("not", quietHours(rule.nightFrom, rule.nightTo)))
         }
         if (rule.trigger.isState) {
             // The night filter is part of the watched condition so the rule also reacts when night starts or ends.
@@ -103,30 +146,43 @@ object SimpleRuleCompiler {
             return if (rule.holdsWhileActive) Script(
                 name = "Simple rule", reentry = Reentry.RESTART,
                 trigger = Trigger("tick", condition, TriggerEdge.CHANGE, initially = true),
-                blocks = listOf(branch(condition, listOf(show), listOf(Block(op = "display.release", arguments = mapOf("slot" to Expression.str(SLOT)))))),
+                blocks = listOf(branch(condition, show, listOf(Block(op = "display.release", arguments = mapOf("slot" to Expression.str(SLOT)))))),
             ) else Script(
                 name = "Simple rule", reentry = Reentry.RESTART,
                 trigger = Trigger("tick", condition, TriggerEdge.RISING),
-                blocks = listOf(show),
+                blocks = show,
             )
         }
         val trigger = if (rule.trigger == SimpleTrigger.DAILY) Trigger("calendar.daily", calendar = CalendarTrigger(rule.hour, rule.minute)) else Trigger(rule.trigger.event)
-        val blocks = if (filters.isEmpty()) listOf(show) else listOf(branch(and(filters), listOf(show)))
+        val blocks = if (filters.isEmpty()) show else listOf(branch(and(filters), show))
         return Script(name = "Simple rule", trigger = trigger, blocks = blocks, reentry = Reentry.RESTART)
     }
 
-    private fun showBlock(rule: SimpleRule): Block {
+    private fun showBlocks(rule: SimpleRule): List<Block> {
         val output = mapOf(
             "slot" to Expression.str(SLOT),
             "priority" to Expression.num(priority(rule)),
             "duration" to Expression.ms(if (rule.holdsWhileActive) 0 else rule.durationMs),
         )
-        val toy = rule.display.toy ?: return Block(op = "display.off", arguments = output)
-        return Block(op = "display.toy", arguments = output + ("toy" to Expression.str(toy)))
+        return when (rule.show) {
+            SimpleShow.OFF -> listOf(Block(op = "display.off", arguments = output))
+            SimpleShow.DESIGN -> listOf(Block(op = "display.animation", arguments = output + mapOf("asset" to Expression.str(rule.designId), "loop" to Expression.bool(true))))
+            else -> listOfNotNull(
+                Block(op = "display.toy", arguments = output + ("toy" to Expression.str(rule.show))),
+                rule.action?.let { Block(op = "native.command", arguments = mapOf("slot" to Expression.str(SLOT), "command" to Expression.str(it))) },
+            )
+        }
+    }
+
+    /** True inside the quiet range; a range such as 23:00–06:00 wraps past midnight. */
+    internal fun quietHours(from: Int, to: Int): Expression {
+        val now = op("add", op("multiply", Expression.input("time.hour"), Expression.num(60)), Expression.input("time.minute"))
+        val after = op("greaterEqual", now, Expression.num(from))
+        val before = op("less", now, Expression.num(to))
+        return if (from <= to) op("and", after, before) else op("or", after, before)
     }
 
     private const val SLOT = "main"
-    private fun night() = op("or", op("greaterEqual", Expression.input("time.hour"), Expression.num(23)), op("less", Expression.input("time.hour"), Expression.num(6)))
     private fun op(name: String, vararg args: Expression) = Expression.operation(name, *args)
     private fun and(items: List<Expression>): Expression = items.reduce { acc, next -> op("and", acc, next) }
     private fun branch(condition: Expression, yes: List<Block>, no: List<Block> = emptyList()) =

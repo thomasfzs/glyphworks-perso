@@ -35,6 +35,18 @@ class PipelineInputs(private val app: Context, private val ports: Ports) : Senso
     private var orientation = 0
     var snapshot: Map<String, Value> = emptyMap()
         private set
+    private val tapDetector = TapDetector()
+    private var tapListening = false
+    @Volatile private var pendingTaps = 0
+    private var musicAppAt = 0L
+    private var musicApp = false
+    /** A dedicated fast listener: knocks last a few milliseconds, too short for the UI rate. */
+    private val tapListener = object : SensorEventListener {
+        override fun onSensorChanged(event: SensorEvent) {
+            if (tapDetector.onSample(event.values[0], event.values[1], event.values[2], event.timestamp)) pendingTaps++
+        }
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+    }
 
     @Synchronized fun demand(capabilities: Set<String>) {
         if ("compass" in requested && "compass" !in capabilities) ports.azimuth.setActive(false)
@@ -58,6 +70,17 @@ class PipelineInputs(private val app: Context, private val ports: Ports) : Senso
                     for (type in generation) sensors?.getDefaultSensor(type)?.let {
                         sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_UI, main)
                     }
+                }
+            }
+        }
+        val needsTap = "tap" in capabilities
+        if (needsTap != tapListening) {
+            tapListening = needsTap
+            main.post {
+                synchronized(this) {
+                    sensors?.unregisterListener(tapListener)
+                    tapDetector.reset(); pendingTaps = 0
+                    if (tapListening) sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sensors.registerListener(tapListener, it, TAP_SAMPLING_US, main) }
                 }
             }
         }
@@ -88,6 +111,10 @@ class PipelineInputs(private val app: Context, private val ports: Ports) : Senso
             val bands = ports.spectrum.bands(25)
             values["music.bands"] = bands?.let { Value.Items(it.map { v -> number(v) }) } ?: Value.Unavailable("Audio capture unavailable")
             numeric("music.energy", bands?.maxOrNull())
+        }
+        if ("media" in requested) {
+            if (now - musicAppAt >= 1000 || musicAppAt == 0L) { musicApp = MusicApps.isPlaying(app); musicAppAt = now }
+            values["music.app"] = boolean(musicApp)
         }
         if ("notifications" in requested) numeric("notifications.count", ports.notifications.count())
         if ("screen" in requested) {
@@ -139,14 +166,20 @@ class PipelineInputs(private val app: Context, private val ports: Ports) : Senso
         }
         snapshot = values
         val old = previous; previous = values.toMap()
-        if (old.isEmpty()) return emptyList()
-        val events = mutableListOf<PipelineEvent>()
+        val taps = pendingTaps.also { pendingTaps = 0 }
+        val tapEvents = List(taps.coerceAtMost(3)) { PipelineEvent("tap.double", atMillis = now) }
+        if (old.isEmpty()) return tapEvents
+        val events = tapEvents.toMutableList()
         for ((prefix, event) in listOf("battery." to "battery.changed", "music." to "music.changed", "screen." to "screen.changed", "device." to "screen.changed", "orientation." to "orientation.changed", "sensor." to "sensor.changed", "weather." to "weather.changed", "connection." to "connection.changed")) {
             val changed = values.filter { (key, value) -> key.startsWith(prefix) && old[key] != value }
             if (changed.isNotEmpty()) events += PipelineEvent(event, changed, now)
         }
         val availability = values.filter { (key, value) -> (old[key] is Value.Unavailable) != (value is Value.Unavailable) }
         if (availability.isNotEmpty()) events += PipelineEvent("capability.changed", availability, now)
-        return events.distinctBy { it.name }
+        return events.filter { it.name == "tap.double" } + events.filter { it.name != "tap.double" }.distinctBy { it.name }
+    }
+
+    private companion object {
+        const val TAP_SAMPLING_US = 5_000
     }
 }

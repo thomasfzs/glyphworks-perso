@@ -2,6 +2,7 @@ package space.linuxct.glyphworks.pipeline.simple
 
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import space.linuxct.glyphworks.core.Prefs
 import space.linuxct.glyphworks.pipeline.runtime.PipelineController
 import space.linuxct.glyphworks.pipeline.store.PipelineStore
@@ -10,12 +11,13 @@ import java.time.Instant
 /**
  * Rules are the source of truth; each saved rule is applied as its own pipeline project and
  * registered as a Standard trigger project, exactly like a hand-made "toy rule".
- * Editing a generated project in the block editor works, but the next simple edit replaces it.
  */
 class SimpleRuleRepository(
     private val prefs: Prefs,
     private val store: PipelineStore,
     private val controller: PipelineController,
+    /** The glyph.design JSON for a stored design id, or null when it no longer exists. */
+    private val designJson: (String) -> JsonObject?,
 ) {
     sealed interface Result {
         data object Saved : Result
@@ -30,11 +32,21 @@ class SimpleRuleRepository(
         ?.let { runCatching { json.decodeFromString(serializer, it) }.getOrNull() }
         .orEmpty()
 
+    /** First run: install the starter rules once, so face-down shows the time out of the box. */
+    @Synchronized
+    fun ensureDefaults(name: (SimpleRule) -> String) {
+        if (prefs.getBoolean(DEFAULTS_KEY, false)) return
+        prefs.putBoolean(DEFAULTS_KEY, true)
+        if (prefs.contains(KEY)) return
+        SimpleRule.defaults().forEach { save(it, name(it)) }
+    }
+
     @Synchronized
     fun save(source: SimpleRule, name: String): Result {
         val rule = source.normalized()
-        if (!rule.isComplete) return Result.Failed("Choose an app first.")
-        val document = SimpleRuleCompiler.compile(rule, name, Instant.now().toString())
+        if (!rule.isComplete) return Result.Failed("Choose what the rule needs first.")
+        val design = if (rule.show == SimpleShow.DESIGN) designJson(rule.designId) ?: return Result.Failed("That design no longer exists.") else null
+        val document = SimpleRuleCompiler.compile(rule, name, Instant.now().toString(), design)
         when (val saved = store.apply(document)) {
             is PipelineStore.SaveResult.Saved -> Unit
             is PipelineStore.SaveResult.Invalid -> return Result.Failed(saved.diagnostics.joinToString("\n") { it.message })
@@ -57,26 +69,27 @@ class SimpleRuleRepository(
     @Synchronized
     fun delete(id: String) {
         val rule = list().find { it.id == id } ?: return
-        if (controller.advancedFeaturesEnabled) runCatching { controller.setTrigger(rule.triggerKey, null) }
+        runCatching { controller.setTrigger(rule.triggerKey, null) }
         controller.deleteProject(rule.projectId)
         write(list().filterNot { it.id == id })
     }
 
-    /** Re-registers every rule, e.g. after Advanced features were switched on. */
+    /** Rules that use a design, so the design can't be deleted from under them. */
+    fun usingDesign(designId: String): List<SimpleRule> = list().filter { it.show == SimpleShow.DESIGN && it.designId == designId }
+
+    /** Re-registers every rule, e.g. after the trigger list was cleared. */
     @Synchronized
     fun syncAll() { list().forEach(::activate) }
 
-    private fun activate(rule: SimpleRule): Result {
-        if (!controller.advancedFeaturesEnabled) return Result.Saved
-        return runCatching {
-            controller.setTrigger(rule.triggerKey, if (rule.enabled) rule.projectId else null)
-            Result.Saved
-        }.getOrElse { Result.Failed(it.message ?: "The rule could not be switched on.") }
-    }
+    private fun activate(rule: SimpleRule): Result = runCatching {
+        controller.setTrigger(rule.triggerKey, if (rule.enabled) rule.projectId else null)
+        Result.Saved
+    }.getOrElse { Result.Failed(it.message ?: "The rule could not be switched on.") }
 
     private fun write(rules: List<SimpleRule>) = prefs.putString(KEY, json.encodeToString(serializer, rules))
 
     companion object {
         const val KEY = "simpleRules"
+        private const val DEFAULTS_KEY = "simpleRulesDefaultsInstalled"
     }
 }

@@ -117,3 +117,16 @@ internal val ThinCap: ImageVector = thin("ThinCap") {
         lineTo(17.4f, 11.3f)
     }
 }
+
+/** A lightning bolt for the Rules tab: one closed zig-zag outline. */
+internal val ThinBolt: ImageVector = thin("ThinBolt") {
+    stroke {
+        moveTo(13.4f, 2.8f)
+        lineTo(5.6f, 13.6f)
+        lineTo(11.4f, 13.6f)
+        lineTo(10.6f, 21.2f)
+        lineTo(18.4f, 10.4f)
+        lineTo(12.6f, 10.4f)
+        close()
+    }
+}

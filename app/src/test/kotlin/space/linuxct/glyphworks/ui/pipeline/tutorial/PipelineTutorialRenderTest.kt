@@ -42,7 +42,6 @@ import space.linuxct.glyphworks.ui.pipeline.PipelineSimulationPanel
 import space.linuxct.glyphworks.ui.pipeline.PipelineEditor
 import space.linuxct.glyphworks.ui.pipeline.PipelineEditorController
 import space.linuxct.glyphworks.ui.theme.GlyphWorksTheme
-import space.linuxct.glyphworks.ui.TutorialTab
 import space.linuxct.pipeline.*
 
 /** Production editor + shared design-tour shell, rendered entirely in Robolectric. */
@@ -56,30 +55,7 @@ class PipelineTutorialRenderTest {
         Core::class.java.getDeclaredField("prefs").apply { isAccessible = true }.set(null, null)
     }
 
-    @Test fun prefetchedTutorialTabMeasuresBeforeNavigationAndAllChaptersRemainReachable() {
-        withActivity {
-            HorizontalPager(
-                state = rememberPagerState(pageCount = { 4 }),
-                beyondViewportPageCount = 3,
-                modifier = Modifier.fillMaxSize().testTag("main-tab-pager"),
-            ) { page ->
-                if (page == 3) TutorialTab(PaddingValues(top = 80.dp, bottom = 120.dp), rememberScrollState())
-                else androidx.compose.material3.Text("Page $page")
-            }
-        }.use { activity ->
-            // MainActivity premeasures Tutorials even when it opens on Toys.
-            compose.waitForIdle()
-            repeat(3) { compose.onNodeWithTag("main-tab-pager").performTouchInput { swipeLeft() }; compose.waitForIdle() }
-            compose.onNodeWithText(activity.get().getString(space.linuxct.glyphworks.R.string.pipeline_tutorial_title)).performScrollTo().performClick()
-            compose.waitForIdle()
-            val popup = File("build/reports/pipeline/tutorial/chapter-picker.png")
-            popup.parentFile.mkdirs()
-            compose.onNode(isDialog()).captureToImage().asAndroidBitmap().let { bitmap -> popup.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
-            val lastChapter = activity.get().getString(PipelineChapter.INSPECT.title)
-            compose.onNodeWithText(lastChapter).performScrollTo().assertIsDisplayed().performClick()
-            assertEquals(PipelineTutorialActivity::class.java.name, shadowOf(activity.get()).nextStartedActivity.component?.className)
-        }
-    }
+
 
     @Test fun navigationMatchesDesignTourIncludingMidAnimationBackAndSkip() {
         var closed = 0

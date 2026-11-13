@@ -1,0 +1,153 @@
+package space.linuxct.glyphworks.ui.pipeline.simple
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import space.linuxct.glyphworks.Core
+import space.linuxct.glyphworks.R
+import space.linuxct.glyphworks.core.design.DesignCodec
+import space.linuxct.glyphworks.core.design.DesignFrames
+import space.linuxct.glyphworks.core.preview.ToyPreview
+import space.linuxct.glyphworks.pipeline.simple.SimpleRule
+import space.linuxct.glyphworks.pipeline.simple.SimpleRuleRepository
+import space.linuxct.glyphworks.pipeline.simple.SimpleShow
+import space.linuxct.glyphworks.ui.design.MATRIX_DISC_COLOR
+import space.linuxct.glyphworks.ui.design.drawMatrix
+import space.linuxct.glyphworks.ui.theme.GlyphSwitch
+import space.linuxct.glyphworks.ui.theme.glyphCorner
+
+internal fun simpleRuleRepository() = SimpleRuleRepository(Core.prefs, Core.pipelineStore, Core.pipeline) { id ->
+    Core.designStore.load(id)?.let { runCatching { Json.parseToJsonElement(DesignCodec.encode(it)) as JsonObject }.getOrNull() }
+}
+
+/** A small round Glyph Matrix showing one frame. */
+@Composable
+internal fun MatrixThumb(frame: IntArray?, size: Int, modifier: Modifier = Modifier, side: Dp = 44.dp) {
+    Canvas(modifier.size(side)) {
+        val radius = minOf(this.size.width, this.size.height) / 2f
+        drawCircle(MATRIX_DISC_COLOR, radius = radius, center = center)
+        if (frame != null) drawMatrix(center, radius, size, frame)
+    }
+}
+
+/** First frame of what a rule shows, for list icons and editor tiles. */
+internal object RuleThumbnails {
+    fun toy(id: String, size: Int): IntArray? = runCatching {
+        if (id == SimpleShow.OFF) IntArray(size * size) else ToyPreview.thumbnail(id, size, Core.prefs, Core.ports.design.selected())
+    }.getOrNull()
+
+    fun design(id: String, size: Int): IntArray? = Core.designStore.load(id)?.let { design ->
+        val frame = design.variantForSize(size)?.frames?.firstOrNull() ?: return null
+        DesignFrames.decode(frame.cells, design.levels, size)
+    }
+
+    fun forRule(rule: SimpleRule, size: Int): IntArray? = if (rule.show == SimpleShow.DESIGN) design(rule.designId, size) else toy(rule.show, size)
+}
+
+/** The Rules tab: every rule with its switch, and a button to add one. */
+@Composable
+internal fun SimpleRulesTab(contentPadding: PaddingValues, listState: LazyListState = rememberLazyListState(), modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val repository = remember { simpleRuleRepository() }
+    var rules by remember { mutableStateOf<List<SimpleRule>>(emptyList()) }
+    var thumbs by remember { mutableStateOf<Map<String, IntArray?>>(emptyMap()) }
+    val size = Core.glyphLink.size
+    suspend fun refresh() {
+        val loaded = withContext(Dispatchers.IO) { repository.list() }
+        rules = loaded
+        thumbs = withContext(Dispatchers.IO) { loaded.associate { it.id to RuleThumbnails.forRule(it, size) } }
+    }
+    LifecycleResumeEffect(Unit) { scope.launch { refresh() }; onPauseOrDispose {} }
+    LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = contentPadding.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding() + 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { Text(stringResource(R.string.simple_rules_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (rules.isEmpty()) item { Text(stringResource(R.string.simple_rules_empty), Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodyMedium) }
+        items(rules, key = { it.id }) { rule ->
+            RuleRow(rule, thumbs[rule.id], size,
+                onOpen = { context.startActivity(SimpleRulesActivity.editIntent(context, rule.id)) },
+                onToggle = { enabled -> scope.launch { withContext(Dispatchers.IO) { repository.setEnabled(rule.id, enabled) }; refresh() } })
+        }
+        item {
+            OutlinedButton(onClick = { context.startActivity(SimpleRulesActivity.newIntent(context)) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Icon(Icons.Outlined.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.simple_rules_new))
+            }
+        }
+        item { Text(stringResource(R.string.simple_rules_runs_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
+
+@Composable
+private fun RuleRow(rule: SimpleRule, thumb: IntArray?, size: Int, onOpen: () -> Unit, onToggle: (Boolean) -> Unit) {
+    val resources = LocalResources.current
+    Card(Modifier.fillMaxWidth().clip(glyphCorner(20.dp, 28.dp)).clickable(onClick = onOpen), shape = glyphCorner(20.dp, 28.dp), elevation = CardDefaults.cardElevation(0.dp)) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MatrixThumb(thumb, size)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(SimpleRuleWording.whenLabel(resources, rule).uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(SimpleRuleWording.whatLabel(resources, rule), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    color = if (rule.enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            val label = stringResource(R.string.simple_rules_toggle)
+            GlyphSwitch(rule.enabled, onToggle, Modifier.semantics { contentDescription = label })
+        }
+    }
+}
+
+/** Inside a toy's settings: the rules that show this toy, and a shortcut to add one. */
+@Composable
+internal fun ToyRulesSection(toyId: String) {
+    if (toyId !in SimpleShow.TOYS) return
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+    val repository = remember { simpleRuleRepository() }
+    var rules by remember { mutableStateOf<List<SimpleRule>>(emptyList()) }
+    suspend fun refresh() { rules = withContext(Dispatchers.IO) { repository.list().filter { it.show == toyId } } }
+    LifecycleResumeEffect(toyId) { scope.launch { refresh() }; onPauseOrDispose {} }
+    Spacer(Modifier.height(14.dp))
+    Text(stringResource(R.string.simple_rules_toy_section), style = MaterialTheme.typography.labelLarge)
+    Spacer(Modifier.height(6.dp))
+    Card(Modifier.fillMaxWidth(), shape = glyphCorner(16.dp, 22.dp), elevation = CardDefaults.cardElevation(0.dp)) {
+        Column {
+            if (rules.isEmpty()) Text(stringResource(R.string.simple_rules_toy_none), Modifier.padding(14.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            rules.forEach { rule ->
+                Row(Modifier.fillMaxWidth().clickable { context.startActivity(SimpleRulesActivity.editIntent(context, rule.id)) }.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(SimpleRuleWording.whenLabel(resources, rule), style = MaterialTheme.typography.bodyMedium)
+                        Text(SimpleRuleWording.whatLabel(resources, rule, includeShow = false), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    GlyphSwitch(rule.enabled, { enabled -> scope.launch { withContext(Dispatchers.IO) { repository.setEnabled(rule.id, enabled) }; refresh() } })
+                }
+                HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = .07f))
+            }
+            TextButton(onClick = { context.startActivity(SimpleRulesActivity.newIntent(context, toyId)) }, modifier = Modifier.padding(horizontal = 4.dp)) {
+                Icon(Icons.Outlined.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.simple_rules_toy_add))
+            }
+        }
+    }
+}

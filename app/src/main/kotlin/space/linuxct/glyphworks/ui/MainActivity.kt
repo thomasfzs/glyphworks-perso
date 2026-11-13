@@ -1,5 +1,19 @@
 package space.linuxct.glyphworks.ui
 
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.outlined.Bolt
+import space.linuxct.glyphworks.ui.pipeline.simple.ToyRulesSection
+import androidx.activity.compose.BackHandler
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import space.linuxct.glyphworks.ui.pipeline.simple.SimpleRulesTab
+import space.linuxct.glyphworks.ui.pipeline.simple.SimpleRuleWording
+import space.linuxct.glyphworks.ui.pipeline.simple.simpleRuleRepository
+import space.linuxct.glyphworks.ui.theme.ThinBolt
 import space.linuxct.glyphworks.pipeline.runtime.PipelinePrefs
 import space.linuxct.glyphworks.ui.pipeline.*
 import space.linuxct.glyphworks.ui.pipeline.tutorial.PipelineTutorialActivity
@@ -223,9 +237,11 @@ class MainActivity : ComponentActivity() {
         scheduleUpdateCheck(this)
         enableEdgeToEdge()
         val startTab = requestedStartTab()
+        val startSettings = intent?.getBooleanExtra(EXTRA_SETTINGS, false) == true
+        installSimpleRuleDefaults()
         setContent {
             GlyphWorksTheme {
-                MainScreen(startTab)
+                MainScreen(startTab, startSettings)
             }
         }
     }
@@ -240,14 +256,29 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestedStartTab(): Int {
-        val requested = intent?.getIntExtra(EXTRA_TAB, 0)?.coerceIn(Tab.entries.indices) ?: 0
-        return if (requested == Tab.TOYS.ordinal && Core.pipeline.controllerMode) Tab.SETTINGS.ordinal else requested
+        return intent?.getIntExtra(EXTRA_TAB, 0)?.coerceIn(Tab.entries.indices) ?: 0
+    }
+
+    /** First run: only the Clock in the rotation, and the starter rules installed once. */
+    private fun installSimpleRuleDefaults() {
+        val prefs = Core.prefs
+        if (!prefs.getBoolean(SIMPLE_DEFAULTS_KEY, false)) {
+            prefs.putBoolean(SIMPLE_DEFAULTS_KEY, true)
+            SCREEN_DISPLAY_NAMES.keys.forEach { id -> if (!prefs.contains(PrefKeys.screenEnabled(id))) prefs.putBoolean(PrefKeys.screenEnabled(id), id == "clock") }
+            if (!prefs.getBoolean(PrefKeys.screenEnabled(prefs.getString(PrefKeys.CURRENT_SCREEN, PrefKeys.CURRENT_SCREEN_DEF)), true)) selectToy("clock")
+        }
+        val resources = resources
+        lifecycleScope.launch(Dispatchers.IO) {
+            runCatching { simpleRuleRepository().ensureDefaults { SimpleRuleWording.sentence(resources, it) } }
+        }
     }
 
     companion object {
         const val EXTRA_RESTART_ONBOARDING = "restart_onboarding"
 
         private const val EXTRA_TAB = "tab"
+        private const val EXTRA_SETTINGS = "settings"
+        private const val SIMPLE_DEFAULTS_KEY = "simpleDefaultsApplied"
 
         fun createTabIntent(context: Context): Intent =
             Intent(context, MainActivity::class.java).putExtra(EXTRA_TAB, Tab.CREATE.ordinal)
@@ -255,7 +286,7 @@ class MainActivity : ComponentActivity() {
         fun settingsTabIntent(context: Context): Intent =
             Intent(context, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                .putExtra(EXTRA_TAB, Tab.SETTINGS.ordinal)
+                .putExtra(EXTRA_SETTINGS, true)
     }
 }
 
@@ -297,9 +328,8 @@ private enum class Tab(
     val title: Int,
 ) {
     TOYS(Icons.Outlined.Casino, ThinDice, R.string.nav_toys, R.string.screens_title),
-    CREATE(Icons.Outlined.Brush, ThinBrush, R.string.nav_create, R.string.create_title),
-    SETTINGS(Icons.Outlined.Settings, ThinCog, R.string.nav_settings, R.string.settings),
-    TUTORIAL(Icons.Outlined.School, ThinCap, R.string.tut_section, R.string.tut_section),
+    CREATE(Icons.Outlined.Brush, ThinBrush, R.string.nav_designs, R.string.create_title),
+    RULES(Icons.Outlined.Bolt, ThinBolt, R.string.nav_rules, R.string.simple_rules_title),
 }
 
 internal val CREATE_TAB_INDEX: Int = Tab.CREATE.ordinal
@@ -327,15 +357,15 @@ private const val PAGE_STIFFNESS = 800f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MainScreen(startTab: Int = 0) {
+private fun MainScreen(startTab: Int = 0, startSettings: Boolean = false) {
     val pagerState = rememberPagerState(initialPage = startTab, pageCount = { Tab.entries.size })
     val scope = rememberCoroutineScope()
     var toyDeckGesture by remember { mutableStateOf(false) }
     val advancedFeatures by rememberPref(PipelinePrefs.ADVANCED_ENABLED) { it.getBoolean(PipelinePrefs.ADVANCED_ENABLED, false) }
     val customControlsPreference by rememberPref(PipelinePrefs.CONTROLLER_ENABLED) { it.getBoolean(PipelinePrefs.CONTROLLER_ENABLED, false) }
     val customControls = advancedFeatures && customControlsPreference
-    var pipelineLibrary by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(advancedFeatures) { if (!advancedFeatures) pipelineLibrary = false }
+    var showSettings by rememberSaveable { mutableStateOf(startSettings) }
+    BackHandler(enabled = showSettings) { showSettings = false }
 
     var untestedAck by rememberSaveable {
         mutableStateOf(
@@ -356,7 +386,7 @@ private fun MainScreen(startTab: Int = 0) {
     val toysListState = rememberLazyListState()
     val createListState = rememberLazyListState()
     val settingsScrollState = rememberScrollState()
-    val tutorialScrollState = rememberScrollState()
+    val rulesListState = rememberLazyListState()
 
     val createState = remember { CreateState() }
 
@@ -390,15 +420,13 @@ private fun MainScreen(startTab: Int = 0) {
         Tab.CREATE ->
             createState.gridState.firstVisibleItemIndex == 0 &&
                 createState.gridState.firstVisibleItemScrollOffset == 0
-        Tab.SETTINGS -> settingsScrollState.value == 0
-        Tab.TUTORIAL -> tutorialScrollState.value == 0
+        Tab.RULES -> rulesListState.firstVisibleItemIndex == 0 && rulesListState.firstVisibleItemScrollOffset == 0
     }
 
     fun busy(tab: Tab): Boolean = when (tab) {
         Tab.TOYS -> toysListState.isScrollInProgress
         Tab.CREATE -> createState.gridState.isScrollInProgress
-        Tab.SETTINGS -> settingsScrollState.isScrollInProgress
-        Tab.TUTORIAL -> tutorialScrollState.isScrollInProgress
+        Tab.RULES -> rulesListState.isScrollInProgress
     }
 
     LaunchedEffect(pagerState) {
@@ -484,6 +512,13 @@ private fun MainScreen(startTab: Int = 0) {
                             label = "appBarTitle",
                         ) { title -> Text(stringResource(title)) }
                     },
+                    actions = {
+                        IconButton(onClick = { showSettings = true }) {
+                            BadgedBox(badge = { if (setup.needsAttention) Badge() }) {
+                                Icon(if (MaterialTheme.lucent) ThinCog else Icons.Outlined.Settings, stringResource(R.string.settings_open))
+                            }
+                        }
+                    },
                     scrollBehavior = scrollBehavior,
                     colors = fullContrastTopAppBarColors(
                         containerColor = MaterialTheme.colorScheme.background,
@@ -508,7 +543,7 @@ private fun MainScreen(startTab: Int = 0) {
                     Tab.TOYS -> if (customControls) {
                         CustomControlsLockedToys(
                             onEdit = { setupContext.startActivity(PipelineEditorActivity.intent(setupContext, Core.pipeline.controllerId)) },
-                            onSettings = { scope.launch { pagerState.animateScrollToPage(Tab.SETTINGS.ordinal) } },
+                            onSettings = { showSettings = true },
                             modifier = Modifier.padding(pagePadding),
                         )
                     } else ToysTab(
@@ -517,45 +552,15 @@ private fun MainScreen(startTab: Int = 0) {
                         visible = pagerState.settledPage == Tab.TOYS.ordinal && !pagerState.isScrollInProgress,
                         onDeckGesture = { toyDeckGesture = it },
                     )
-                    Tab.CREATE -> Column(Modifier.fillMaxSize().padding(top = pagePadding.calculateTopPadding())) {
-                        if (advancedFeatures) GlyphSegmentedRow(selected = if (pipelineLibrary) 1 else 0, count = 2, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                            SegmentedButton(selected = !pipelineLibrary, onClick = { pipelineLibrary = false }, shape = glyphSegmentedShape(0, 2), colors = glyphSegmentedColors(!pipelineLibrary), icon = glyphSegmentedIcon(!pipelineLibrary)) { Text(stringResource(R.string.create_designs_section)) }
-                            SegmentedButton(selected = pipelineLibrary, onClick = { pipelineLibrary = true }, shape = glyphSegmentedShape(1, 2), colors = glyphSegmentedColors(pipelineLibrary), icon = glyphSegmentedIcon(pipelineLibrary)) { Text(stringResource(R.string.create_pipelines_section)) }
-                        }
-                        val createPadding = PaddingValues(bottom = pagePadding.calculateBottomPadding())
-                        if (advancedFeatures && pipelineLibrary) PipelineLibraryScreen(
-                            contentPadding = createPadding,
-                            advancedDestinationsEnabled = advancedFeatures,
-                            activePipelineLabel = if (Core.pipeline.ambientPipelineEnabled) Core.pipeline.document("ambient")?.name else setupContext.getString(R.string.pipeline_refine_standard_ambient_active),
-                            builtInDefaultActive = !Core.pipeline.ambientPipelineEnabled,
-                            onCustomizeAmbient = {
-                                val id = Core.pipeline.ambientId.ifBlank { "migrated_ambient" }
-                                setupContext.startActivity(PipelineEditorActivity.intent(setupContext, id))
-                            },
-                            onAddToyRule = { scope.launch { pagerState.animateScrollToPage(Tab.TOYS.ordinal) } },
-                            onCustomControls = {
-                                val id = Core.pipeline.controllerId.ifBlank { "my_controls" }
-                                setupContext.startActivity(PipelineEditorActivity.intent(setupContext, id))
-                            },
-                            onRestoreBuiltInDefault = { Core.pipeline.setAmbientPipelineEnabled(false) },
-                        )
-                        else CreateTab(createPadding, createListState, createState)
-                    }
-                    Tab.SETTINGS -> SettingsTab(
-                        pagePadding,
-                        settingsScrollState,
-                        setup,
-                        setupTick,
-                    ) { setupTick++ }
-                    Tab.TUTORIAL -> TutorialTab(pagePadding, tutorialScrollState)
+                    Tab.CREATE -> CreateTab(pagePadding, createListState, createState)
+                    Tab.RULES -> SimpleRulesTab(pagePadding, rulesListState)
                 }
             }
         }
         FloatingNavBar(
             selected = pagerState.targetPage,
             position = { pagerState.currentPage + pagerState.currentPageOffsetFraction },
-            fabVisible = pagerState.targetPage == Tab.CREATE.ordinal && !pipelineLibrary,
-            setupNeedsAttention = setup.needsAttention,
+            fabVisible = pagerState.targetPage == Tab.CREATE.ordinal,
             backdrop = backdrop,
             backdropVersion = { backdropTick },
             expanded = navExpanded,
@@ -566,6 +571,25 @@ private fun MainScreen(startTab: Int = 0) {
             onPillHeight = { pillHeight = it },
             modifier = Modifier.align(Alignment.BottomCenter),
         )
+        if (showSettings) SettingsScreen(settingsScrollState, setup, setupTick, onRefresh = { setupTick++ }, onClose = { showSettings = false })
+    }
+}
+
+/** Settings and tutorials, opened from the gear in the top bar. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsScreen(scrollState: ScrollState, setup: SetupStatus, refreshTick: Int, onRefresh: () -> Unit, onClose: () -> Unit) {
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.settings_open)) },
+                navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, null) } },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            )
+        },
+    ) { padding ->
+        SettingsTab(padding, scrollState, setup, refreshTick, onRefresh)
     }
 }
 
@@ -688,7 +712,7 @@ internal fun FloatingNavBar(
                                 pad = chipPad,
                                 // Collapsed shows icons only; the label belongs to the open bar.
                                 labelWidth = { open },
-                                badge = setupNeedsAttention && t == Tab.SETTINGS,
+                                badge = false,
                             ) { onSelect(i) }
                         }
                     }
@@ -940,7 +964,8 @@ private fun SettingsTab(
         InitialSetupSection(setup, refreshTick, onRefresh) { permissionLauncher.launch(it) }
         AppSettingsSection(refreshTick)
         AiSettingsSection()
-        Spacer(Modifier.height(innerPadding.calculateBottomPadding() + NAV_PILL_CLEARANCE))
+        TutorialSection()
+        Spacer(Modifier.height(innerPadding.calculateBottomPadding() + 24.dp))
     }
 }
 
@@ -1188,7 +1213,6 @@ private fun AppSettingsSection(refreshTick: Int) {
         }
         item { BrightnessRow() }
         item { CreatorNameRow() }
-        item { AdvancedFeaturesSettings() }
         // Adds its own item only in the GitHub build. About remains last in both variants.
         updateSettingsItem()
         item { AboutRow() }
@@ -1297,14 +1321,13 @@ private fun CreatorNameRow() {
 private enum class TutorialTopic { KEY, AMBIENT, HANDOVER, PIPELINE }
 
 @Composable
-internal fun TutorialTab(innerPadding: PaddingValues, scrollState: ScrollState) {
+internal fun ColumnScope.TutorialSection() {
     val context = LocalContext.current
     var topic by remember { mutableStateOf<TutorialTopic?>(null) }
     var showAmbientSettings by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().verticalScroll(scrollState)) {
-        Spacer(Modifier.height(innerPadding.calculateTopPadding()))
-
+    Column {
+        SectionHeader(stringResource(R.string.settings_tutorials))
         HintText(stringResource(R.string.tut_hint))
         SectionCard {
             item {
@@ -1336,15 +1359,7 @@ internal fun TutorialTab(innerPadding: PaddingValues, scrollState: ScrollState) 
                 ) { topic = TutorialTopic.HANDOVER }
             }
             restrictedSettingsTutorialItem()
-            item {
-                SetupRow(
-                    title = stringResource(R.string.pipeline_tutorial_title),
-                    subtitle = stringResource(R.string.pipeline_tutorial_subtitle),
-                    good = null,
-                ) { topic = TutorialTopic.PIPELINE }
-            }
         }
-        Spacer(Modifier.height(innerPadding.calculateBottomPadding() + NAV_PILL_CLEARANCE))
     }
 
     when (topic) {
@@ -1838,7 +1853,7 @@ internal fun ScreenSettingsDialog(id: String, onDismiss: () -> Unit) {
                     "notifications" -> NotificationsSettings()
                     "weather" -> WeatherSettings()
                 }
-                if (advancedFeatures && id in SCREEN_DISPLAY_NAMES && id != "ambient") PipelineToySettings(id)
+                ToyRulesSection(id)
                 if (advancedFeatures && id.startsWith("pipeline_")) {
                     val context = LocalContext.current
                     TextButton(onClick = { context.startActivity(PipelineEditorActivity.intent(context, id.removePrefix("pipeline_"))) }) { Text(stringResource(R.string.pipeline_editor_open_pipeline_builder)) }
@@ -1920,7 +1935,7 @@ private fun TimerSettings() {
 private fun VisualizerSettings() {
     ChoiceGroupLabel(stringResource(R.string.pref_visualizer_theme))
     IntChoiceGroup(
-        optionsInStoredOrder = listOf("Bars", "Mirrored bars", "Palette"),
+        optionsInStoredOrder = listOf(stringResource(R.string.vis_style_bottom), stringResource(R.string.vis_style_center), stringResource(R.string.vis_style_palette)),
         key = PrefKeys.VISUALIZER_THEME,
         def = PrefKeys.VISUALIZER_THEME_DEF,
     )

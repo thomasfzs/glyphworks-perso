@@ -1,0 +1,27 @@
+package space.linuxct.glyphworks.pipeline.runtime
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class TapDetectorTest {
+    /** Phone lying face down: gravity on -z, tiny noise, and knocks as short z spikes. */
+    private fun run(knocksAtMs: List<Long>, spike: Float = 4f, noise: Float = 0.05f, totalMs: Long = 2000): Int {
+        val detector = TapDetector()
+        var detected = 0
+        var t = 0L
+        val rnd = java.util.Random(7)
+        while (t < totalMs) {
+            val knock = knocksAtMs.any { t in it until it + 10 }
+            val z = -9.81f + (if (knock) spike else 0f) + (rnd.nextFloat() - 0.5f) * noise
+            if (detector.onSample((rnd.nextFloat() - 0.5f) * noise, (rnd.nextFloat() - 0.5f) * noise, z, t * 1_000_000)) detected++
+            t += 5
+        }
+        return detected
+    }
+
+    @Test fun `two knocks close together are a double tap`() = assertEquals(1, run(listOf(800, 1000)))
+    @Test fun `a single knock is not`() = assertEquals(0, run(listOf(800)))
+    @Test fun `two knocks too far apart are not`() = assertEquals(0, run(listOf(500, 1300)))
+    @Test fun `a hard shake is not a tap`() = assertEquals(0, run(listOf(800, 1000), spike = 20f))
+    @Test fun `knocks while the phone is moving are ignored`() = assertEquals(0, run(listOf(800, 1000), noise = 6f))
+}

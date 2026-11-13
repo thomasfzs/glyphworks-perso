@@ -48,7 +48,6 @@ import space.linuxct.glyphworks.core.design.nowIsoUtc
 import space.linuxct.glyphworks.pipeline.native.NativeCatalog
 import space.linuxct.glyphworks.pipeline.store.*
 import space.linuxct.glyphworks.pipeline.templates.BuiltinPipelines
-import space.linuxct.glyphworks.ui.pipeline.simple.SimpleRulesActivity
 import space.linuxct.glyphworks.ui.pipeline.tutorial.PipelineTutorialActivity
 import space.linuxct.glyphworks.ui.filledButtonColors
 import space.linuxct.glyphworks.ui.theme.GlyphSegmentedRow
@@ -162,12 +161,6 @@ fun PipelineLibraryScreen(
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(uiText(R.string.pipeline_refine_start_here), style = MaterialTheme.typography.titleMedium)
-                    LibraryDestination(
-                        icon = Icons.Outlined.Bolt,
-                        title = uiText(R.string.simple_rules_title),
-                        detail = uiText(R.string.simple_rules_destination_detail),
-                        onClick = { context.startActivity(SimpleRulesActivity.intent(context)) },
-                    )
                     LibraryDestination(
                         icon = Icons.Outlined.NightsStay,
                         title = uiText(R.string.pipeline_refine_customize_ambient),

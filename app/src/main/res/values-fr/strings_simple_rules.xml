@@ -1,15 +1,11 @@
 <resources>
     <string name="simple_rules_title">Règles simples</string>
-    <string name="simple_rules_intro">Ce que la matrice affiche toute seule, selon ce qui se passe.</string>
-    <string name="simple_rules_destination_detail">Quand il se passe quelque chose, afficher quelque chose. Sans blocs.</string>
+    <string name="simple_rules_intro">Ce que la matrice affiche toute seule, selon ce qui se passe : un jouet ou un de tes dessins.</string>
     <string name="simple_rules_new">Nouvelle règle</string>
     <string name="simple_rules_edit">Modifier la règle</string>
     <string name="simple_rules_back">Retour</string>
     <string name="simple_rules_empty">Aucune règle pour l\'instant. Ajoutes-en une, par exemple : afficher l\'heure quand le téléphone est retourné.</string>
-    <string name="simple_rules_runs_note">Les règles fonctionnent pendant qu\'un jouet Glyph est sur la matrice. Chaque règle est un pipeline normal : tu peux l\'ouvrir dans l\'éditeur de blocs, mais ta prochaine modification ici le remplacera.</string>
-    <string name="simple_rules_advanced_title">Les fonctions avancées sont désactivées</string>
-    <string name="simple_rules_advanced_body">Les règles simples utilisent le moteur de pipelines. Active les fonctions avancées pour que tes règles fonctionnent.</string>
-    <string name="simple_rules_advanced_enable">Activer</string>
+    <string name="simple_rules_runs_note">Les règles fonctionnent pendant qu\'un jouet Glyph est sur la matrice (en veille, écran éteint).</string>
     <string name="simple_rules_toggle">Règle active</string>
 
     <string name="simple_rules_step_when">Quand…</string>
@@ -41,19 +37,6 @@
     <string name="simple_rules_hold_face_down">tant qu\'il est retourné</string>
     <string name="simple_rules_hold_charging">tant qu\'il charge</string>
     <string name="simple_rules_hold_music">tant que la musique joue</string>
-
-    <string name="simple_rules_display_clock">L\'heure</string>
-    <string name="simple_rules_display_weather">La météo</string>
-    <string name="simple_rules_display_battery">La batterie</string>
-    <string name="simple_rules_display_notifications">Nb de notifs</string>
-    <string name="simple_rules_display_custom">Mon dessin</string>
-    <string name="simple_rules_display_off">Éteindre</string>
-
-    <string name="simple_rules_action_clock">afficher l\'heure</string>
-    <string name="simple_rules_action_weather">afficher la météo</string>
-    <string name="simple_rules_action_battery">afficher la batterie</string>
-    <string name="simple_rules_action_notifications">afficher le nombre de notifs</string>
-    <string name="simple_rules_action_custom">afficher mon dessin</string>
     <string name="simple_rules_action_off">éteindre la matrice</string>
 
     <string name="simple_rules_for_duration">pendant %1$s</string>
@@ -68,11 +51,9 @@
     <string name="simple_rules_time_label">Heure :</string>
     <string name="simple_rules_notification_access">L\'accès aux notifications est désactivé : cette règle ne peut pas encore les voir.</string>
     <string name="simple_rules_notification_access_open">Autoriser</string>
-    <string name="simple_rules_custom_hint">Affiche le dessin sélectionné dans Mes dessins.</string>
 
     <string name="simple_rules_more">Plus d\'options</string>
     <string name="simple_rules_night">Pas la nuit</string>
-    <string name="simple_rules_night_detail">Ne rien afficher entre 23 h et 6 h</string>
     <string name="simple_rules_important">Passe devant les autres</string>
     <string name="simple_rules_important_detail">Si deux règles veulent la matrice en même temps</string>
 
@@ -80,6 +61,84 @@
     <string name="simple_rules_delete">Supprimer</string>
     <string name="simple_rules_cancel">Annuler</string>
     <string name="simple_rules_delete_title">Supprimer cette règle ?</string>
-    <string name="simple_rules_view_blocks">Voir les blocs</string>
     <string name="simple_rules_ok">OK</string>
+
+    <string name="simple_rules_group_games">Jeux et outils</string>
+    <string name="simple_rules_group_info">Infos</string>
+    <string name="simple_rules_group_designs">Mes dessins</string>
+    <string name="simple_rules_trigger_double_tap">Deux tapes au dos</string>
+    <string name="simple_rules_phrase_double_tap">je tape deux fois au dos</string>
+    <string name="simple_rules_phrase_double_tap_face_down">je tape deux fois au dos du téléphone retourné</string>
+    <string name="simple_rules_only_face_down">Seulement quand il est retourné</string>
+    <string name="simple_rules_only_face_down_detail">Avec « Retourné → l\'heure », deux tapes font passer autre chose devant pendant la durée choisie</string>
+    <string name="simple_rules_tap_hint">Tape franchement deux fois au dos, comme sur une table.</string>
+    <string name="simple_rules_music_hint">Seulement quand une appli de musique joue (Spotify, Deezer, YouTube Music…). Les vidéos, jeux et autres sons ne comptent pas.</string>
+    <string name="simple_rules_with_action">Et %1$s</string>
+    <string name="simple_rules_with_action_detail">Ex. : « Quand je secoue, afficher le dé et le lancer »</string>
+    <string name="simple_rules_new_design">Nouveau dessin</string>
+    <string name="simple_rules_design_missing">Dessin supprimé</string>
+    <string name="simple_rules_night_from">De</string>
+    <string name="simple_rules_night_to">à</string>
+    <string name="simple_rules_night_range">entre %1$s et %2$s</string>
+    <string name="simple_rules_sentence_quiet">Quand %1$s, %2$s %3$s, sauf %4$s.</string>
+    <string name="simple_rules_not_range">pas %1$s</string>
+    <string name="simple_rules_toy_section">Quand l\'afficher</string>
+    <string name="simple_rules_toy_none">Aucune règle : ce jouet ne s\'affiche que si tu le lances.</string>
+    <string name="simple_rules_toy_add">Ajouter une règle pour ce jouet</string>
+    <string name="simple_rules_action_design">afficher mon dessin « %1$s »</string>
+    <string name="nav_designs">Dessins</string>
+    <string name="nav_rules">Règles</string>
+    <string name="settings_open">Paramètres</string>
+    <string name="settings_tutorials">Tutoriels</string>
+    <string name="simple_rules_tile_clock">L\'heure</string>
+    <string name="simple_rules_tile_weather">La météo</string>
+    <string name="simple_rules_tile_battery">La batterie</string>
+    <string name="simple_rules_tile_notifications">Nb de notifs</string>
+    <string name="simple_rules_tile_moon">La lune</string>
+    <string name="simple_rules_tile_solar">Le soleil</string>
+    <string name="simple_rules_tile_speed">Le débit</string>
+    <string name="simple_rules_tile_compass">La boussole</string>
+    <string name="simple_rules_tile_level">Le niveau</string>
+    <string name="simple_rules_tile_visualizer">La musique</string>
+    <string name="simple_rules_tile_eyes">Les yeux</string>
+    <string name="simple_rules_tile_ambient">Ambiant</string>
+    <string name="simple_rules_tile_dice">Le dé</string>
+    <string name="simple_rules_tile_coin">Pile ou face</string>
+    <string name="simple_rules_tile_bottle">La bouteille</string>
+    <string name="simple_rules_tile_dino">Dino Run</string>
+    <string name="simple_rules_tile_counter">Le compteur</string>
+    <string name="simple_rules_tile_breathing">Respiration</string>
+    <string name="simple_rules_tile_timer">Le minuteur</string>
+    <string name="simple_rules_show_clock">afficher l\'heure</string>
+    <string name="simple_rules_show_weather">afficher la météo</string>
+    <string name="simple_rules_show_battery">afficher la batterie</string>
+    <string name="simple_rules_show_notifications">afficher le nombre de notifs</string>
+    <string name="simple_rules_show_moon">afficher la phase de lune</string>
+    <string name="simple_rules_show_solar">afficher la course du soleil</string>
+    <string name="simple_rules_show_speed">afficher le débit</string>
+    <string name="simple_rules_show_compass">afficher la boussole</string>
+    <string name="simple_rules_show_level">afficher le niveau</string>
+    <string name="simple_rules_show_visualizer">afficher le visualiseur musical</string>
+    <string name="simple_rules_show_eyes">afficher les yeux</string>
+    <string name="simple_rules_show_ambient">afficher Ambiant</string>
+    <string name="simple_rules_show_dice">afficher le dé</string>
+    <string name="simple_rules_show_coin">afficher la pièce</string>
+    <string name="simple_rules_show_bottle">afficher la bouteille</string>
+    <string name="simple_rules_show_dino">afficher Dino Run</string>
+    <string name="simple_rules_show_counter">afficher le compteur</string>
+    <string name="simple_rules_show_breathing">afficher la respiration</string>
+    <string name="simple_rules_show_timer">afficher le minuteur</string>
+    <string name="simple_rules_act_dice">le lancer</string>
+    <string name="simple_rules_act_coin">la lancer</string>
+    <string name="simple_rules_act_bottle">la faire tourner</string>
+    <string name="simple_rules_act_dino">lancer une partie</string>
+    <string name="simple_rules_act_counter">ajouter 1</string>
+    <string name="simple_rules_act_breathing">démarrer</string>
+    <string name="simple_rules_act_timer">le démarrer</string>
+    <string name="simple_rules_display_off_tile">Éteindre</string>
+    <string name="simple_rules_and">et</string>
+    <string name="simple_rules_night_pick">Ne rien afficher pendant les heures que tu choisis</string>
+    <string name="vis_style_bottom">Depuis le bas</string>
+    <string name="vis_style_center">Depuis le centre, vers le haut et le bas</string>
+    <string name="vis_style_palette">Palette (la luminosité change)</string>
 </resources>
