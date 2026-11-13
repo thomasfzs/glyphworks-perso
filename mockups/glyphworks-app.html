@@ -269,6 +269,7 @@ input[type="range"] { width: 100%; accent-color: var(--ink); }
         <h2>À savoir</h2>
         <div class="notes">
           <div class="note"><h3>Langue</h3><p>L'appli réelle est en anglais, sauf Règles simples (traduit). La maquette est en français : si tu valides, je traduis toute l'appli en français dans le code.</p></div>
+          <div class="note"><h3>Nouveau en v5</h3><p>Dessins › Importer › « Depuis une photo, un GIF ou une vidéo » (E9) : conversion réelle de tes fichiers, avec cadrage, contraste, nuances et 9 petites animations. Visualiseur : style « Depuis le centre ».</p></div>
           <div class="note"><h3>Nouveau en v3</h3><p>Réglages d'un jouet : ses règles « Quand l'afficher ». Seule l'Horloge est cochée au départ. Importer un dessin : fichier, texte collé, ou consigne toute prête pour une IA.</p></div>
           <div class="note"><h3>Ce qui a disparu</h3><p>Bibliothèque de pipelines, éditeur de blocs, créer un jouet, commandes perso, fonctions avancées et le tutoriel Pipeline Builder. Le moteur reste dans le code, mais on ne le voit plus.</p></div>
           <div class="note warn"><h3>Pour le code</h3><p>« Afficher un de mes dessins » dans une règle demandera un peu de code en plus : aujourd'hui une règle ne sait montrer que le dessin choisi dans le jouet Dessin perso.</p></div>
@@ -450,16 +451,17 @@ const ICONS = {
   rules: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>',
   tuto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11v5c3 2 7 2 10 0v-5"/></svg>',
 };
-const TAB_OF = s => ({ E1: 0, E2: 0, E3: 1, E4: 1, E5: 1, E6: 2, E7: 2 })[s] ?? -1;
+const TAB_OF = s => ({ E1: 0, E2: 0, E3: 1, E4: 1, E5: 1, E9: 1, E6: 2, E7: 2 })[s] ?? -1;
 const SCREENS = [
   ["Jouets", [["E1", "Jouets (carrousel)"], ["E2", "Réglages d'un jouet"]]],
-  ["Dessins", [["E3", "Mes dessins"], ["E4", "Nouveau dessin"], ["E5", "Éditeur de dessin"]]],
+  ["Dessins", [["E3", "Mes dessins"], ["E4", "Nouveau dessin"], ["E5", "Éditeur de dessin"], ["E9", "Photo, GIF ou vidéo → dessin"]]],
   ["Règles", [["E6", "Mes règles"], ["E7", "Modifier une règle"]]],
   ["Paramètres (roue dentée)", [["E8", "Paramètres et tutoriels"]]],
 ];
 function go(screen) { U.menu = null; if (screen !== "E7") U.ruleDraft = null; if (screen === "E2") U.dialog = { kind: "toy", id: S.focus }; else if (screen === "E4") U.dialog = { kind: "newDesign", name: "", dyn: false }; else U.dialog = null;
   if (screen === "E2") screen = "E1"; if (screen === "E4") screen = "E3";
   if (screen === "E5" && !U.editDesign) U.editDesign = S.designs[0]?.id;
+  if (screen === "E9" && !M.kind) mediaStart("sample");
   if (screen === "E7" && !U.ruleDraft) { U.ruleDraft = { ...S.rules[0] }; U.ruleNew = false; }
   if (screen === "E8" && S.screen !== "E8") U.backFrom = TAB_OF(S.screen) >= 0 ? ["E1", "E3", "E6"][TAB_OF(S.screen)] : "E1";
   S.screen = screen; save(); render(); }
@@ -510,7 +512,7 @@ function toyDialog(id) {
     case "battery": body = `<div class="row" style="padding:6px 0"><div class="grow"><span class="t">Afficher la puissance de charge (W)</span></div>${sw(o.watts, "opt:watts", "Puissance")}</div>`; break;
     case "breathing": body = grp("Rythme (secondes par respiration)") + ["2", "3", "4", "6", "8"].map(l => radio(o.pace === l, `opt:pace:${l}`, l + " s")).join(""); break;
     case "timer": body = grp("Durée") + [1, 3, 5, 7, 10, 13].map(m => radio(o.timer === m, `opt:timer:${m}`, m + " min")).join(""); break;
-    case "visualizer": body = grp("Thème") + ["Barres", "Barres miroir", "Palette"].map((l, i) => radio(o.vtheme === i, `opt:vtheme:${i}`, l)).join("") + grp("Réactivité") + [1, 2, 3, 4, 5, 6].map(n => radio(o.vtune === n, `opt:vtune:${n}`, n === 1 ? "1 — la plus calme" : n === 6 ? "6 — la plus vive" : String(n))).join(""); break;
+    case "visualizer": body = grp("Style") + [["Depuis le bas", "Les barres montent du bas"], ["Depuis le centre", "Une barre au milieu qui s'étend vers le haut et le bas"], ["Palette", "Les barres changent de luminosité"]].map(([l, sub], i) => { const keep = o.vtheme; o.vtheme = i; const fr = draw("visualizer", 7); o.vtheme = keep; return `<div style="display:flex;align-items:center;gap:10px">${radio(o.vtheme === i, `opt:vtheme:${i}`, l)}<span style="width:44px;flex:none">${mxHTML(fr)}</span></div><span class="s" style="font-size:12px;color:var(--muted);margin:-4px 0 4px 30px">${sub}</span>`; }).join("") + grp("Réactivité") + [1, 2, 3, 4, 5, 6].map(n => radio(o.vtune === n, `opt:vtune:${n}`, n === 1 ? "1 — la plus calme" : n === 6 ? "6 — la plus vive" : String(n))).join(""); break;
     case "custom": body = S.designs.length ? grp("Dessin affiché") + S.designs.map(d => radio(o.customId === d.id, `opt:customId:${d.id}`, d.name || "Dessin sans nom")).join("") : `<p class="hint">Aucun dessin. Crée-en un dans Créer.</p>`; break;
     case "notifications": body = `<div class="row" style="padding:6px 0"><span class="dot ${S.setup.notifAccess ? "ok" : "bad"}"></span><div class="grow"><span class="t">Accès aux notifications</span><span class="s">${S.setup.notifAccess ? "Autorisé. Les compteurs restent sur ton téléphone." : "Désactivé : touche pour autoriser."}</span></div></div>`; break;
     case "weather": body = `<div class="row" style="padding:6px 0"><div class="grow"><span class="t">Activer la météo</span><span class="s">Météo actuelle via Open-Meteo, position approximative.</span></div>${sw(o.weather, "opt:weather", "Météo")}</div>`; break;
@@ -543,6 +545,7 @@ function newDesignDialog(d) {
     <div class="seg" role="radiogroup"><button role="radio" aria-checked="${!d.dyn}" data-a="nd:static" type="button">Fixe</button><button role="radio" aria-checked="${d.dyn}" data-a="nd:dyn" type="button">Animé</button></div>
     <p class="hint" style="margin:0">${d.dyn ? "Plusieurs images, jouées dans l'ordre avec leur propre durée." : "Une seule image fixe."}</p>
     <div class="mini">Dessiner pour</div><div class="chips">${chip(true, "", "13 × 13 (ce téléphone)")}${chip(false, "toast:Le 4a Pro n'a que la matrice 13 × 13", "25 × 25")}${chip(false, "toast:Le 4a Pro n'a que la matrice 13 × 13", "Les deux")}</div>
+    <button class="btn text" data-go="E9" type="button" style="justify-self:start">🖼 Partir d'une photo, d'un GIF ou d'une vidéo</button>
     <div class="acts"><button class="btn text" data-a="close" type="button">Annuler</button><button class="btn text" data-a="createDesign" type="button"><b>Créer</b></button></div></div></div>`;
 }
 function E5() {
@@ -641,6 +644,7 @@ function importDialog(d) {
       <pre id="ai-prompt" style="white-space:pre-wrap;overflow-wrap:anywhere;font:11.5px/1.45 var(--f-mono);background:var(--card-2);border-radius:12px;padding:10px;margin:0;max-height:240px;overflow:auto;user-select:all">${esc(AI_PROMPT)}</pre>
       <div class="acts"><button class="btn text" data-a="importSheet" type="button">Retour</button><button class="btn primary" data-a="copyPrompt" type="button">Copier la consigne</button></div>` :
     `<button class="row" data-a="toast:Choisir un fichier .json (dessin glyph.design)" type="button"><span class="ico">📄</span><div class="grow"><span class="t">Depuis un fichier</span><span class="s">Un fichier .json reçu ou téléchargé</span></div></button>
+      <button class="row" data-go="E9" type="button"><span class="ico">🖼</span><div class="grow"><span class="t">Depuis une photo, un GIF ou une vidéo</span><span class="s">Convertie en points, avec réglages et petites animations</span></div></button>
       <button class="row" data-a="toast:Colle le texte JSON que ton IA t'a donné" type="button"><span class="ico">📋</span><div class="grow"><span class="t">Coller le texte</span><span class="s">Si ton IA t'a répondu avec du texte plutôt qu'un fichier</span></div></button>
       <button class="row" data-a="showPrompt" type="button"><span class="ico">✨</span><div class="grow"><span class="t">Créer avec une IA</span><span class="s">Copie une consigne toute prête pour ton IA</span></div></button>
       <div class="acts"><button class="btn text" data-a="close" type="button">Fermer</button></div>`}
@@ -689,12 +693,119 @@ function E8() {
   </div>`;
 }
 
+// ---- photo / GIF / video → design ----
+const ANIMS = [["none", "Aucune (image fixe)"], ["zoomin", "Zoom avant"], ["zoomout", "Zoom arrière"], ["pan", "Panoramique"], ["pulse", "Pulsation"], ["blink", "Clignotement"], ["scan", "Balayage"], ["rotate", "Rotation"], ["shimmer", "Scintillement"], ["wave", "Vague"]];
+const M = { kind: null, name: "", sources: [], durations: [], busy: false, frames: [], videoEl: null, duration: 0, gifNote: false,
+  o: { zoom: 1, x: 0, y: 0, bright: 0.05, contrast: 0.4, levels: 5, invert: false, anim: "pulse", secs: 2, fps: 12, start: 0, end: 3, vfps: 8 } };
+function sampleSource() {
+  const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
+  const sky = g.createLinearGradient(0, 0, 0, 256); sky.addColorStop(0, "#1b2a4a"); sky.addColorStop(1, "#d98b5f"); g.fillStyle = sky; g.fillRect(0, 0, 256, 256);
+  g.fillStyle = "#ffe9b0"; g.beginPath(); g.arc(128, 120, 46, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#0d0d10"; g.beginPath(); g.moveTo(0, 256); g.lineTo(0, 190); g.lineTo(70, 140); g.lineTo(120, 185); g.lineTo(175, 130); g.lineTo(256, 195); g.lineTo(256, 256); g.fill();
+  return c;
+}
+function shrink(src, w, h) { const s = Math.min(1, 256 / Math.max(w, h)); const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s)); c.getContext("2d").drawImage(src, 0, 0, c.width, c.height); return c; }
+function mediaStart(kind) { M.kind = kind; M.sources = [sampleSource()]; M.durations = []; M.name = "Coucher de soleil (exemple)"; M.gifNote = false; mediaCompute(); }
+async function mediaLoad(file) {
+  M.busy = true; M.name = file.name.replace(/\.[^.]+$/, ""); M.gifNote = false; render();
+  try {
+    if (file.type.startsWith("video/")) {
+      const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = URL.createObjectURL(file);
+      await new Promise((ok, ko) => { v.onloadeddata = ok; v.onerror = () => ko(new Error("vidéo illisible")); });
+      M.kind = "video"; M.videoEl = v; M.duration = v.duration || 3; M.o.start = 0; M.o.end = Math.min(M.duration, 3);
+      await mediaExtractVideo();
+    } else if (file.type === "image/gif" && "ImageDecoder" in window) {
+      const dec = new ImageDecoder({ data: await file.arrayBuffer(), type: "image/gif" }); await dec.tracks.ready;
+      const n = Math.min(dec.tracks.selectedTrack.frameCount, 240); M.sources = []; M.durations = [];
+      for (let i = 0; i < n; i++) { const { image } = await dec.decode({ frameIndex: i }); M.sources.push(shrink(image, image.displayWidth, image.displayHeight)); M.durations.push(Math.max(20, Math.round((image.duration || 100000) / 1000))); image.close(); }
+      M.kind = n > 1 ? "gif" : "image";
+    } else {
+      const img = new Image(); img.src = URL.createObjectURL(file); await img.decode();
+      M.sources = [shrink(img, img.naturalWidth, img.naturalHeight)]; M.durations = []; M.kind = "image"; M.gifNote = file.type === "image/gif";
+    }
+  } catch (e) { toast("Ce fichier n'a pas pu être lu."); }
+  M.busy = false; mediaCompute(); render();
+}
+async function mediaExtractVideo() {
+  const v = M.videoEl; if (!v) return; M.busy = true;
+  const a = Math.max(0, Math.min(M.o.start, M.duration)), b = Math.max(a + 0.1, Math.min(M.o.end, M.duration));
+  const n = Math.min(240, Math.max(1, Math.round((b - a) * M.o.vfps))); const out = [];
+  for (let i = 0; i < n; i++) { v.currentTime = a + i / M.o.vfps; await new Promise(ok => { v.onseeked = ok; }); out.push(shrink(v, v.videoWidth, v.videoHeight)); }
+  M.sources = out; M.durations = out.map(() => Math.round(1000 / M.o.vfps)); M.busy = false; mediaCompute();
+}
+const c13 = document.createElement("canvas"); c13.width = c13.height = 13; const g13 = c13.getContext("2d", { willReadFrequently: true });
+function mediaFrame(src, i, n) {
+  const o = M.o, p = n > 1 ? i / n : 0, w = src.width, h = src.height;
+  let z = o.zoom, x = o.x, y = o.y, ang = 0;
+  if (o.anim === "zoomin") z *= 1 + 0.7 * p; if (o.anim === "zoomout") z *= 1.7 - 0.7 * p;
+  if (o.anim === "pan") x += (p - 0.5) * 0.5; if (o.anim === "rotate") ang = Math.PI * 2 * p;
+  g13.setTransform(1, 0, 0, 1, 0, 0); g13.fillStyle = "#000"; g13.fillRect(0, 0, 13, 13); g13.imageSmoothingQuality = "high";
+  g13.save(); g13.translate(6.5, 6.5); g13.rotate(ang); const s = 13 * z / Math.min(w, h); g13.scale(s, s); g13.translate(-w / 2 - x * w, -h / 2 - y * h); g13.drawImage(src, 0, 0); g13.restore();
+  const d = g13.getImageData(0, 0, 13, 13).data; const L = o.levels; let f = new Array(169);
+  let mult = 1; if (o.anim === "pulse") mult = 0.3 + 0.7 * (0.5 - 0.5 * Math.cos(Math.PI * 2 * p)); if (o.anim === "blink") mult = p < 0.5 ? 1 : 0.1;
+  for (let k = 0; k < 169; k++) {
+    let l = (0.299 * d[k * 4] + 0.587 * d[k * 4 + 1] + 0.114 * d[k * 4 + 2]) / 255;
+    l = (l - 0.5) * (1 + o.contrast) + 0.5 + o.bright; l = Math.min(1, Math.max(0, l)); if (o.invert) l = 1 - l;
+    l *= mult; if (o.anim === "shimmer") l *= 0.55 + 0.45 * rnd(k * 7.3 + i * 13.1);
+    if (o.anim === "scan") { const row = Math.floor(k / 13), edge = p * 14; l = row < edge - 1 ? l : row < edge ? 1 : 0; }
+    f[k] = Math.round(l * (L - 1)) / (L - 1);
+  }
+  if (o.anim === "wave") { const g = f.slice(); for (let r = 0; r < 13; r++) { const sh = Math.round(Math.sin(r / 2 + Math.PI * 2 * p) * 1.4); for (let c = 0; c < 13; c++) f[r * 13 + c] = g[r * 13 + ((c - sh + 13) % 13)]; } }
+  return f;
+}
+function mediaCompute() {
+  if (!M.sources.length) { M.frames = []; return; }
+  if (M.sources.length > 1) { M.frames = M.sources.map((s, i) => ({ px: mediaFrame(s, i, M.sources.length), ms: M.durations[i] || 120 })); return; }
+  const n = M.o.anim === "none" ? 1 : Math.min(240, Math.round(M.o.secs * M.o.fps));
+  M.frames = Array.from({ length: n }, (_, i) => ({ px: mediaFrame(M.sources[0], i, n), ms: Math.round(1000 / M.o.fps) }));
+}
+function mediaIx() { const t = Date.now(); let acc = 0, total = M.frames.reduce((a, f) => a + f.ms, 0) || 1, m = t % total; for (let i = 0; i < M.frames.length; i++) { acc += M.frames[i].ms; if (m < acc) return i; } return 0; }
+function E9() {
+  const o = M.o; const still = M.sources.length <= 1;
+  const slider = (id, label, min, max, step, val, fmt) => `<label class="row" style="padding:4px 0;display:grid;gap:2px" for="md-${id}"><span style="display:flex;justify-content:space-between;font-size:13.5px"><span>${label}</span><span class="s" style="font-family:var(--f-mono)">${fmt(val)}</span></span><input type="range" id="md-${id}" min="${min}" max="${max}" step="${step}" value="${val}"></label>`;
+  const total = M.frames.reduce((a, f) => a + f.ms, 0);
+  return top("Photo, GIF ou vidéo", "E3") + `<div class="scroll nopad">
+    <p class="hint">Choisis une photo, un GIF ou une vidéo : l'appli la convertit en points pour la matrice 13 × 13. Règle le cadrage et le contraste, puis ajoute une petite animation si c'est une photo.</p>
+    <label class="btn primary" for="md-file" style="justify-self:start;cursor:pointer">📁 Choisir une photo, un GIF ou une vidéo</label>
+    <input type="file" id="md-file" accept="image/*,video/*" hidden>
+    <div class="card" style="gap:6px;justify-items:center">
+      ${M.busy ? `<p class="hint">Lecture du fichier…</p>` : `<div style="width:min(220px,60vw)" id="md-preview">${mxHTML(M.frames[0]?.px || blank())}</div>`}
+      <span class="hint" style="margin:0;text-align:center">${esc(M.name)} · ${M.frames.length} image${M.frames.length > 1 ? "s" : ""}${M.frames.length > 1 ? ` · ${(total / 1000).toFixed(1)} s` : ""}${M.kind === "gif" ? " · GIF animé" : M.kind === "video" ? " · vidéo" : ""}</span>
+      ${M.gifNote ? `<span class="hint" style="margin:0;color:var(--accent)">Ce navigateur ne lit que la première image du GIF. L'appli lira toutes les images.</span>` : ""}
+    </div>
+    <div class="card" style="gap:2px"><span class="mini">Cadrage</span>
+      ${slider("zoom", "Zoom", 0.5, 4, 0.05, o.zoom, v => "× " + (+v).toFixed(2))}
+      ${slider("x", "Gauche ↔ droite", -0.5, 0.5, 0.01, o.x, v => (+v > 0 ? "+" : "") + Math.round(v * 100))}
+      ${slider("y", "Haut ↕ bas", -0.5, 0.5, 0.01, o.y, v => (+v > 0 ? "+" : "") + Math.round(v * 100))}
+    </div>
+    <div class="card" style="gap:2px"><span class="mini">Image</span>
+      ${slider("bright", "Luminosité", -0.5, 0.5, 0.01, o.bright, v => (+v > 0 ? "+" : "") + Math.round(v * 100))}
+      ${slider("contrast", "Contraste", -0.5, 2, 0.05, o.contrast, v => (+v > 0 ? "+" : "") + Math.round(v * 100))}
+      <span class="s" style="font-size:13.5px;margin-top:6px">Nuances</span>
+      <div class="chips">${[[2, "Noir et blanc"], [3, "3 nuances"], [5, "5 nuances"]].map(([n, l]) => chip(o.levels === n, `md:levels:${n}`, l)).join("")}</div>
+      <div class="row" style="padding:6px 0"><div class="grow"><span class="t" style="font-size:14px">Inverser</span><span class="s">Le clair devient sombre</span></div>${sw(o.invert, "md:invert", "Inverser")}</div>
+    </div>
+    ${M.kind === "video" ? `<div class="card" style="gap:2px"><span class="mini">Vidéo</span>
+      ${slider("start", "Début", 0, Math.max(0.1, M.duration - 0.1), 0.1, o.start, v => (+v).toFixed(1) + " s")}
+      ${slider("end", "Fin", 0.1, Math.max(0.1, M.duration), 0.1, o.end, v => (+v).toFixed(1) + " s")}
+      <span class="s" style="font-size:13.5px;margin-top:6px">Images par seconde</span>
+      <div class="chips">${[4, 8, 12, 15].map(n => chip(o.vfps === n, `md:vfps:${n}`, n + " i/s")).join("")}</div></div>` : ""}
+    ${still ? `<div class="card" style="gap:6px"><span class="mini">Animation de la photo</span>
+      <div class="chips">${ANIMS.map(([k, l]) => chip(o.anim === k, `md:anim:${k}`, l)).join("")}</div>
+      ${o.anim !== "none" ? slider("secs", "Durée de l'animation", 0.5, 6, 0.5, o.secs, v => (+v).toFixed(1) + " s") + `<span class="s" style="font-size:13.5px">Fluidité</span><div class="chips">${[8, 12, 20].map(n => chip(o.fps === n, `md:fps:${n}`, n + " i/s")).join("")}</div>` : ""}
+    </div>` : ""}
+    ${M.frames.length >= 240 ? `<p class="hint" style="color:var(--accent)">240 images au maximum : raccourcis l'extrait ou baisse les images par seconde.</p>` : ""}
+    <div style="display:flex;justify-content:space-between;gap:8px"><button class="btn" data-a="mdShow" type="button">Essayer sur la matrice</button><button class="btn primary" data-a="mdCreate" type="button" ${M.frames.length && !M.busy ? "" : "disabled"}>Créer le dessin</button></div>
+    <p class="hint">Ensuite, tu peux retoucher chaque image dans l'éditeur de dessin.</p>
+  </div>`;
+}
+
 // ================= Render =================
 const screenEl = document.getElementById("screen");
 function render() {
   const d = new Date();
-  const fn = { E1, E3, E5, E6, E7, E8 }[S.screen] || E1;
-  const sub = ["E5", "E7", "E8"].includes(S.screen);
+  const fn = { E1, E3, E5, E6, E7, E8, E9 }[S.screen] || E1;
+  const sub = ["E5", "E7", "E8", "E9"].includes(S.screen);
   let html = `<div class="status"><span>${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}</span><span>●●● 82 %</span></div>` + fn() + (sub ? "" : navHTML());
   if (U.dialog?.kind === "toy") html += toyDialog(U.dialog.id);
   if (U.dialog?.kind === "newDesign") html += newDesignDialog(U.dialog);
@@ -739,6 +850,9 @@ function act(a, el) {
     case "nd": U.dialog.dyn = v === "dyn"; U.dialog.name = document.getElementById("nd-name").value; break;
     case "createDesign": { const name = document.getElementById("nd-name").value.trim() || "Mon dessin"; const d = { id: "d" + Date.now(), name, frames: [{ px: blank(), ms: 400 }], loop: U.dialog.dyn }; if (U.dialog.dyn) d.frames.push({ px: blank(), ms: 400 }); S.designs.push(d); U.dialog = null; U.editDesign = d.id; U.frameIx = 0; U.history = []; S.screen = "E5"; break; }
     case "importSheet": U.dialog = { kind: "import", prompt: false }; break;
+    case "md": { if (w === undefined) M.o[v] = !M.o[v]; else M.o[v] = isNaN(+w) ? w : +w; if (v === "vfps") { mediaExtractVideo().then(render); } else mediaCompute(); break; }
+    case "mdShow": if (!M.frames.length) return; U.mediaPreview = Date.now() + 8000; toast("Aperçu sur la matrice (8 s)"); return;
+    case "mdCreate": { const d = { id: "d" + Date.now(), name: (M.name || "Photo").slice(0, 64), frames: M.frames.map(f => ({ px: f.px.slice(), ms: f.ms })), loop: M.frames.length > 1 }; S.designs.push(d); U.editDesign = d.id; U.frameIx = 0; U.history = []; U.future = []; U.playing = M.frames.length > 1; S.screen = "E5"; toast("Dessin créé"); save(); render(); return; }
     case "showPrompt": U.dialog.prompt = true; break;
     case "copyPrompt": { const tx = document.getElementById("ai-prompt").textContent; try { navigator.clipboard.writeText(tx).then(() => toast("Consigne copiée"), () => toast("Sélectionne le texte pour le copier")); } catch (e) { toast("Sélectionne le texte pour le copier"); } return; }
     case "lvl": U.level = +v; break;
@@ -787,10 +901,11 @@ screenEl.addEventListener("click", e => {
 document.getElementById("map").addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (g) go(g.dataset.go); });
 screenEl.addEventListener("input", e => {
   if (e.target.id === "lib-search") { U.search = e.target.value; const pos = e.target.selectionStart; render(); const s = document.getElementById("lib-search"); s.focus(); s.setSelectionRange(pos, pos); }
+  if (e.target.id?.startsWith("md-") && e.target.type === "range") { const k = e.target.id.slice(3); M.o[k] = +e.target.value; const lbl = e.target.previousElementSibling?.lastElementChild; if (lbl) lbl.textContent = ({ zoom: v => "× " + v.toFixed(2), start: v => v.toFixed(1) + " s", end: v => v.toFixed(1) + " s", secs: v => v.toFixed(1) + " s" }[k] || (v => (v > 0 ? "+" : "") + Math.round(v * 100)))(M.o[k]); if (k !== "start" && k !== "end") mediaCompute(); return; }
   if (e.target.id === "bright") { S.settings.brightness = +e.target.value; S.settings.auto = false; save(); }
   if (e.target.id === "creator") { S.settings.creator = e.target.value; save(); }
 });
-screenEl.addEventListener("change", e => { if (e.target.id === "rt-time" && e.target.value && U.ruleDraft) { U.ruleDraft.time = e.target.value; render(); } if ((e.target.id === "nf" || e.target.id === "nt") && e.target.value && U.ruleDraft) { U.ruleDraft[e.target.id === "nf" ? "nightFrom" : "nightTo"] = e.target.value; render(); } if (e.target.id === "creator") render(); });
+screenEl.addEventListener("change", e => { if (e.target.id === "md-file" && e.target.files[0]) { mediaLoad(e.target.files[0]); return; } if (e.target.id === "md-start" || e.target.id === "md-end") { mediaExtractVideo().then(render); return; } if (e.target.id === "rt-time" && e.target.value && U.ruleDraft) { U.ruleDraft.time = e.target.value; render(); } if ((e.target.id === "nf" || e.target.id === "nt") && e.target.value && U.ruleDraft) { U.ruleDraft[e.target.id === "nf" ? "nightFrom" : "nightTo"] = e.target.value; render(); } if (e.target.id === "creator") render(); });
 // painting
 let painting = false;
 const paintAt = el => { const i = el?.dataset?.px; if (i == null) return; const d = S.designs.find(x => x.id === U.editDesign); const fr = d.frames[U.frameIx]; if (fr.px[+i] === U.level) return; fr.px[+i] = U.level; el.style.opacity = U.level ? (0.12 + U.level * 0.88).toFixed(2) : "0.08"; };
@@ -829,7 +944,8 @@ function rear() {
   U.temps.forEach(x => cands.push({ r: x.r, p: x.r.prio ? 30 : 10, at: x.at, x }));
   cands.sort((a, b) => b.p - a.p || b.at - a.at);
   const win = cands[0]; let frame, nowTxt, why;
-  if (win) { frame = showFrame(win.r); nowTxt = showLabel(win.r); why = ruleSentence(win.r) + (win.x ? ` Encore ${Math.ceil((win.x.until - t) / 1000)} s.` : ""); }
+  if (U.mediaPreview > t && M.frames.length) { frame = M.frames[mediaIx() % M.frames.length].px.slice(); nowTxt = "Aperçu"; why = "Aperçu de la conversion photo / vidéo."; }
+  else if (win) { frame = showFrame(win.r); nowTxt = showLabel(win.r); why = ruleSentence(win.r) + (win.x ? ` Encore ${Math.ceil((win.x.until - t) / 1000)} s.` : ""); }
   else { frame = draw(S.toy); nowTxt = TOY[S.toy]?.name || "—"; why = "Jouet sélectionné. Touche Essential (simulateur) : jouet suivant ou action."; }
   const b = (S.settings.auto ? 80 : S.settings.brightness) / 100;
   frame.forEach((v, i) => { leds[i].style.opacity = v ? (0.1 + v * 0.9 * (0.35 + 0.65 * b)).toFixed(2) : "0.06"; });
@@ -843,6 +959,7 @@ setInterval(() => {
   if (painting || document.activeElement?.matches?.("input")) return;
   if (S.screen === "E1" && !U.dialog) { const st = screenEl.querySelector(".toystage .mx"); if (st) st.outerHTML = mxHTML(draw(S.focus)); }
   if (S.screen === "E5" && U.playing) render();
+  if (S.screen === "E9" && M.frames.length) { const pv = document.getElementById("md-preview"); if (pv) { const fr = M.frames[mediaIx() % M.frames.length]; pv.innerHTML = mxHTML(fr.px); } }
 }, 200);
 renderSim(); render(); rear();
 })();
