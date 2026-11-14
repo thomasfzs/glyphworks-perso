@@ -107,10 +107,6 @@ internal fun StandardAmbientSettings(
         androidx.compose.material3.TextButton(onClick = { informationSettings = "battery" }) {
             Text(stringResource(R.string.pref_ambient_battery_settings))
         }
-        Text(stringResource(R.string.standard_ambient_advanced_features_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        OutlinedButton(onClick = onOpenPipelineBuilder, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.standard_ambient_customize_with_pipeline_builder))
-        }
     }
     informationSettings?.let { id -> ScreenSettingsDialog(id) { informationSettings = null } }
 }

@@ -204,7 +204,8 @@ internal fun CreateTab(
         }
     }
 
-    val onImport = { importLauncher.launch(arrayOf(DESIGN_MIME)) }
+    var importSheet by rememberSaveable { mutableStateOf(false) }
+    val onImport = { importSheet = true }
 
     val clock = remember { PreviewClock() }
 
@@ -341,13 +342,35 @@ internal fun CreateTab(
         ImportFailedDialog(reason) { importError = null }
     }
 
+    if (importSheet) DesignImportSheet(
+        onDismiss = { importSheet = false },
+        onFile = { importSheet = false; importLauncher.launch(arrayOf(DESIGN_MIME)) },
+        onMedia = { importSheet = false; context.startActivity(space.linuxct.glyphworks.ui.design.MediaToDesignActivity.intent(context)) },
+        onText = { text ->
+            scope.launch {
+                when (val outcome = state.importText(context, store, text)) {
+                    is ImportOutcome.Ok -> {
+                        importSheet = false
+                        Toast.makeText(context, importedTemplate.format(outcome.design.name.ifBlank { unnamed }), Toast.LENGTH_SHORT).show()
+                        state.gridState.animateScrollToItem(0)
+                    }
+                    is ImportOutcome.Failed -> importError = outcome.reason
+                }
+            }
+        },
+    )
+
     state.pendingDelete?.let { design ->
         DeleteDesignDialog(
             design = design,
             onDismiss = { state.pendingDelete = null },
             onConfirm = {
                 state.pendingDelete = null
-                scope.launch { state.delete(store, design) }
+                scope.launch {
+                    val usedBy = withContext(Dispatchers.IO) { space.linuxct.glyphworks.ui.pipeline.simple.simpleRuleRepository().usingDesign(design.id) }
+                    if (usedBy.isNotEmpty()) Toast.makeText(context, R.string.create_delete_used_by_rule, Toast.LENGTH_LONG).show()
+                    else state.delete(store, design)
+                }
             },
         )
     }
@@ -543,6 +566,24 @@ internal class CreateState {
     suspend fun delete(store: DesignStore, design: Design) {
         withContext(Dispatchers.IO) { store.delete(design.id) }
         reload(store)
+    }
+
+    /** Pasted text, usually a JSON answer from an AI; anything around the outer braces is ignored. */
+    suspend fun importText(context: Context, store: DesignStore, text: String): ImportOutcome {
+        val start = text.indexOf('{'); val end = text.lastIndexOf('}')
+        if (start < 0 || end <= start) return ImportOutcome.Failed(DesignCodec.REASON_NOT_JSON)
+        val outcome = withContext(Dispatchers.IO) {
+            when (val result = DesignCodec.decode(text.substring(start, end + 1), Core.glyphLink.size)) {
+                is DesignCodec.Result.Invalid -> ImportOutcome.Failed(result.reason)
+                is DesignCodec.Result.Ok -> {
+                    val design = importedDesign(result.design, store.allocateId(), nowIsoUtc())
+                    if (saveRespectingAuthor(store, design)) ImportOutcome.Ok(design)
+                    else ImportOutcome.Failed(context.getString(R.string.create_import_save_failed))
+                }
+            }
+        }
+        if (outcome is ImportOutcome.Ok) reload(store)
+        return outcome
     }
 
     suspend fun import(context: Context, store: DesignStore, uri: Uri): ImportOutcome {

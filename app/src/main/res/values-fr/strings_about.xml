@@ -1,0 +1,18 @@
+<resources>
+    <string name="about_title">À propos</string>
+    <string name="about_row_hint">En savoir plus sur qui est derrière GlyphWorks</string>
+    <string name="about_version">v%1$s</string>
+    <string name="about_headline">De petites lumières.\nDe grandes possibilités.</string>
+    <string name="about_portrait_action">Faire onduler les lumières</string>
+    <string name="about_portrait_description">Portrait de linuxct. Touche pour allumer la matrice.</string>
+    <string name="about_touch_hint">Touche l’image pour faire jaillir un peu de lumière.</string>
+    <string name="about_touch_thanks">Un peu plus de lumière dans le monde.</string>
+    <string name="about_created_by">CRÉÉ PAR</string>
+    <string name="about_bio">Outils Android, ROM personnalisées et nouvelles possibilités pour du matériel familier. Fait par un bricoleur de l’open source.</string>
+    <string name="about_collaboration">DÉVELOPPÉ AVEC L’AIDE DE</string>
+    <string name="about_open_source">Indépendant. Open source. Fait pour être à toi.</string>
+    <string name="about_profile">Découvrir linuxct</string>
+    <string name="about_source">Code source</string>
+    <string name="about_close">Fermer À propos</string>
+    <string name="about_link_unavailable">Aucune appli ne peut ouvrir ce lien.</string>
+</resources>

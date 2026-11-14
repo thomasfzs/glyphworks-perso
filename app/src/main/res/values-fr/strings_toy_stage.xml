@@ -1,0 +1,5 @@
+<resources>
+    <string name="toy_stage_grid">%1$d × %2$d</string>
+    <string name="toy_stage_description">Aperçu du jouet Glyph sur %1$s, avec des données d’exemple.</string>
+    <string name="toy_stage_interact">Essayer l’action du jouet</string>
+</resources>

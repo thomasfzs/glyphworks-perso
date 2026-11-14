@@ -1,0 +1,26 @@
+<resources>
+    <string name="marquee_tool">Texte défilant</string>
+    <string name="marquee_title">Texte défilant</string>
+    <string name="marquee_field">Texte à faire défiler</string>
+    <string name="marquee_hint">Il défile de droite à gauche, avec les lettres de l’appli. Majuscules et minuscules sont dessinées.</string>
+    <plurals name="marquee_ready">
+        <item quantity="one">%1$d image, %2$s d’un bout à l’autre</item>
+        <item quantity="many">%1$d images, %2$s d’un bout à l’autre</item>
+        <item quantity="other">%1$d images, %2$s d’un bout à l’autre</item>
+    </plurals>
+    <string name="marquee_unsupported">Cet alphabet ne sait pas dessiner %1$s.</string>
+    <plurals name="marquee_too_long">
+        <item quantity="one">Ça fait %1$d image et un dessin en contient %2$d au maximum.</item>
+        <item quantity="many">Ça fait %1$d images et un dessin en contient %2$d au maximum.</item>
+        <item quantity="other">Ça fait %1$d images et un dessin en contient %2$d au maximum.</item>
+    </plurals>
+    <string name="marquee_trim">Raccourcir en « %1$s »</string>
+    <string name="marquee_faster">Faire défiler plus vite</string>
+    <string name="marquee_generate">Générer</string>
+    <plurals name="marquee_replaces">
+        <item quantity="one">Ça remplace l’image déjà dessinée de cette taille. Annuler la récupère.</item>
+        <item quantity="many">Ça remplace les %1$d images déjà dessinées de cette taille. Annuler les récupère.</item>
+        <item quantity="other">Ça remplace les %1$d images déjà dessinées de cette taille. Annuler les récupère.</item>
+    </plurals>
+    <string name="marquee_cancel">Annuler</string>
+</resources>
