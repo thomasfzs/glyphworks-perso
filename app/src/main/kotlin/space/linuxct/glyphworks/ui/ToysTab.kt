@@ -61,6 +61,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import space.linuxct.glyphworks.ui.pipeline.simple.simpleRuleRepository
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
@@ -82,9 +85,12 @@ internal fun ToysTab(
     onDeckGesture: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val catalogRevision by rememberPref(PipelinePrefs.LIBRARY_REVISION) { it.getLong(PipelinePrefs.LIBRARY_REVISION, 0) }
     val customDocuments = remember(catalogRevision) { Core.pipeline.projects().filter { it.entry()?.kind == ProgramKind.TOY }.associateBy { "pipeline_${it.id}" } }
-    val toyNames = SCREEN_DISPLAY_NAMES.mapValues { stringResource(it.value) } + customDocuments.mapValues { it.value.name }
+    // "Matrix off" first; Ambient is hidden (it closes the app on the Phone (4a) Pro's always-on display).
+    val toyNames = mapOf(BLANK_TOY to stringResource(R.string.toy_blank_name)) +
+        SCREEN_DISPLAY_NAMES.filterKeys { it !in HIDDEN_TOYS }.mapValues { stringResource(it.value) } + customDocuments.mapValues { it.value.name }
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
     val descriptionStyle = MaterialTheme.typography.bodyMedium
@@ -109,10 +115,10 @@ internal fun ToysTab(
     }
     val deck = remember(customDocuments.keys) {
         ToyDeckState(
-            normalizeToyOrder(
+            activeFirst(normalizeToyOrder(
                 Core.prefs.getString(PrefKeys.SCREEN_ORDER, PrefKeys.SCREEN_ORDER_DEF),
                 toyNames.keys.toList(),
-            ), savedFocus,
+            )), savedFocus,
         )
     }
     val requestSelected = deck.selectedId == ToyRequest.ID
@@ -144,9 +150,9 @@ internal fun ToysTab(
     var thumbnails by remember { mutableStateOf<Map<String, IntArray>>(emptyMap()) }
     LaunchedEffect(panelSize, revision, design, catalogRevision) {
         thumbnails = withContext(Dispatchers.IO) {
-            SCREEN_DISPLAY_NAMES.keys.associateWith { id ->
+            SCREEN_DISPLAY_NAMES.keys.filter { it !in HIDDEN_TOYS }.associateWith { id ->
                 ToyPreview.thumbnail(id, panelSize, Core.prefs, design)
-            } + customDocuments.mapValues { (_, doc) ->
+            } + (BLANK_TOY to IntArray(panelSize * panelSize)) + customDocuments.mapValues { (_, doc) ->
                 val configured = runCatching { portablePipeline(doc, Core.prefs, { design }, Core.designStore::load) }.getOrElse { doc }
                 configured.preview.thumbnailAssetId?.let { asset ->
                     space.linuxct.pipeline.PipelineAssets(configured).frame(asset, panelSize, index = configured.preview.thumbnailFrame)?.copyOf()
@@ -170,16 +176,14 @@ internal fun ToysTab(
         Core.prefs.putString(PrefKeys.SCREEN_ORDER, order.joinToString(","))
     }
     fun toggle(id: String, checked: Boolean) {
-        if (id !in toyNames) return
-        if (!checked && deck.order.none { it != id && Core.prefs.getBoolean(PrefKeys.screenEnabled(it), true) }) {
-            Toast.makeText(context, R.string.toys_keep_one, Toast.LENGTH_SHORT).show()
-            return
-        }
+        if (id !in toyNames || id == BLANK_TOY) return
         Core.prefs.putBoolean(PrefKeys.screenEnabled(id), checked)
+        // A toy and its rules are one thing: switching the toy off switches its rules off.
+        if (!checked) scope.launch(Dispatchers.IO) { simpleRuleRepository().disableForToy(id) }
         // Keep the active indicator and the hardware selection in agreement when its toy
-        // leaves the rotation. Browsing and enabling never select a toy implicitly.
+        // leaves the rotation. With nothing else on, the Matrix goes back to "off".
         if (!checked && currentToy == id) {
-            val next = deck.order.first { Core.prefs.getBoolean(PrefKeys.screenEnabled(it), true) }
+            val next = deck.order.firstOrNull { it != id && it != BLANK_TOY && Core.prefs.getBoolean(PrefKeys.screenEnabled(it), true) } ?: BLANK_TOY
             Core.scheduler.run { Core.screenManager.selectScreen(next) }
         }
     }
@@ -239,7 +243,7 @@ internal fun ToysTab(
             }
             item("actions") {
                 ToyActions(
-                    hasSettings = !requestSelected,
+                    hasSettings = !requestSelected && deck.selectedId != BLANK_TOY,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                 ) {
                     TextButton(
@@ -266,7 +270,7 @@ internal fun ToysTab(
                     }
                     TextButton(
                         onClick = { dialogId = deck.selectedId },
-                        enabled = !requestSelected && deck.heldId == null,
+                        enabled = !requestSelected && deck.selectedId != BLANK_TOY && deck.heldId == null,
                     ) {
                         Icon(Icons.Outlined.Settings, null, Modifier.size(18.dp))
                         Text(stringResource(R.string.toys_settings), Modifier.padding(start = 8.dp))
@@ -281,6 +285,15 @@ internal fun ToysTab(
     dialogId?.let { id ->
         ScreenSettingsDialog(id) { dialogId = null; revision++ }
     }
+}
+
+internal const val BLANK_TOY = space.linuxct.glyphworks.pipeline.runtime.PipelineController.BLANK_ID
+internal val HIDDEN_TOYS = setOf("ambient")
+
+/** "Matrix off" first, then the toys in use, then the rest, each group in the user's order. */
+private fun activeFirst(order: List<String>): List<String> {
+    val (on, off) = order.filter { it != BLANK_TOY }.partition { Core.prefs.getBoolean(PrefKeys.screenEnabled(it), true) }
+    return listOf(BLANK_TOY) + on + off
 }
 
 private fun openToyRequest(context: Context) {
@@ -377,6 +390,7 @@ private fun rememberToyPlayer(
 
 private fun toyDescription(id: String): Int = when (id) {
     ToyRequest.ID -> R.string.toys_request_description
+    BLANK_TOY -> R.string.toys_desc_blank
     "ambient" -> R.string.toys_desc_ambient
     "clock" -> R.string.toys_desc_clock
     "eyes" -> R.string.toys_desc_eyes

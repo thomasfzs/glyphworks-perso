@@ -35,6 +35,8 @@ class PipelineController(
     private val inputs = PipelineInputs(app, ports)
     private val stateJson = Json { encodeDefaults = true; ignoreUnknownKeys = true }
     private val builtins = BuiltinPipelines.all().associateBy { it.entry()!!.template!!.removePrefix("glyphworks.") }
+    /** "Matrix off": shows nothing itself, so only the simple rules light the Matrix. */
+    private val blankDocument = PipelineDocument(id = BLANK_ID, name = "Off", entryPoint = BLANK_ID, programs = listOf(Program(id = BLANK_ID, name = "Off")))
     private val defaults by lazy { (builtins.values + BuiltinPipelines.examples()).associateBy { it.id } }
     @Volatile private var applied = emptyMap<String, PipelineDocument>()
     private var manager: ScreenManager? = null
@@ -92,7 +94,7 @@ class PipelineController(
         store.addListener { reload(null) }
     }
     fun attachManager(value: ScreenManager) { manager = value; if (controllerMode) value.setControllerScreen(advancedScreen()) }
-    fun screens(): List<GlyphScreen> = builtins.map { (id, document) -> screen(id, document) } +
+    fun screens(): List<GlyphScreen> = listOf(screen(BLANK_ID, blankDocument)) + builtins.map { (id, document) -> screen(id, document) } +
         if (advancedFeaturesEnabled) applied.values.filter { it.entry()?.kind == ProgramKind.TOY && !SimpleRuleCompiler.isGenerated(it) }.map { screen("pipeline_${it.id}", it) } else emptyList()
     private fun screen(id: String, document: PipelineDocument) = PipelineScreen(id, id.startsWith("pipeline_") || id in setOf("ambient", "dice", "coin", "dino", "bottle", "counter", "breathing", "timer", "custom"), document.entry()?.immediateAction == true, this)
     private fun advancedScreen() = PipelineScreen(ADVANCED_ID, true, projectDocument(controllerId)?.entry()?.immediateAction == true, this)
@@ -102,6 +104,7 @@ class PipelineController(
     private fun projectDocument(id: String): PipelineDocument? = defaults[id] ?: applied[id]
     private fun selectableDocument(id: String): PipelineDocument? = defaults[id] ?: store.loadApplied(id)?.document
     fun document(id: String): PipelineDocument? = when {
+        id == BLANK_ID -> blankDocument
         id == "ambient" -> if (ambientPipelineEnabled && ambientId.isNotBlank()) projectDocument(ambientId) ?: builtins[id] else standardAmbientDocument()
         id == ADVANCED_ID -> projectDocument(controllerId)
         id.startsWith("pipeline_") -> projectDocument(id.removePrefix("pipeline_"))
@@ -448,6 +451,7 @@ class PipelineController(
     companion object {
         const val MAX_STANDARD_RULES = 32
         const val ADVANCED_ID = "pipeline_controller"
+        const val BLANK_ID = "blank"
         const val STANDARD_AMBIENT_ID = "standard_ambient"
         fun stateKey(document: String, program: String, state: String) = "pipelineState:$document:$program:$state"
         fun capabilities(document: PipelineDocument, prefs: Prefs? = null): Set<String> = PipelineRuntime.capabilities(document) + buildSet {

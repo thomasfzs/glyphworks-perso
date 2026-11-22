@@ -85,14 +85,14 @@ class SimpleRuleCompilerTest {
     @Test fun `app notification rule ignores other apps and expires after its duration`() {
         val rule = SimpleRule(id = "b", trigger = SimpleTrigger.NOTIFICATION_APP, show = "notifications", durationMs = 5_000, appPackage = "com.whatsapp", appLabel = "WhatsApp", important = true)
         val host = Host()
-        val runtime = PipelineRuntime(SimpleRuleCompiler.compile(rule, "Rule"), host)
+        val runtime = PipelineRuntime(SimpleRuleCompiler.compile(rule, "Rule", priority = SimpleRuleCompiler.priorityAt(0, 3)), host)
         runtime.start(); host.step(runtime, 50)
         runtime.dispatch(PipelineEvent("notification.posted", mapOf("package" to text("com.google.android.gm"))))
         host.step(runtime, 50)
         assertFalse(runtime.hasDisplay())
         runtime.dispatch(PipelineEvent("notification.posted", mapOf("package" to text("com.whatsapp"))))
         host.step(runtime, 50)
-        assertTrue(runtime.hasDisplay()); assertEquals(30, runtime.presentationPriority())
+        assertTrue(runtime.hasDisplay()); assertEquals(SimpleRuleCompiler.priorityAt(0, 3), runtime.presentationPriority())
         host.step(runtime, 6_000)
         assertFalse(runtime.hasDisplay())
         assertTrue(host.errors.toString(), host.errors.isEmpty())
@@ -101,8 +101,12 @@ class SimpleRuleCompilerTest {
 
     @Test fun `double tap only counts face down and shows over the face down clock`() {
         val host = Host()
-        val faceDown = PipelineRuntime(SimpleRuleCompiler.compile(SimpleRule.defaults()[0], "Clock"), host)
-        val tap = PipelineRuntime(SimpleRuleCompiler.compile(SimpleRule.defaults()[1], "Tap"), host)
+        val defaults = SimpleRule.defaults()
+        val faceDownIndex = defaults.indexOfFirst { it.trigger == SimpleTrigger.FACE_DOWN }
+        val tapIndex = defaults.indexOfFirst { it.trigger == SimpleTrigger.DOUBLE_TAP }
+        assertTrue("the tap rule is above face down by default", tapIndex < faceDownIndex)
+        val faceDown = PipelineRuntime(SimpleRuleCompiler.compile(defaults[faceDownIndex], "Clock", priority = SimpleRuleCompiler.priorityAt(faceDownIndex, defaults.size)), host)
+        val tap = PipelineRuntime(SimpleRuleCompiler.compile(defaults[tapIndex], "Tap", priority = SimpleRuleCompiler.priorityAt(tapIndex, defaults.size)), host)
         host.input["orientation.faceDown"] = boolean(false)
         faceDown.start(); tap.start(); host.step(faceDown, 50); host.step(tap, 50)
         tap.dispatch(PipelineEvent("tap.double")); host.step(tap, 50)

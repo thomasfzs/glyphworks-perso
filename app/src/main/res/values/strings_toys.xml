@@ -37,4 +37,6 @@
     <string name="toys_desc_level">Check the angle. Find your level.</string>
     <string name="toys_desc_visualizer">See your sound.</string>
     <string name="toys_desc_custom">Your design. Your display.</string>
+    <string name="toy_blank_name">Matrix off</string>
+    <string name="toys_desc_blank">Nothing shown: only your rules light up the Matrix.</string>
 </resources>

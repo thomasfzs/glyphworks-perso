@@ -101,7 +101,7 @@ private fun RuleEditorScreen(ruleId: String?, presetToy: String?, onClose: () ->
         val loaded = withContext(Dispatchers.IO) { ruleId?.let { id -> repository.list().find { it.id == id } } }
         rule = loaded ?: if (presetToy != null) SimpleRule(id = SimpleRule.newId(), trigger = SimpleTrigger.FACE_DOWN, show = presetToy)
             else SimpleRule(id = SimpleRule.newId(), trigger = SimpleTrigger.NOTIFICATION_APP, show = "clock", durationMs = SimpleRule.DEFAULT_DURATION_MS)
-        more = rule?.let { it.notAtNight || it.important } ?: false
+        more = rule?.notAtNight ?: false
         toyThumbs = withContext(Dispatchers.IO) { (SimpleShow.TOYS + SimpleShow.OFF).associateWith { RuleThumbnails.toy(it, size) } }
     }
     LifecycleResumeEffect(Unit) {
@@ -199,7 +199,6 @@ private fun RuleEditorScreen(ruleId: String?, presetToy: String?, onClose: () ->
                         Text(stringResource(R.string.simple_rules_night_to), style = MaterialTheme.typography.bodyMedium)
                         AssistChip(onClick = { pickTime(current.nightTo) { update(current.copy(nightTo = it)) } }, label = { Text(SimpleRuleWording.clock(current.nightTo)) })
                     }
-                    OptionSwitch(stringResource(R.string.simple_rules_important), stringResource(R.string.simple_rules_important_detail), current.important) { update(current.copy(important = it)) }
                 }
             }
 

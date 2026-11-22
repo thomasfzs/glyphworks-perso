@@ -7,8 +7,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -87,8 +90,11 @@ internal fun SimpleRulesTab(contentPadding: PaddingValues, listState: LazyListSt
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = contentPadding.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding() + 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text(stringResource(R.string.simple_rules_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (rules.isEmpty()) item { Text(stringResource(R.string.simple_rules_empty), Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodyMedium) }
-        items(rules, key = { it.id }) { rule ->
+        if (rules.size > 1) item { Text(stringResource(R.string.simple_rules_order_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        itemsIndexed(rules, key = { _, rule -> rule.id }) { index, rule ->
             RuleRow(rule, thumbs[rule.id], size,
+                canMoveUp = index > 0, canMoveDown = index < rules.lastIndex,
+                onMove = { delta -> scope.launch { withContext(Dispatchers.IO) { repository.move(rule.id, delta) }; refresh() } },
                 onOpen = { context.startActivity(SimpleRulesActivity.editIntent(context, rule.id)) },
                 onToggle = { enabled -> scope.launch { withContext(Dispatchers.IO) { repository.setEnabled(rule.id, enabled) }; refresh() } })
         }
@@ -102,10 +108,14 @@ internal fun SimpleRulesTab(contentPadding: PaddingValues, listState: LazyListSt
 }
 
 @Composable
-private fun RuleRow(rule: SimpleRule, thumb: IntArray?, size: Int, onOpen: () -> Unit, onToggle: (Boolean) -> Unit) {
+private fun RuleRow(rule: SimpleRule, thumb: IntArray?, size: Int, canMoveUp: Boolean, canMoveDown: Boolean, onMove: (Int) -> Unit, onOpen: () -> Unit, onToggle: (Boolean) -> Unit) {
     val resources = LocalResources.current
     Card(Modifier.fillMaxWidth().clip(glyphCorner(20.dp, 28.dp)).clickable(onClick = onOpen), shape = glyphCorner(20.dp, 28.dp), elevation = CardDefaults.cardElevation(0.dp)) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.padding(start = 4.dp, end = 14.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column {
+                IconButton(onClick = { onMove(-1) }, enabled = canMoveUp, modifier = Modifier.size(34.dp)) { Icon(Icons.Outlined.KeyboardArrowUp, stringResource(R.string.simple_rules_move_up)) }
+                IconButton(onClick = { onMove(1) }, enabled = canMoveDown, modifier = Modifier.size(34.dp)) { Icon(Icons.Outlined.KeyboardArrowDown, stringResource(R.string.simple_rules_move_down)) }
+            }
             MatrixThumb(thumb, size)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(SimpleRuleWording.whenLabel(resources, rule).uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

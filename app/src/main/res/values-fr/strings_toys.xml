@@ -36,4 +36,6 @@
     <string name="toys_desc_level">Vérifie l’angle. Trouve l’horizontale.</string>
     <string name="toys_desc_visualizer">Vois ton son.</string>
     <string name="toys_desc_custom">Ton dessin. Ton affichage.</string>
+    <string name="toy_blank_name">Matrice éteinte</string>
+    <string name="toys_desc_blank">Rien d’affiché : seules tes règles allument la matrice.</string>
 </resources>

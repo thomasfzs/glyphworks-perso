@@ -60,4 +60,9 @@
         <item quantity="many">%1$d images</item>
         <item quantity="other">%1$d images</item>
     </plurals>
+    <string name="media_source_label">Ta photo</string>
+    <string name="media_result_label">Sur la matrice</string>
+    <string name="media_edges">Contours</string>
+    <string name="media_edges_detail">Dessine les bords plutôt que les zones claires et sombres — souvent plus reconnaissable</string>
+    <string name="media_tips">La matrice n’a que 13 × 13 points : choisis un sujet simple, bien cadré et contrasté. Le cercle sur ta photo montre ce qui finit sur la matrice.</string>
 </resources>

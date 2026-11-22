@@ -262,10 +262,24 @@ class MainActivity : ComponentActivity() {
     /** First run: only the Clock in the rotation, and the starter rules installed once. */
     private fun installSimpleRuleDefaults() {
         val prefs = Core.prefs
-        if (!prefs.getBoolean(SIMPLE_DEFAULTS_KEY, false)) {
+        val firstRun = !prefs.getBoolean(SIMPLE_DEFAULTS_KEY, false)
+        if (firstRun) {
             prefs.putBoolean(SIMPLE_DEFAULTS_KEY, true)
             SCREEN_DISPLAY_NAMES.keys.forEach { id -> if (!prefs.contains(PrefKeys.screenEnabled(id))) prefs.putBoolean(PrefKeys.screenEnabled(id), id == "clock") }
             if (!prefs.getBoolean(PrefKeys.screenEnabled(prefs.getString(PrefKeys.CURRENT_SCREEN, PrefKeys.CURRENT_SCREEN_DEF)), true)) selectToy("clock")
+        }
+        // v2: "Matrix off" is the base when nothing else should show; Ambient is hidden (it crashes on AOD).
+        if (!prefs.getBoolean(SIMPLE_DEFAULTS_V2_KEY, false)) {
+            prefs.putBoolean(SIMPLE_DEFAULTS_V2_KEY, true)
+            prefs.putBoolean(PrefKeys.screenEnabled("ambient"), false)
+            prefs.putBoolean(PrefKeys.screenEnabled(BLANK_TOY), true)
+            val order = prefs.getString(PrefKeys.SCREEN_ORDER, PrefKeys.SCREEN_ORDER_DEF).split(',').map(String::trim).filter { it.isNotBlank() && it != BLANK_TOY }
+            prefs.putString(PrefKeys.SCREEN_ORDER, (listOf(BLANK_TOY) + order).joinToString(","))
+            val current = prefs.getString(PrefKeys.CURRENT_SCREEN, PrefKeys.CURRENT_SCREEN_DEF)
+            if (firstRun || current == "ambient" || !prefs.getBoolean(PrefKeys.screenEnabled(current), true)) {
+                prefs.putString(PrefKeys.CURRENT_SCREEN, BLANK_TOY)
+                selectToy(BLANK_TOY)
+            }
         }
         val resources = resources
         lifecycleScope.launch(Dispatchers.IO) {
@@ -279,6 +293,7 @@ class MainActivity : ComponentActivity() {
         private const val EXTRA_TAB = "tab"
         private const val EXTRA_SETTINGS = "settings"
         private const val SIMPLE_DEFAULTS_KEY = "simpleDefaultsApplied"
+        private const val SIMPLE_DEFAULTS_V2_KEY = "simpleDefaultsApplied2"
 
         fun createTabIntent(context: Context): Intent =
             Intent(context, MainActivity::class.java).putExtra(EXTRA_TAB, Tab.CREATE.ordinal)

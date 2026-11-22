@@ -332,14 +332,16 @@ internal fun ToyDeck(
                     val centered = id == state.selectedId
                     val held = state.heldId == id
                     val request = id == ToyRequest.ID
-                    val enabled = if (request) false else {
+                    // "Matrix off" is always available: no check mark, and it stays first.
+                    val blank = id == BLANK_TOY
+                    val enabled = if (request) false else if (blank) true else {
                         val checked by rememberPref(PrefKeys.screenEnabled(id)) {
                             it.getBoolean(PrefKeys.screenEnabled(id), true)
                         }
                         checked
                     }
                     val name = if (request) stringResource(R.string.toys_request_title) else names[id] ?: stringResource(SCREEN_DISPLAY_NAMES[id] ?: R.string.screen_custom)
-                    val status = if (request) null else stringResource(if (enabled) R.string.toys_enabled else R.string.toys_disabled)
+                    val status = if (request || blank) null else stringResource(if (enabled) R.string.toys_enabled else R.string.toys_disabled)
                     val movingSlot by animateFloatAsState(
                         targetValue = index - state.position,
                         animationSpec = if (state.heldId != null) spring(stiffness = 550f) else spring(stiffness = 10000f),
@@ -350,7 +352,7 @@ internal fun ToyDeck(
                         BlurEffect(px, px, TileMode.Decal)
                     }
                     var holdModifier: Modifier = Modifier
-                    if (!request && (centered || held)) {
+                    if (!request && !blank && (centered || held)) {
                         holdModifier = Modifier.pointerInput(id, state, stride, sign) {
                             detectDragGesturesAfterLongPress(
                                 onDragStart = {
@@ -402,7 +404,7 @@ internal fun ToyDeck(
                             .semantics {
                                 selected = centered
                                 if (status != null) stateDescription = status
-                                if (centered && !request) customActions = listOf(
+                                if (centered && !request && !blank) customActions = listOf(
                                     CustomAccessibilityAction(moveBefore) {
                                         state.moveSelected(-1).also { if (it) onPersistOrder(state.order) }
                                     },
@@ -456,7 +458,7 @@ internal fun ToyDeck(
                             }
                             // Side cards can be focused by tap, but only the center exposes a toggle.
                             // This keeps overlapping hit targets from enabling an unseen toy.
-                            if (!request && centered && state.heldId == null) {
+                            if (!request && !blank && centered && state.heldId == null) {
                                 IconToggleButton(
                                     checked = enabled,
                                     onCheckedChange = { onToggle(id, it) },
@@ -466,7 +468,7 @@ internal fun ToyDeck(
                                         if (enabled) R.string.toys_disable else R.string.toys_enable, name,
                                     ))
                                 }
-                            } else if (!request) {
+                            } else if (!request && !blank) {
                                 Box(
                                     Modifier.align(Alignment.TopEnd).padding(2.dp).size(48.dp),
                                     contentAlignment = Alignment.Center,

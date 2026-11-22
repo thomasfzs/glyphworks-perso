@@ -3,6 +3,7 @@ package space.linuxct.glyphworks.pipeline.simple
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import space.linuxct.glyphworks.core.PrefKeys
 import space.linuxct.glyphworks.core.Prefs
 import space.linuxct.glyphworks.pipeline.runtime.PipelineController
 import space.linuxct.glyphworks.pipeline.store.PipelineStore
@@ -11,6 +12,10 @@ import java.time.Instant
 /**
  * Rules are the source of truth; each saved rule is applied as its own pipeline project and
  * registered as a Standard trigger project, exactly like a hand-made "toy rule".
+ *
+ * The list order is the priority: the first rule wins when several want the Matrix at once.
+ * A toy and its rules are one thing for the user: an enabled rule marks its toy as active, and
+ * switching a toy off in the Toys tab switches its rules off ([disableForToy]).
  */
 class SimpleRuleRepository(
     private val prefs: Prefs,
@@ -35,35 +40,52 @@ class SimpleRuleRepository(
     /** First run: install the starter rules once, so face-down shows the time out of the box. */
     @Synchronized
     fun ensureDefaults(name: (SimpleRule) -> String) {
-        if (prefs.getBoolean(DEFAULTS_KEY, false)) return
-        prefs.putBoolean(DEFAULTS_KEY, true)
-        if (prefs.contains(KEY)) return
-        SimpleRule.defaults().forEach { save(it, name(it)) }
+        if (!prefs.getBoolean(DEFAULTS_KEY, false)) {
+            prefs.putBoolean(DEFAULTS_KEY, true)
+            if (!prefs.contains(KEY)) {
+                write(SimpleRule.defaults().map { it.copy(title = name(it)) })
+                applyAll()
+                return
+            }
+        }
+        // One-time upgrade: rules saved before the list order decided priority get recompiled.
+        if (!prefs.getBoolean(ORDERED_KEY, false)) {
+            prefs.putBoolean(ORDERED_KEY, true)
+            write(list().map { if (it.title.isBlank()) it.copy(title = name(it)) else it })
+            applyAll()
+        }
     }
 
+    /** New rules go to the top: what you just made is usually what you want to see first. */
     @Synchronized
     fun save(source: SimpleRule, name: String): Result {
-        val rule = source.normalized()
+        val rule = source.normalized().copy(title = name)
         if (!rule.isComplete) return Result.Failed("Choose what the rule needs first.")
-        val design = if (rule.show == SimpleShow.DESIGN) designJson(rule.designId) ?: return Result.Failed("That design no longer exists.") else null
-        val document = SimpleRuleCompiler.compile(rule, name, Instant.now().toString(), design)
-        when (val saved = store.apply(document)) {
-            is PipelineStore.SaveResult.Saved -> Unit
-            is PipelineStore.SaveResult.Invalid -> return Result.Failed(saved.diagnostics.joinToString("\n") { it.message })
-            is PipelineStore.SaveResult.Conflict -> return Result.Failed("The rule changed elsewhere. Try again.")
-            is PipelineStore.SaveResult.Failed -> return Result.Failed(saved.message)
-        }
+        if (rule.show == SimpleShow.DESIGN && designJson(rule.designId) == null) return Result.Failed("That design no longer exists.")
         val rules = list()
-        write(if (rules.any { it.id == rule.id }) rules.map { if (it.id == rule.id) rule else it } else rules + rule)
-        controller.onProjectApplied(rule.projectId)
-        return activate(rule)
+        val next = if (rules.any { it.id == rule.id }) rules.map { if (it.id == rule.id) rule else it } else listOf(rule) + rules
+        write(next)
+        return applyAll()
     }
 
     @Synchronized
     fun setEnabled(id: String, enabled: Boolean): Result {
-        val rule = list().find { it.id == id }?.copy(enabled = enabled) ?: return Result.Failed("Rule not found.")
-        write(list().map { if (it.id == id) rule else it })
-        return activate(rule)
+        if (list().none { it.id == id }) return Result.Failed("Rule not found.")
+        write(list().map { if (it.id == id) it.copy(enabled = enabled) else it })
+        return activate(list().first { it.id == id })
+    }
+
+    /** Moves a rule up (negative) or down (positive) in the priority list. */
+    @Synchronized
+    fun move(id: String, delta: Int): Result {
+        val rules = list().toMutableList()
+        val from = rules.indexOfFirst { it.id == id }
+        if (from < 0) return Result.Failed("Rule not found.")
+        val to = (from + delta).coerceIn(0, rules.lastIndex)
+        if (to == from) return Result.Saved
+        rules.add(to, rules.removeAt(from))
+        write(rules)
+        return applyAll()
     }
 
     @Synchronized
@@ -72,6 +94,16 @@ class SimpleRuleRepository(
         runCatching { controller.setTrigger(rule.triggerKey, null) }
         controller.deleteProject(rule.projectId)
         write(list().filterNot { it.id == id })
+        applyAll()
+    }
+
+    /** The toy was switched off in the Toys tab: its rules go off too. */
+    @Synchronized
+    fun disableForToy(toyId: String) {
+        val affected = list().filter { it.show == toyId && it.enabled }
+        if (affected.isEmpty()) return
+        write(list().map { if (it.show == toyId) it.copy(enabled = false) else it })
+        affected.forEach { rule -> runCatching { controller.setTrigger(rule.triggerKey, null) } }
     }
 
     /** Rules that use a design, so the design can't be deleted from under them. */
@@ -81,8 +113,37 @@ class SimpleRuleRepository(
     @Synchronized
     fun syncAll() { list().forEach(::activate) }
 
+    /** Recompiles every rule with the priority of its place in the list. */
+    private fun applyAll(): Result {
+        val rules = list()
+        var result: Result = Result.Saved
+        rules.forEachIndexed { index, rule ->
+            val outcome = apply(rule, SimpleRuleCompiler.priorityAt(index, rules.size))
+            if (outcome is Result.Failed && result is Result.Saved) result = outcome
+        }
+        return result
+    }
+
+    private fun apply(rule: SimpleRule, priority: Int): Result {
+        val design = if (rule.show == SimpleShow.DESIGN) designJson(rule.designId) ?: return Result.Failed("That design no longer exists.") else null
+        val document = runCatching { SimpleRuleCompiler.compile(rule, rule.title.ifBlank { rule.id }, Instant.now().toString(), design, priority) }
+            .getOrElse { return Result.Failed(it.message ?: "The rule could not be built.") }
+        val existing = store.loadApplied(rule.projectId)?.document
+        if (existing == null || existing.copy(modifiedAt = "", createdAt = "") != document.copy(modifiedAt = "", createdAt = "")) {
+            when (val saved = store.apply(document)) {
+                is PipelineStore.SaveResult.Saved -> controller.onProjectApplied(rule.projectId)
+                is PipelineStore.SaveResult.Invalid -> return Result.Failed(saved.diagnostics.joinToString("\n") { it.message })
+                is PipelineStore.SaveResult.Conflict -> return Result.Failed("The rule changed elsewhere. Try again.")
+                is PipelineStore.SaveResult.Failed -> return Result.Failed(saved.message)
+            }
+        }
+        return activate(rule)
+    }
+
     private fun activate(rule: SimpleRule): Result = runCatching {
         controller.setTrigger(rule.triggerKey, if (rule.enabled) rule.projectId else null)
+        // An enabled rule makes its toy active, so the Toys tab and the Rules tab agree.
+        if (rule.enabled && rule.show in SimpleShow.TOYS) prefs.putBoolean(PrefKeys.screenEnabled(rule.show), true)
         Result.Saved
     }.getOrElse { Result.Failed(it.message ?: "The rule could not be switched on.") }
 
@@ -91,5 +152,6 @@ class SimpleRuleRepository(
     companion object {
         const val KEY = "simpleRules"
         private const val DEFAULTS_KEY = "simpleRulesDefaultsInstalled"
+        private const val ORDERED_KEY = "simpleRulesOrdered"
     }
 }

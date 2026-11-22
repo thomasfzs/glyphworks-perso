@@ -141,4 +141,7 @@
     <string name="vis_style_bottom">From the bottom</string>
     <string name="vis_style_center">From the centre, up and down</string>
     <string name="vis_style_palette">Palette (brightness changes)</string>
+    <string name="simple_rules_order_hint">The rule at the top wins when several want the Matrix at the same time. Use the arrows to change the order.</string>
+    <string name="simple_rules_move_up">Move up</string>
+    <string name="simple_rules_move_down">Move down</string>
 </resources>

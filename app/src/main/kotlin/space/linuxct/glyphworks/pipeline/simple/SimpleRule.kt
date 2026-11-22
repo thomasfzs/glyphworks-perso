@@ -31,8 +31,11 @@ data class SimpleRule(
     val nightTo: Int = 6 * 60,
     /** Double tap only counts while the phone lies face down. */
     val onlyFaceDown: Boolean = true,
+    /** Kept for old saved rules; the list order now decides which rule wins. */
     val important: Boolean = false,
     val enabled: Boolean = true,
+    /** The sentence shown for the rule, also used as its project name. */
+    val title: String = "",
 ) {
     val holdsWhileActive: Boolean get() = trigger.isState && durationMs <= 0
     val projectId: String get() = PROJECT_PREFIX + id
@@ -66,11 +69,12 @@ data class SimpleRule(
         fun newId(): String = pipelineId().take(12)
 
         /** What a fresh install starts with. */
+        /** In priority order: the first rule wins when several want the Matrix. */
         fun defaults(): List<SimpleRule> = listOf(
-            SimpleRule(id = "default_facedown", trigger = SimpleTrigger.FACE_DOWN, show = "clock"),
             SimpleRule(id = "default_tap", trigger = SimpleTrigger.DOUBLE_TAP, show = "weather", durationMs = 10_000),
             SimpleRule(id = "default_morning", trigger = SimpleTrigger.DAILY, show = "weather", durationMs = 30_000, hour = 8, minute = 0),
             SimpleRule(id = "default_charging", trigger = SimpleTrigger.CHARGING, show = "battery", enabled = false),
+            SimpleRule(id = "default_facedown", trigger = SimpleTrigger.FACE_DOWN, show = "clock"),
         )
     }
 }
@@ -79,7 +83,7 @@ object SimpleShow {
     const val DESIGN = "design"
     const val OFF = "off"
     /** Information toys, then games and tools, in the order the editor lists them. */
-    val INFO = listOf("clock", "weather", "battery", "notifications", "moon", "solar", "speed", "compass", "level", "visualizer", "eyes", "ambient")
+    val INFO = listOf("clock", "weather", "battery", "notifications", "moon", "solar", "speed", "compass", "level", "visualizer", "eyes")
     val GAMES = listOf("dice", "coin", "bottle", "dino", "counter", "breathing", "timer")
     val TOYS = INFO + GAMES
     /** The engine command each game understands (see NativeCatalog). */
@@ -104,11 +108,14 @@ object SimpleRuleCompiler {
 
     fun isGenerated(document: PipelineDocument): Boolean = document.createdWith == CREATED_WITH
 
-    /** [design] is the glyph.design JSON of [SimpleRule.designId], required when the rule shows a design. */
-    fun compile(source: SimpleRule, name: String, now: String = "", design: JsonObject? = null): PipelineDocument {
+    /**
+     * [design] is the glyph.design JSON of [SimpleRule.designId], required when the rule shows a design.
+     * [priority] comes from the rule's place in the list: higher wins when several rules want the Matrix.
+     */
+    fun compile(source: SimpleRule, name: String, now: String = "", design: JsonObject? = null, priority: Int = 10): PipelineDocument {
         val rule = source.normalized()
         require(rule.show != SimpleShow.DESIGN || design != null) { "The design for this rule is missing." }
-        val program = Program(id = rule.projectId, name = name, scripts = listOf(script(rule)), description = name)
+        val program = Program(id = rule.projectId, name = name, scripts = listOf(script(rule, priority)), description = name)
         return PipelineDocument(
             id = rule.projectId, name = name, author = "GlyphWorks", createdAt = now, modifiedAt = now,
             createdWith = CREATED_WITH, entryPoint = program.id, programs = listOf(program),
@@ -125,16 +132,11 @@ object SimpleRuleCompiler {
     }
     private val PANEL_BY_CODENAME = mapOf("bellsprout" to 13, "arbok" to 25)
 
-    /** Higher wins when several rules want the Matrix at once; short alerts beat lasting states. */
-    fun priority(rule: SimpleRule): Int = when {
-        rule.holdsWhileActive && rule.important -> 20
-        rule.holdsWhileActive -> 0
-        rule.important -> 30
-        else -> 10
-    }
+    /** Priority for the rule at [index] (0 = top of the list) among [count] rules. */
+    fun priorityAt(index: Int, count: Int): Int = (count - index).coerceAtLeast(1) * 10
 
-    private fun script(rule: SimpleRule): Script {
-        val show = showBlocks(rule)
+    private fun script(rule: SimpleRule, priority: Int): Script {
+        val show = showBlocks(rule, priority)
         val filters = buildList {
             if (rule.trigger == SimpleTrigger.NOTIFICATION_APP) add(op("equal", Expression.event("package"), Expression.str(rule.appPackage)))
             if (rule.trigger == SimpleTrigger.DOUBLE_TAP && rule.onlyFaceDown) add(Expression.input("orientation.faceDown"))
@@ -158,10 +160,10 @@ object SimpleRuleCompiler {
         return Script(name = "Simple rule", trigger = trigger, blocks = blocks, reentry = Reentry.RESTART)
     }
 
-    private fun showBlocks(rule: SimpleRule): List<Block> {
+    private fun showBlocks(rule: SimpleRule, priority: Int): List<Block> {
         val output = mapOf(
             "slot" to Expression.str(SLOT),
-            "priority" to Expression.num(priority(rule)),
+            "priority" to Expression.num(priority),
             "duration" to Expression.ms(if (rule.holdsWhileActive) 0 else rule.durationMs),
         )
         return when (rule.show) {

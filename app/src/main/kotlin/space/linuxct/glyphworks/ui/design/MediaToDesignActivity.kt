@@ -1,5 +1,16 @@
 package space.linuxct.glyphworks.ui.design
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.min
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -97,11 +108,14 @@ private fun MediaToDesignScreen(onClose: () -> Unit) {
         sampled = withContext(Dispatchers.IO) { runCatching { MediaConverter.sampleVideo(context, current, options) }.getOrNull() }
         busy = false
     }
+    // The first frame follows every slider movement; the full animation is built once you pause.
+    val quick = remember(sampled, options) { sampled?.let { runCatching { MediaConverter.convertFirst(it, options, size) }.getOrNull() } }
+    var builtFor by remember { mutableStateOf<ConvertOptions?>(null) }
     LaunchedEffect(sampled, options) {
         val input = sampled ?: return@LaunchedEffect
-        delay(60)
+        delay(300)
         frames = withContext(Dispatchers.Default) { MediaConverter.convert(input, options, size) }
-        playhead = 0
+        builtFor = options; playhead = 0
     }
     LaunchedEffect(frames) {
         while (frames.size > 1) { delay(frames[playhead % frames.size].durationMs.toLong()); playhead = (playhead + 1) % frames.size }
@@ -119,11 +133,23 @@ private fun MediaToDesignScreen(onClose: () -> Unit) {
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 48.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(stringResource(R.string.media_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.media_tips), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Button(onClick = ::pick, colors = filledButtonColors()) { Icon(Icons.Outlined.PhotoLibrary, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.media_pick)) }
             Card(Modifier.fillMaxWidth(), shape = glyphCorner(20.dp, 28.dp), elevation = CardDefaults.cardElevation(0.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val shown = frames.getOrNull(playhead % frames.size.coerceAtLeast(1))
-                    MatrixThumb(shown?.let { MediaConverter.brightness(it, options.shades) }, size, side = 200.dp)
+                    val fresh = builtFor == options
+                    val shown = if (fresh) frames.getOrNull(playhead % frames.size.coerceAtLeast(1)) else quick
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        val src = sampled
+                        if (src != null && src.frames.isNotEmpty()) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            SourceWithCrop(src, options, Modifier.size(130.dp))
+                            Text(stringResource(R.string.media_source_label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            MatrixThumb(shown?.let { MediaConverter.brightness(it, options.shades) }, size, side = 150.dp)
+                            Text(stringResource(R.string.media_result_label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                     val info = when {
                         busy -> stringResource(R.string.media_reading)
                         source == null -> stringResource(R.string.media_none)
@@ -145,6 +171,10 @@ private fun MediaToDesignScreen(onClose: () -> Unit) {
                     Text(stringResource(R.string.media_shades), style = MaterialTheme.typography.bodyMedium)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(2 to R.string.media_shades_bw, 3 to R.string.media_shades_3, 5 to R.string.media_shades_5).forEach { (n, label) -> Choice(stringResource(label), options.shades == n) { options = options.copy(shades = n) } }
+                    }
+                    Row(Modifier.fillMaxWidth().toggleable(options.edges, role = Role.Switch) { options = options.copy(edges = it) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) { Text(stringResource(R.string.media_edges)); Text(stringResource(R.string.media_edges_detail), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        GlyphSwitch(options.edges, null)
                     }
                     Row(Modifier.fillMaxWidth().toggleable(options.invert, role = Role.Switch) { options = options.copy(invert = it) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) { Text(stringResource(R.string.media_invert)); Text(stringResource(R.string.media_invert_detail), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -222,4 +252,26 @@ private fun LabeledSlider(label: String, value: Float, range: ClosedFloatingPoin
 private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
     FilterChip(selected = selected, onClick = onClick, label = { Text(label) },
         leadingIcon = if (selected) { { Icon(Icons.Outlined.Check, null, Modifier.size(16.dp)) } } else null)
+}
+
+/** The original picture with a frame around the part that ends up on the Matrix. */
+@Composable
+private fun SourceWithCrop(source: MediaSource, options: ConvertOptions, modifier: Modifier) {
+    val bitmap = remember(source) { source.frames.first().asImageBitmap() }
+    val crop = MediaConverter.cropRect(source, options)
+    val accent = MaterialTheme.colorScheme.primary
+    Canvas(modifier.clip(glyphCorner(12.dp, 16.dp))) {
+        val scale = min(size.width / bitmap.width, size.height / bitmap.height)
+        val w = bitmap.width * scale; val h = bitmap.height * scale
+        val left = (size.width - w) / 2f; val top = (size.height - h) / 2f
+        drawImage(bitmap, dstOffset = IntOffset(left.roundToInt(), top.roundToInt()), dstSize = IntSize(w.roundToInt(), h.roundToInt()))
+        if (crop != null) {
+            val rect = Rect(left + crop.left * w, top + crop.top * h, left + crop.right * w, top + crop.bottom * h)
+            drawRect(Color.Black.copy(alpha = .45f), topLeft = Offset(left, top), size = Size(w, rect.top - top))
+            drawRect(Color.Black.copy(alpha = .45f), topLeft = Offset(left, rect.bottom), size = Size(w, top + h - rect.bottom))
+            drawRect(Color.Black.copy(alpha = .45f), topLeft = Offset(left, rect.top), size = Size(rect.left - left, rect.height))
+            drawRect(Color.Black.copy(alpha = .45f), topLeft = Offset(rect.right, rect.top), size = Size(left + w - rect.right, rect.height))
+            drawOval(accent, topLeft = rect.topLeft, size = rect.size, style = Stroke(width = 2.dp.toPx()))
+        }
+    }
 }

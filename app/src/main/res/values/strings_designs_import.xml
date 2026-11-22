@@ -59,4 +59,9 @@
         <item quantity="one">%1$d frame</item>
         <item quantity="other">%1$d frames</item>
     </plurals>
+    <string name="media_source_label">Your picture</string>
+    <string name="media_result_label">On the Matrix</string>
+    <string name="media_edges">Outlines</string>
+    <string name="media_edges_detail">Draws the edges instead of light and dark areas — often easier to recognise</string>
+    <string name="media_tips">The Matrix only has 13 × 13 dots: pick a simple, well-framed, high-contrast subject. The circle on your picture shows what ends up on the Matrix.</string>
 </resources>

@@ -27,6 +27,15 @@ android {
     }
 
     signingConfigs {
+        // Personal builds: the same debug key on every machine, so each new APK installs over the last one.
+        rootProject.file("keystore/perso-debug.keystore").takeIf { it.exists() }?.let { perso ->
+            getByName("debug") {
+                storeFile = perso
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
         if (keystorePropertiesFile.exists()) {
             create("release") {
                 // storeFile is resolved against the repo root, where the workflow writes keystore.jks

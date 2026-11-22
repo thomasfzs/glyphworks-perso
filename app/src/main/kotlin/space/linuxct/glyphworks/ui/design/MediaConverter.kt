@@ -45,7 +45,9 @@ internal data class ConvertOptions(
     val contrast: Float = 0.4f,
     val shades: Int = 5,
     val invert: Boolean = false,
-    val animation: PhotoAnimation = PhotoAnimation.PULSE,
+    val animation: PhotoAnimation = PhotoAnimation.NONE,
+    /** Outlines instead of light and dark areas: often easier to recognise at 13 × 13. */
+    val edges: Boolean = false,
     val animationSeconds: Float = 2f,
     val animationFps: Int = 12,
     val videoStartMs: Long = 0,
@@ -122,6 +124,22 @@ internal object MediaConverter {
     /** One frame of brightness levels (0 until shades), row-major, for a [size]×[size] Matrix. */
     data class Frame(val levels: IntArray, val durationMs: Int)
 
+    /** Just the first frame, cheap enough to run on every slider movement. */
+    fun convertFirst(source: MediaSource, options: ConvertOptions, size: Int): Frame? {
+        val bitmap = source.frames.firstOrNull() ?: return null
+        val count = if (source.frames.size > 1 || options.animation == PhotoAnimation.NONE) 1 else (options.animationSeconds * options.animationFps).roundToInt().coerceIn(2, MAX_FRAMES)
+        return Frame(frame(bitmap, options, size, 0, count, if (source.frames.size > 1) PhotoAnimation.NONE else options.animation), 120)
+    }
+
+    /** The part of the source the Matrix shows, as fractions of its width and height (for the crop frame). */
+    fun cropRect(source: MediaSource, options: ConvertOptions): android.graphics.RectF? {
+        val bitmap = source.frames.firstOrNull() ?: return null
+        val w = bitmap.width.toFloat(); val h = bitmap.height.toFloat()
+        val side = min(w, h) / options.zoom
+        val cx = w / 2f + options.offsetX * w; val cy = h / 2f + options.offsetY * h
+        return android.graphics.RectF((cx - side / 2) / w, (cy - side / 2) / h, (cx + side / 2) / w, (cy + side / 2) / h)
+    }
+
     fun convert(source: MediaSource, options: ConvertOptions, size: Int): List<Frame> {
         if (source.frames.isEmpty()) return emptyList()
         if (source.frames.size > 1) return source.frames.mapIndexed { i, bitmap -> Frame(frame(bitmap, options, size, i, source.frames.size, PhotoAnimation.NONE), source.durationsMs.getOrElse(i) { 120 }) }
@@ -154,9 +172,18 @@ internal object MediaConverter {
             postTranslate(work / 2f, work / 2f)
         }
         Canvas(small).apply { drawColor(Color.BLACK); drawBitmap(bitmap, matrix, paint) }
-        val scaled = Bitmap.createScaledBitmap(small, size, size, true)
-        val pixels = IntArray(size * size).also { scaled.getPixels(it, 0, size, 0, 0, size, size) }
-        small.recycle(); if (scaled !== small) scaled.recycle()
+        val raster = IntArray(work * work).also { small.getPixels(it, 0, work, 0, 0, work, work) }
+        small.recycle()
+        val lumWork = FloatArray(work * work) { i -> val c = raster[i]; (0.299f * Color.red(c) + 0.587f * Color.green(c) + 0.114f * Color.blue(c)) / 255f }
+        val source = if (o.edges) edges(lumWork, work) else lumWork
+        // Average each 4×4 block (or keep its strongest outline) down to one Matrix cell.
+        val block = work / size
+        val lum = FloatArray(size * size) { k ->
+            val bx = (k % size) * block; val by = (k / size) * block
+            var sum = 0f; var peak = 0f
+            for (y in by until by + block) for (x in bx until bx + block) { val v = source[y * work + x]; sum += v; if (v > peak) peak = v }
+            if (o.edges) peak else sum / (block * block)
+        }
 
         val shades = o.shades.coerceIn(2, 36)
         val multiplier = when (animation) {
@@ -165,8 +192,7 @@ internal object MediaConverter {
             else -> 1f
         }
         val out = IntArray(size * size) { k ->
-            val c = pixels[k]
-            var l = (0.299f * Color.red(c) + 0.587f * Color.green(c) + 0.114f * Color.blue(c)) / 255f
+            var l = lum[k]
             l = ((l - 0.5f) * (1f + o.contrast) + 0.5f + o.brightness).coerceIn(0f, 1f)
             if (o.invert) l = 1f - l
             l *= multiplier
@@ -181,6 +207,21 @@ internal object MediaConverter {
                 for (c in 0 until size) out[r * size + c] = copy[r * size + Math.floorMod(c - shift, size)]
             }
         }
+        return out
+    }
+
+    /** Sobel outline strength, normalised so the strongest edge is 1. */
+    private fun edges(lum: FloatArray, side: Int): FloatArray {
+        val out = FloatArray(lum.size)
+        var max = 0.0001f
+        for (y in 1 until side - 1) for (x in 1 until side - 1) {
+            fun p(dx: Int, dy: Int) = lum[(y + dy) * side + x + dx]
+            val gx = -p(-1, -1) - 2 * p(-1, 0) - p(-1, 1) + p(1, -1) + 2 * p(1, 0) + p(1, 1)
+            val gy = -p(-1, -1) - 2 * p(0, -1) - p(1, -1) + p(-1, 1) + 2 * p(0, 1) + p(1, 1)
+            val g = kotlin.math.sqrt(gx * gx + gy * gy)
+            out[y * side + x] = g; if (g > max) max = g
+        }
+        for (i in out.indices) out[i] = out[i] / max
         return out
     }
 
