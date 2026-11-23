@@ -76,7 +76,8 @@ class ToySelectorRenderTest {
     private fun render(panelSize: Int, name: String) {
         val fixture = TestHarness(panelSize)
         fixture.prefs.putBoolean(PrefKeys.LUCENT_ENABLED, true)
-        fixture.prefs.putString(PrefKeys.CURRENT_SCREEN, "ambient")
+        // Ambient is hidden in this build (it closed the app on the always-on display): render around Clock.
+        fixture.prefs.putString(PrefKeys.CURRENT_SCREEN, "clock")
         fun coreField(name: String, value: Any?) {
             Core::class.java.getDeclaredField(name).apply { isAccessible = true }.set(null, value)
         }
@@ -133,7 +134,7 @@ class ToySelectorRenderTest {
             compose.waitForIdle()
             // Thumbnail work runs on Dispatchers.Default, outside Compose's test clock.
             // Wait for actual lit pixels inside the centered card's disc, not a fixed delay.
-            val selectedCard = compose.onNode(isSelected() and hasText("Ambient (background)"))
+            val selectedCard = compose.onNode(isSelected() and hasText("Clock"))
             compose.waitUntil(timeoutMillis = 10_000) {
                 val card = selectedCard.captureToImage().asAndroidBitmap()
                 var lit = 0
