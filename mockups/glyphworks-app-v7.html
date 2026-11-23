@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GlyphWorks perso v7</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif&display=swap">
+<style>
+/* Page autour du téléphone : suit le thème clair/sombre. Le téléphone, lui, est toujours en sombre (comme les applis Nothing). */
+:root {
+  --bg: #E9E9E6; --ink: #121212; --muted: #6A6A64; --line: #D6D6D1; --panel: #FFFFFF; --accent: #D71921;
+  --f-serif: "Instrument Serif", Georgia, serif;
+  --f-dot: "Doto", "Geist Mono", monospace;
+  --f-body: "Geist", system-ui, sans-serif;
+  --f-mono: "Geist Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0C0C0B; --ink: #F1F1EC; --muted: #9C9C94; --line: #2F2F2C; --panel: #161615; --accent: #EC3038; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0C0C0B; --ink: #F1F1EC; --muted: #9C9C94; --line: #2F2F2C; --panel: #161615; --accent: #EC3038; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--f-body); padding: 24px 16px 48px; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.wrap { max-width: 1100px; margin: 0 auto; display: grid; gap: 24px; }
+header.top h1 { font: 400 clamp(34px, 6vw, 52px)/1 var(--f-serif); margin: 0 0 6px; }
+header.top p { margin: 0; color: var(--muted); max-width: 70ch; }
+.stage { display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 32px; align-items: start; }
+@media (max-width: 880px) { .stage { grid-template-columns: minmax(0, 1fr); justify-items: center; } }
+
+/* Sélecteur d'écran au-dessus du téléphone */
+.picker { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.picker button { font: 500 12px var(--f-mono); padding: 7px 11px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.picker button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+/* ---------- Le téléphone (toujours sombre) ---------- */
+.phone {
+  --p-bg: #000; --p-card: #1B1B1B; --p-card-2: #262626; --p-ink: #F2F2F2; --p-muted: #8E8E8E; --p-line: #2A2A2A; --p-red: #D71921;
+  width: min(390px, 100%); height: 800px; border-radius: 44px; background: var(--p-bg); color: var(--p-ink);
+  border: 8px solid #1A1A1A; box-shadow: 0 0 0 1px #333, 0 30px 60px -30px rgba(0,0,0,.6);
+  position: relative; overflow: hidden; display: flex; flex-direction: column;
+}
+.status { display: flex; justify-content: space-between; padding: 14px 26px 0; font: 500 13px var(--f-body); color: var(--p-ink); flex: none; }
+.status span:last-child { letter-spacing: 2px; font-size: 11px; color: var(--p-muted); }
+.screen { flex: 1; overflow-y: auto; padding: 0 16px 110px; scrollbar-width: none; display: none; }
+.screen::-webkit-scrollbar { display: none; }
+.screen.on { display: block; }
+
+.appbar { display: flex; justify-content: space-between; align-items: center; padding: 22px 4px 4px; }
+.appbar h2 { font: 400 34px/1 var(--f-serif); margin: 0; }
+.appbar .icons { display: flex; gap: 6px; }
+.icon-btn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--p-ink); }
+.icon-btn:hover { background: var(--p-card); }
+.icon-btn svg { width: 22px; height: 22px; }
+.back { display: flex; align-items: center; gap: 10px; padding: 20px 0 6px; }
+.back h2 { font: 400 28px/1 var(--f-serif); margin: 0; }
+
+.label { font: 400 13px var(--f-body); color: var(--p-muted); margin: 22px 4px 8px; }
+
+/* Aperçu de la matrice 13×13 */
+.hero { display: grid; justify-items: center; gap: 12px; padding: 18px 0 4px; }
+.matrix { display: grid; grid-template-columns: repeat(13, 1fr); gap: 3px; width: 190px; aspect-ratio: 1; padding: 14px; border-radius: 50%; background: #0A0A0A; box-shadow: inset 0 0 0 1px #1E1E1E; }
+.matrix i { border-radius: 50%; background: #1C1C1C; }
+.matrix i.on { background: #F4F4F0; box-shadow: 0 0 6px rgba(255,255,255,.35); }
+.matrix i.off { visibility: hidden; }
+.matrix.small { width: 44px; padding: 4px; gap: 1px; }
+.matrix.small i.on { box-shadow: none; }
+.hero .now { font: 500 13px var(--f-body); color: var(--p-muted); }
+.hero .now b { color: var(--p-ink); font-weight: 500; }
+
+/* Tuiles façon réglages Glyph : icône en haut à gauche, interrupteur en haut à droite */
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tile { background: var(--p-card); border-radius: 22px; padding: 14px; min-height: 128px; display: flex; flex-direction: column; justify-content: space-between; text-align: left; position: relative; }
+.tile.wide { grid-column: span 2; min-height: 0; flex-direction: row; align-items: center; gap: 12px; }
+.tile .top { display: flex; justify-content: space-between; align-items: flex-start; }
+.tile .name { font: 500 15px/1.25 var(--f-body); margin-top: 12px; }
+.tile .sub { font: 400 12px/1.3 var(--f-body); color: var(--p-muted); margin-top: 2px; }
+.tile.dim .matrix { opacity: .45; }
+.tile.dim .name { color: #C9C9C9; }
+
+/* Interrupteur Nothing */
+.sw { width: 44px; height: 26px; border-radius: 999px; background: #3A3A3A; position: relative; flex: none; transition: background .2s; }
+.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #9A9A9A; transition: transform .2s, background .2s; }
+.sw[aria-checked="true"] { background: #E8E8E8; }
+.sw[aria-checked="true"]::after { transform: translateX(18px); background: #111; }
+
+/* Lignes de liste */
+.list { background: var(--p-card); border-radius: 22px; overflow: hidden; }
+.row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; width: 100%; text-align: left; }
+.row + .row { border-top: 1px solid var(--p-line); }
+.row .txt { flex: 1; min-width: 0; }
+.row .t { font: 500 15px/1.3 var(--f-body); }
+.row .s { font: 400 12px/1.3 var(--f-body); color: var(--p-muted); margin-top: 2px; }
+.row .chev { color: var(--p-muted); }
+.row .ic { width: 22px; color: var(--p-ink); display: grid; place-items: center; }
+.row .ic svg { width: 20px; height: 20px; }
+.badge { font: 500 11px var(--f-mono); color: var(--p-red); }
+
+/* Règles */
+.rule { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--p-card); border-radius: 22px; margin-bottom: 8px; }
+.rule .when { font: 500 11px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--p-muted); }
+.rule .what { font: 500 15px/1.3 var(--f-body); margin-top: 2px; }
+.rule .txt { flex: 1; min-width: 0; }
+.rule .num { font: 700 18px var(--f-dot); color: var(--p-muted); width: 16px; text-align: center; }
+.rule.off .what, .rule.off .matrix { opacity: .45; }
+.move { display: none; flex-direction: column; }
+.move button { width: 28px; height: 22px; color: var(--p-ink); }
+.move button:disabled { opacity: .25; cursor: default; }
+.reorder .move { display: flex; }
+.reorder .sw { display: none; }
+.ghost-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 14px; border-radius: 999px; border: 1px solid #3A3A3A; font: 500 15px var(--f-body); margin-top: 6px; }
+.pill-btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 999px; background: #F2F2F2; color: #111; font: 500 15px var(--f-body); }
+.pill-btn.dark { background: var(--p-card-2); color: var(--p-ink); }
+.text-btn { font: 500 13px var(--f-body); color: var(--p-muted); padding: 6px 4px; }
+
+/* Segmenté (choix de style) */
+.seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.seg button { background: var(--p-card); border-radius: 16px; padding: 10px 4px 8px; display: grid; justify-items: center; gap: 6px; font: 400 11px var(--f-body); color: var(--p-muted); border: 1px solid transparent; }
+.seg button[aria-pressed="true"] { border-color: #EDEDED; color: var(--p-ink); }
+
+/* Dessins */
+.designs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.design { background: var(--p-card); border-radius: 18px; padding: 10px; display: grid; justify-items: center; gap: 8px; font: 400 12px var(--f-body); color: var(--p-muted); }
+.design .matrix.small { width: 64px; }
+.empty { display: grid; justify-items: center; text-align: center; gap: 14px; padding: 60px 10px 20px; }
+.empty .big { font: 900 44px/1 var(--f-dot); color: #3A3A3A; letter-spacing: 2px; }
+.empty p { margin: 0; color: var(--p-muted); font-size: 14px; }
+
+/* Barre de navigation flottante, icônes seules (comme Glyph) */
+.nav { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: #1E1E1E; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+.nav button { width: 52px; height: 44px; border-radius: 999px; display: grid; place-items: center; color: #BDBDBD; }
+.nav button svg { width: 22px; height: 22px; }
+.nav button[aria-current="page"] { background: #F2F2F2; color: #111; }
+.home-ind { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 110px; height: 4px; border-radius: 9px; background: #DADADA; }
+
+/* Accueil : une seule page */
+.onb { padding-top: 40px; display: grid; gap: 18px; }
+.onb h2 { font: 400 40px/1.05 var(--f-serif); margin: 0; }
+.onb p { margin: 0; color: var(--p-muted); }
+.check { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.check + .check { border-top: 1px solid var(--p-line); }
+.check .dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #666; flex: none; }
+.check.ok .dot { background: #EDEDED; border-color: #EDEDED; }
+.check .t { flex: 1; font-weight: 500; }
+.check .act { font: 500 13px var(--f-body); color: var(--p-ink); background: var(--p-card-2); padding: 6px 12px; border-radius: 999px; }
+
+/* ---------- Panneau des notes ---------- */
+.notes { display: grid; gap: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; }
+.card h3 { margin: 0 0 10px; font: 500 12px var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.card ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.card li { max-width: 70ch; }
+.card .was { color: var(--muted); }
+.legend { font-size: 13px; color: var(--muted); margin: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>GlyphWorks perso — maquette v7</h1>
+    <p>Même fonctionnement que la v6, mais avec l'allure d'une appli Nothing : moins de texte, des tuiles, une barre en icônes et aucun tutoriel qui s'ouvre tout seul. Choisis un écran au-dessus du téléphone ; tout est cliquable.</p>
+  </header>
+
+  <div class="stage">
+    <div>
+      <div class="picker" role="group" aria-label="Écran affiché">
+        <button data-go="toys" aria-pressed="true">Jouets</button>
+        <button data-go="toy">Réglages d'un jouet</button>
+        <button data-go="designs">Dessins</button>
+        <button data-go="rules">Règles</button>
+        <button data-go="settings">Paramètres</button>
+        <button data-go="onboarding">Premier lancement</button>
+      </div>
+
+      <div class="phone" id="phone">
+        <div class="status"><span>12:34</span><span>▲ ◢ ▮</span></div>
+
+        <!-- ===== JOUETS ===== -->
+        <section class="screen on" data-screen="toys" aria-label="Jouets">
+          <div class="appbar"><h2>Jouets</h2>
+            <div class="icons"><button class="icon-btn" data-go="settings" aria-label="Paramètres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button></div>
+          </div>
+          <div class="hero">
+            <div class="matrix" id="hero-matrix" aria-label="Aperçu de la matrice"></div>
+            <div class="now">Sur la matrice : <b id="hero-name">Horloge</b></div>
+          </div>
+          <div class="label">Actifs</div>
+          <div class="grid" id="grid-on"></div>
+          <div class="label">Autres jouets</div>
+          <div class="grid" id="grid-off"></div>
+        </section>
+
+        <!-- ===== RÉGLAGES D'UN JOUET ===== -->
+        <section class="screen" data-screen="toy" aria-label="Réglages du jouet">
+          <div class="back"><button class="icon-btn" data-go="toys" aria-label="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="toy-title">Horloge</h2></div>
+          <div class="hero"><div class="matrix" id="toy-matrix"></div></div>
+          <div class="list" style="margin-top:14px">
+            <div class="row"><div class="txt"><div class="t">Actif</div></div><button class="sw" role="switch" aria-checked="true" aria-label="Jouet actif"></button></div>
+            <button class="row"><div class="txt"><div class="t">Afficher maintenant</div></div><span class="chev">›</span></button>
+          </div>
+          <div class="label">Style</div>
+          <div class="seg" id="clock-seg">
+            <button aria-pressed="true" data-style="digits"><span class="matrix small" data-mini="digits"></span>Chiffres</button>
+            <button aria-pressed="false" data-style="bar"><span class="matrix small" data-mini="bar"></span>+ barre</button>
+            <button aria-pressed="false" data-style="ring"><span class="matrix small" data-mini="ring"></span>+ anneau</button>
+            <button aria-pressed="false" data-style="analog"><span class="matrix small" data-mini="analog"></span>Aiguilles</button>
+          </div>
+          <div class="list" style="margin-top:8px">
+            <div class="row"><div class="txt"><div class="t">Format 12 heures</div></div><button class="sw" role="switch" aria-checked="false" aria-label="Format 12 heures"></button></div>
+          </div>
+          <div class="label">Quand l'afficher</div>
+          <div class="list">
+            <div class="row"><div class="txt"><div class="t">Retourné</div><div class="s">Tant qu'il est retourné</div></div><button class="sw" role="switch" aria-checked="true" aria-label="Règle Retourné"></button></div>
+            <button class="row" data-go="rules"><div class="txt"><div class="t">Ajouter une règle</div></div><span class="chev">+</span></button>
+          </div>
+        </section>
+
+        <!-- ===== DESSINS ===== -->
+        <section class="screen" data-screen="designs" aria-label="Dessins">
+          <div class="appbar"><h2>Dessins</h2>
+            <div class="icons">
+              <button class="icon-btn" aria-label="Nouveau dessin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg></button>
+              <button class="icon-btn" data-go="settings" aria-label="Paramètres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
+            </div>
+          </div>
+          <div id="designs-empty" class="empty">
+            <div class="big">· · ·</div>
+            <p>Aucun dessin pour l'instant.</p>
+            <button class="pill-btn" id="add-sample">+ Nouveau dessin</button>
+            <button class="text-btn">Importer une photo, un GIF ou un fichier</button>
+          </div>
+          <div id="designs-full" hidden>
+            <div class="designs" id="designs-grid"></div>
+            <button class="ghost-btn" style="margin-top:14px">Importer…</button>
+          </div>
+        </section>
+
+        <!-- ===== RÈGLES ===== -->
+        <section class="screen" data-screen="rules" aria-label="Règles">
+          <div class="appbar"><h2>Règles</h2>
+            <div class="icons"><button class="icon-btn" data-go="settings" aria-label="Paramètres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin:16px 4px 8px">
+            <span class="label" style="margin:0">La première passe devant</span>
+            <button class="text-btn" id="reorder-btn">Modifier l'ordre</button>
+          </div>
+          <div id="rules-list"></div>
+          <button class="ghost-btn">+ Nouvelle règle</button>
+        </section>
+
+        <!-- ===== PARAMÈTRES ===== -->
+        <section class="screen" data-screen="settings" aria-label="Paramètres">
+          <div class="back"><button class="icon-btn" data-back aria-label="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Paramètres</h2></div>
+          <div class="list" style="margin-top:12px">
+            <button class="row"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><div class="txt"><div class="t">Autorisations</div><div class="s">3 sur 6 accordées</div></div><span class="badge">3 à faire</span><span class="chev">›</span></button>
+          </div>
+          <div class="label">Matrice</div>
+          <div class="list">
+            <div class="row"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg></span><div class="txt"><div class="t">Luminosité</div><input type="range" value="85" aria-label="Luminosité" style="width:100%;accent-color:#EDEDED"></div></div>
+            <div class="row"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg></span><div class="txt"><div class="t">Format 12 heures</div></div><button class="sw" role="switch" aria-checked="false" aria-label="Format 12 heures"></button></div>
+          </div>
+          <div class="label">Touche Essential</div>
+          <div class="list">
+            <div class="row"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v2"/></svg></span><div class="txt"><div class="t">Piloter les jouets</div><div class="s">1 appui : action · 2 appuis : jouet suivant</div></div><button class="sw" role="switch" aria-checked="true" aria-label="Piloter les jouets avec la touche"></button></div>
+            <div class="row"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 7h14M5 12h14M5 17h9"/></svg></span><div class="txt"><div class="t">Mode menu</div></div><button class="sw" role="switch" aria-checked="false" aria-label="Mode menu"></button></div>
+          </div>
+          <div class="label">Plus</div>
+          <div class="list">
+            <button class="row"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/></svg></span><div class="txt"><div class="t">Aide</div></div><span class="chev">›</span></button>
+            <button class="row"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="6" r="1.6"/><circle cx="12" cy="6" r="1.6"/><circle cx="18" cy="6" r="1.6"/><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg></span><div class="txt"><div class="t">À propos</div></div><span class="s" style="color:#8E8E8E;font-size:12px">v3.5.0</span><span class="chev">›</span></button>
+          </div>
+        </section>
+
+        <!-- ===== PREMIER LANCEMENT ===== -->
+        <section class="screen" data-screen="onboarding" aria-label="Premier lancement">
+          <div class="onb">
+            <div class="matrix" id="onb-matrix" style="width:150px"></div>
+            <h2>GlyphWorks perso</h2>
+            <p>Des jouets pour la matrice, tes dessins et des règles pour les afficher tout seuls.</p>
+            <div class="list">
+              <div class="check ok"><span class="dot"></span><span class="t">Jouet Glyph actif</span><span class="s" style="color:#8E8E8E;font-size:12px">Fait</span></div>
+              <div class="check"><span class="dot"></span><span class="t">Touche Essential</span><button class="act">Activer</button></div>
+              <div class="check"><span class="dot"></span><span class="t">Notifications</span><button class="act">Autoriser</button></div>
+            </div>
+            <p style="font-size:13px">Les autres autorisations sont demandées seulement quand un jouet en a besoin.</p>
+            <button class="pill-btn" data-go="toys" style="justify-self:end">C'est parti</button>
+          </div>
+        </section>
+
+        <nav class="nav" id="nav" aria-label="Navigation">
+          <button data-go="toys" aria-current="page" aria-label="Jouets"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="8" r="2"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/><circle cx="16" cy="16" r="2"/><circle cx="12" cy="12" r="2"/></svg></button>
+          <button data-go="designs" aria-label="Dessins"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/></svg></button>
+          <button data-go="rules" aria-label="Règles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M13 2L5 14h6l-1 8 8-12h-6l1-8z"/></svg></button>
+        </nav>
+        <div class="home-ind"></div>
+      </div>
+    </div>
+
+    <!-- ===== NOTES ===== -->
+    <aside class="notes">
+      <div class="card">
+        <h3>Ce qui change</h3>
+        <ul>
+          <li><b>Jouets</b> : au lieu de la photo du téléphone et du carrousel, une matrice qui montre le jouet affiché, puis des tuiles en deux colonnes (« Actifs » et « Autres jouets ») avec un interrupteur, comme dans les réglages Glyph. <span class="was">Avant : description, « Actif sur la matrice », « Lancer », « Réglages du jouet ».</span></li>
+          <li><b>Réglages d'un jouet</b> : une vraie page, plus une fenêtre. Choix du style avec un aperçu, et en français (« Chiffres », « Aiguilles »). <span class="was">Avant : « Plain digits », « Analog »…</span></li>
+          <li><b>Dessins</b> : le « + » passe en haut. L'écran vide tient en une phrase. <span class="was">Avant : un bouton rond rouge, deux fenêtres « Voir la démo ? » puis « Pas de souci ».</span></li>
+          <li><b>Règles</b> : une ligne par règle. Les flèches n'apparaissent qu'avec « Modifier l'ordre ». <span class="was">Avant : deux paragraphes d'explication et des flèches partout.</span></li>
+          <li><b>Paramètres</b> : les 9 autorisations tiennent en une ligne « Autorisations · 3 à faire ». Les 4 tutoriels deviennent une ligne « Aide ». <span class="was">Avant : chaque réglage avait 2 à 4 lignes d'explication.</span></li>
+          <li><b>Premier lancement</b> : une page au lieu de cinq. Les autres autorisations ne sont demandées que quand un jouet en a besoin.</li>
+          <li><b>Barre du bas</b> : des icônes seules dans une pilule, comme dans l'appli Glyph.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Règle de style</h3>
+        <ul>
+          <li>Un titre, une ligne de détail au maximum. Les explications vont dans « Aide ».</li>
+          <li>Aucune fenêtre ne s'ouvre sans que tu l'aies demandée.</li>
+          <li>Noir, gris, blanc. Le rouge seulement pour ce qui demande ton attention.</li>
+          <li>Les chiffres et les icônes en points, comme sur la matrice.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Pas encore traité</h3>
+        <ul>
+          <li>Le fonctionnement (règles, déclencheurs, éditeur de dessin) ne change pas. On le retravaille à l'étape suivante, comme tu l'as demandé.</li>
+          <li>Les polices sont des remplaçants proches : la police à empattements de Nothing (NType) n'est pas disponible ici, mais l'appli l'utilise déjà.</li>
+        </ul>
+      </div>
+      <p class="legend">Maquette v7 — fichier <code>mockups/glyphworks-app-v7.html</code>. La v6 reste la référence du fonctionnement.</p>
+    </aside>
+  </div>
+</div>
+
+<script>
+// ---------- Petits dessins 13×13 (1 = allumé) ----------
+const N = 13;
+function disc(r, c) { const d = Math.hypot(r - 6, c - 6); return d <= 6.6; }
+function blank() { return Array.from({ length: N }, () => Array(N).fill(0)); }
+const FONT = { // chiffres 3×5
+  0: ["111","101","101","101","111"], 1: ["010","110","010","010","111"], 2: ["111","001","111","100","111"],
+  3: ["111","001","111","001","111"], 4: ["101","101","111","001","001"], 5: ["111","100","111","001","111"],
+  6: ["111","100","111","101","111"], 7: ["111","001","001","001","001"], 8: ["111","101","111","101","111"], 9: ["111","101","111","001","111"],
+};
+function put(g, digit, r0, c0) { FONT[digit].forEach((row, r) => [...row].forEach((v, c) => { if (v === "1") g[r0 + r][c0 + c] = 1; })); }
+const ART = {
+  clock(style = "digits") {
+    const g = blank();
+    if (style === "analog") { for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const d = Math.hypot(r - 6, c - 6); if (d > 5.4 && d <= 6.4) g[r][c] = 1; } for (let i = 1; i <= 4; i++) g[6 - i][6] = 1; for (let i = 1; i <= 3; i++) g[6][6 + i] = 1; g[6][6] = 1; return g; }
+    put(g, 1, 1, 3); put(g, 2, 1, 7); put(g, 3, 7, 3); put(g, 4, 7, 7);
+    if (style === "bar") for (let c = 3; c <= 9; c++) g[12][c] = c <= 7 ? 1 : 0;
+    if (style === "ring") for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const d = Math.hypot(r - 6, c - 6); if (d > 6 && d <= 6.6 && c >= 6) g[r][c] = 1; }
+    return g;
+  },
+  weather() { const g = blank(); [[3,"0001110000000"],[4,"0011111000000"],[5,"0111111111000"],[6,"1111111111100"],[7,"1111111111110"],[8,"0111111111100"]].forEach(([r, row]) => [...row].forEach((v, c) => { if (v === "1") g[r + 1][c] = 1; })); return g; },
+  battery() { const g = blank(); for (let c = 2; c <= 10; c++) { g[4][c] = 1; g[8][c] = 1; } for (let r = 4; r <= 8; r++) { g[r][2] = 1; g[r][10] = 1; } g[5][11] = g[6][11] = g[7][11] = 1; for (let r = 5; r <= 7; r++) for (let c = 3; c <= 7; c++) g[r][c] = 1; return g; },
+  eyes() { const g = blank(); [[3,3],[3,8]].forEach(([r0, c0]) => { for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) g[r0 + r][c0 + c] = (r === 0 || r === 4) && c === 1 ? 1 : (r > 0 && r < 4) ? 1 : 0; g[r0 + 2][c0 + 1] = 0; }); return g; },
+  dice() { const g = blank(); [[3,3],[3,9],[6,6],[9,3],[9,9]].forEach(([r, c]) => { g[r][c] = g[r][c - 1] = g[r - 1][c] = g[r - 1][c - 1] = 1; }); return g; },
+  compass() { const g = blank(); for (let i = 0; i < 6; i++) { g[1 + i][6] = 1; } g[2][5] = g[2][7] = 1; g[6][6] = 1; for (let i = 7; i < 11; i++) if (i % 2) g[i][6] = 1; return g; },
+  moon() { const g = blank(); for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const a = Math.hypot(r - 6, c - 6) <= 4.6, b = Math.hypot(r - 5, c - 8) <= 4; if (a && !b) g[r][c] = 1; } return g; },
+  timer() { const g = blank(); put(g, 0, 4, 2); put(g, 5, 4, 8); g[5][6] = g[7][6] = 1; return g; },
+  notif() { const g = blank(); for (let c = 2; c <= 10; c++) { g[3][c] = 1; g[9][c] = 1; } for (let r = 3; r <= 9; r++) { g[r][2] = 1; g[r][10] = 1; } for (let i = 0; i < 4; i++) { g[4 + i][3 + i] = 1; g[4 + i][9 - i] = 1; } return g; },
+  visual() { const g = blank(); [3,6,9,5,8,4,7].forEach((h, i) => { for (let r = 0; r < h; r++) g[12 - r - 1][3 + i] = 1; }); return g; },
+  blank() { return blank(); },
+  heart() { const g = blank(); ["0110001100000","1111011110000","1111111110000","0111111100000","0011111000000","0001110000000","0000100000000"].forEach((row, r) => [...row].forEach((v, c) => { if (v === "1") g[r + 3][c + 2] = 1; })); return g; },
+  smile() { const g = blank(); for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const d = Math.hypot(r - 6, c - 6); if (d > 5.2 && d <= 6.2) g[r][c] = 1; } g[4][4] = g[4][8] = 1; [[8,4],[9,5],[9,6],[9,7],[8,8]].forEach(([r, c]) => g[r][c] = 1); return g; },
+};
+function drawMatrix(el, grid) {
+  el.innerHTML = "";
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const i = document.createElement("i");
+    if (!disc(r, c)) i.className = "off"; else if (grid[r][c]) i.className = "on";
+    el.appendChild(i);
+  }
+}
+function mini(grid) { const m = document.createElement("span"); m.className = "matrix small"; drawMatrix(m, grid); return m; }
+
+// ---------- Jouets ----------
+const TOYS = [
+  { id: "clock", name: "Horloge", sub: "Chiffres", on: true },
+  { id: "weather", name: "Météo", sub: "Icône et température", on: true },
+  { id: "blank", name: "Matrice éteinte", sub: "Seules les règles l'allument", on: false },
+  { id: "battery", name: "Batterie", sub: "Niveau de charge", on: false },
+  { id: "eyes", name: "Yeux", sub: "Regardent autour", on: false },
+  { id: "dice", name: "Dé", sub: "Touche : lancer", on: false },
+  { id: "compass", name: "Boussole", sub: "Le nord", on: false },
+  { id: "moon", name: "Lune", sub: "Phase du jour", on: false },
+  { id: "timer", name: "Minuteur", sub: "Touche : démarrer", on: false },
+  { id: "notif", name: "Notifications", sub: "Nombre en attente", on: false },
+  { id: "visual", name: "Visualiseur", sub: "Suit la musique", on: false },
+];
+let current = "clock";
+let clockStyle = "digits";
+const art = id => id === "clock" ? ART.clock(clockStyle) : ART[id]();
+
+function renderToys() {
+  const on = document.getElementById("grid-on"), off = document.getElementById("grid-off");
+  on.innerHTML = ""; off.innerHTML = "";
+  TOYS.forEach(t => {
+    const tile = document.createElement("div");
+    tile.className = "tile" + (t.on ? "" : " dim");
+    tile.tabIndex = 0; tile.setAttribute("role", "button"); tile.setAttribute("aria-label", t.name + ", ouvrir les réglages");
+    const top = document.createElement("div"); top.className = "top";
+    top.appendChild(mini(art(t.id)));
+    const sw = document.createElement("button"); sw.className = "sw"; sw.setAttribute("role", "switch");
+    sw.setAttribute("aria-checked", t.on); sw.setAttribute("aria-label", (t.on ? "Désactiver " : "Activer ") + t.name);
+    sw.addEventListener("click", e => { e.stopPropagation(); t.on = !t.on; if (!t.on && current === t.id) current = (TOYS.find(x => x.on) || { id: "blank" }).id; if (t.on) current = t.id; renderToys(); });
+    top.appendChild(sw);
+    const name = document.createElement("div"); name.className = "name"; name.textContent = t.name;
+    const sub = document.createElement("div"); sub.className = "sub"; sub.textContent = t.sub;
+    const body = document.createElement("div"); body.append(name, sub);
+    tile.append(top, body);
+    const open = () => openToy(t);
+    tile.addEventListener("click", open);
+    tile.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+    (t.on ? on : off).appendChild(tile);
+  });
+  if (!on.children.length) { const p = document.createElement("div"); p.className = "sub"; p.style.cssText = "grid-column:span 2;padding:8px 4px;color:#8E8E8E"; p.textContent = "Aucun jouet actif : la matrice reste éteinte."; on.appendChild(p); }
+  drawMatrix(document.getElementById("hero-matrix"), art(current));
+  document.getElementById("hero-name").textContent = (TOYS.find(t => t.id === current) || {}).name || "Matrice éteinte";
+}
+function openToy(t) {
+  document.getElementById("toy-title").textContent = t.name;
+  drawMatrix(document.getElementById("toy-matrix"), art(t.id));
+  show("toy");
+}
+document.querySelectorAll("#clock-seg button").forEach(b => {
+  drawMatrix(b.querySelector(".matrix"), ART.clock(b.dataset.style));
+  b.addEventListener("click", () => {
+    clockStyle = b.dataset.style;
+    document.querySelectorAll("#clock-seg button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    drawMatrix(document.getElementById("toy-matrix"), ART.clock(clockStyle));
+    TOYS[0].sub = { digits: "Chiffres", bar: "Chiffres + barre", ring: "Chiffres + anneau", analog: "Aiguilles" }[clockStyle];
+    renderToys();
+  });
+});
+
+// ---------- Règles ----------
+const RULES = [
+  { when: "Deux tapes au dos", what: "Météo · 10 s", toy: "weather", on: true },
+  { when: "Chaque jour à 8 h", what: "Météo · 30 s", toy: "weather", on: true },
+  { when: "En charge", what: "Batterie · tant qu'il charge", toy: "battery", on: false },
+  { when: "Retourné", what: "Horloge · tant qu'il est retourné", toy: "clock", on: true },
+];
+function renderRules() {
+  const list = document.getElementById("rules-list"); list.innerHTML = "";
+  RULES.forEach((r, i) => {
+    const row = document.createElement("div"); row.className = "rule" + (r.on ? "" : " off");
+    const move = document.createElement("div"); move.className = "move";
+    const up = document.createElement("button"); up.textContent = "▲"; up.setAttribute("aria-label", "Monter " + r.when); up.disabled = i === 0;
+    const dn = document.createElement("button"); dn.textContent = "▼"; dn.setAttribute("aria-label", "Descendre " + r.when); dn.disabled = i === RULES.length - 1;
+    up.onclick = () => { [RULES[i - 1], RULES[i]] = [RULES[i], RULES[i - 1]]; renderRules(); };
+    dn.onclick = () => { [RULES[i + 1], RULES[i]] = [RULES[i], RULES[i + 1]]; renderRules(); };
+    move.append(up, dn);
+    const num = document.createElement("span"); num.className = "num"; num.textContent = i + 1;
+    const txt = document.createElement("div"); txt.className = "txt";
+    txt.innerHTML = `<div class="when"></div><div class="what"></div>`;
+    txt.querySelector(".when").textContent = r.when; txt.querySelector(".what").textContent = r.what;
+    const sw = document.createElement("button"); sw.className = "sw"; sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", r.on); sw.setAttribute("aria-label", "Règle " + r.when);
+    sw.onclick = () => { r.on = !r.on; renderRules(); };
+    row.append(move, num, mini(art(r.toy)), txt, sw);
+    list.appendChild(row);
+  });
+}
+document.getElementById("reorder-btn").addEventListener("click", e => {
+  const l = document.getElementById("rules-list"); const on = l.classList.toggle("reorder");
+  e.target.textContent = on ? "Terminé" : "Modifier l'ordre";
+});
+
+// ---------- Dessins ----------
+document.getElementById("add-sample").addEventListener("click", () => {
+  document.getElementById("designs-empty").hidden = true; document.getElementById("designs-full").hidden = false;
+  const g = document.getElementById("designs-grid"); g.innerHTML = "";
+  [["Cœur", "heart"], ["Sourire", "smile"], ["Lune", "moon"]].forEach(([n, a]) => {
+    const d = document.createElement("button"); d.className = "design"; d.append(mini(ART[a]())); d.append(n); g.appendChild(d);
+  });
+});
+
+// ---------- Navigation ----------
+let navStack = ["toys"];
+function show(name, push = true) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.dataset.screen === name));
+  document.querySelectorAll(".picker button").forEach(b => b.setAttribute("aria-pressed", b.dataset.go === name));
+  const tab = ["toys", "designs", "rules"].includes(name) ? name : null;
+  document.getElementById("nav").style.display = (name === "onboarding" || name === "settings" || name === "toy") ? "none" : "flex";
+  document.querySelectorAll("#nav button").forEach(b => { if (b.dataset.go === tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  if (push && navStack[navStack.length - 1] !== name) navStack.push(name);
+  document.querySelector(`.screen[data-screen="${name}"]`).scrollTop = 0;
+}
+document.addEventListener("click", e => {
+  const go = e.target.closest("[data-go]"); if (go) { if (go.dataset.go === "toy") openToy(TOYS[0]); else show(go.dataset.go); return; }
+  if (e.target.closest("[data-back]")) { navStack.pop(); show(navStack[navStack.length - 1] || "toys", false); return; }
+  const sw = e.target.closest(".sw:not([data-bound])");
+  if (sw && !sw.onclick && !sw.closest(".tile")) sw.setAttribute("aria-checked", sw.getAttribute("aria-checked") !== "true");
+});
+
+drawMatrix(document.getElementById("onb-matrix"), ART.smile());
+renderToys(); renderRules();
+</script>
+</body>
+</html>
