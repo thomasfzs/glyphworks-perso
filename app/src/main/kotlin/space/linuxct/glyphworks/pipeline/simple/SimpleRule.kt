@@ -44,6 +44,8 @@ data class SimpleRule(
     val projectId: String get() = PROJECT_PREFIX + id
     val triggerKey: String get() = TRIGGER_PREFIX + id
     val action: String? get() = if (withAction) SimpleShow.ACTIONS[show] else null
+    /** Shown only while the phone lies face down (a double tap with that option). */
+    val faceDownOnly: Boolean get() = trigger == SimpleTrigger.DOUBLE_TAP && onlyFaceDown
 
     /** Repairs combinations the editor can produce while the user is switching options. */
     fun normalized(): SimpleRule {
@@ -201,8 +203,14 @@ object SimpleRuleCompiler {
             )
         }
         if (rule.holdsWhileActive || rule.durationMs <= 0) return display
+        // "Only face down": the same condition as the Face down trigger, and it ends the moment the
+        // phone is lifted, even halfway through the duration or the intro.
+        val wait = if (rule.faceDownOnly) Block(op = "flow.waitUntil", arguments = mapOf(
+            "condition" to op("equal", Expression.input(SimpleTrigger.FACE_DOWN.input), Expression.bool(false)),
+            "timeout" to Expression.ms(rule.durationMs),
+        )) else Block(op = "flow.wait", arguments = mapOf("duration" to Expression.ms(rule.durationMs)))
         return display + listOf(
-            Block(op = "flow.wait", arguments = mapOf("duration" to Expression.ms(rule.durationMs))),
+            wait,
             Block(op = "display.release", arguments = mapOf("slot" to Expression.str(SLOT))),
         )
     }

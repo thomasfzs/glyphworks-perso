@@ -196,9 +196,19 @@ class PipelineInputs(private val app: Context, private val ports: Ports) : Senso
             if (gravity != null && gravity.size >= 3) {
                 numeric("orientation.pitch", InclineMath.pitchDegrees(gravity[1], gravity[2])); numeric("orientation.roll", InclineMath.rollDegrees(gravity[0], gravity[2]))
                 val z = gravity[2]
-                val candidate = when { z < -7.5f -> -1; z > 7.5f -> 1; kotlin.math.abs(z) < 6f -> 0; else -> orientation }
+                // Face down means nearly flat, screen down: within about 27° of flat to start, and it
+                // ends as soon as the phone tilts past about 32°, without the 200 ms settling, so
+                // whatever a face-down rule shows goes off the moment the phone is lifted.
+                val candidate = when {
+                    z < FACE_DOWN_Z -> -1
+                    orientation == -1 && z < FACE_DOWN_LEAVE_Z -> -1
+                    z > 7.5f -> 1
+                    kotlin.math.abs(z) < 6f -> 0
+                    orientation == -1 -> 0
+                    else -> orientation
+                }
                 if (candidate != orientationCandidate) { orientationCandidate = candidate; orientationAt = now }
-                if (now - orientationAt >= 200) { orientation = candidate; orientationKnown = true }
+                if (now - orientationAt >= 200 || (orientation == -1 && candidate != -1)) { orientation = candidate; orientationKnown = true }
                 values["orientation.faceDown"] = if (orientationKnown) boolean(orientation == -1) else Value.Unavailable()
                 values["orientation.faceUp"] = if (orientationKnown) boolean(orientation == 1) else Value.Unavailable()
                 values["orientation.edge"] = if (orientationKnown) boolean(orientation == 0) else Value.Unavailable()
@@ -226,7 +236,9 @@ class PipelineInputs(private val app: Context, private val ports: Ports) : Senso
 
     private companion object {
         /** Same threshold as orientation.faceDown: gravity below this on z means screen down. */
-        const val FACE_DOWN_Z = -7.5f
+        const val FACE_DOWN_Z = -8.75f
+        /** Leaving face down: a little tilt is allowed (a hand, an uneven table), not more. */
+        const val FACE_DOWN_LEAVE_Z = -8.3f
         const val Z_SMOOTHING = 0.05f
         val WATCHED = listOf("orientation.faceDown", "battery.plugged", "music.app", "screen.on", "device.locked")
         const val TAP_SAMPLING_US = 5_000

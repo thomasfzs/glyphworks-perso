@@ -117,6 +117,21 @@ class SimpleRuleCompilerTest {
         runtime.close()
     }
 
+    @Test fun `a face down only tap rule goes off the moment the phone is lifted`() {
+        val host = Host()
+        val tap = PipelineRuntime(SimpleRuleCompiler.compile(SimpleRule(id = "t", trigger = SimpleTrigger.DOUBLE_TAP, show = "eyes", durationMs = 10_000, onlyFaceDown = true), "Tap"), host)
+        host.input["orientation.faceDown"] = boolean(true)
+        tap.start(); host.step(tap, 50)
+        tap.dispatch(PipelineEvent("tap.double", mapOf("faceDown" to boolean(true)))); host.step(tap, 50)
+        assertTrue(tap.hasDisplay())
+        host.step(tap, 2_000)
+        assertTrue("still face down: still shown", tap.hasDisplay())
+        host.input["orientation.faceDown"] = boolean(false); host.step(tap, 50)
+        assertFalse("lifted: off at once", tap.hasDisplay())
+        assertTrue(host.errors.toString(), host.errors.isEmpty())
+        tap.close()
+    }
+
     @Test fun `double tap only counts face down and shows over the face down clock`() {
         val host = Host()
         val defaults = SimpleRule.defaults()
