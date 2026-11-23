@@ -46,7 +46,7 @@ class OpenMeteoClient(
                 conn.instanceFollowRedirects = false
                 conn.useCaches = false
                 conn.setRequestProperty("Accept", "application/json")
-                conn.setRequestProperty("User-Agent", "GlyphWorks/${BuildConfig.VERSION_NAME} (+https://github.com/linuxct/glyphworks)")
+                conn.setRequestProperty("User-Agent", "GlyphWorks-perso/${BuildConfig.VERSION_NAME}")
                 if (cancelled) return WeatherFetchResult.Failure()
                 val status = conn.responseCode
                 if (status != 200) {

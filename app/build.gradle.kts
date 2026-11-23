@@ -19,7 +19,8 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "space.linuxct.glyphworks"
+        // Own application id: this personal build is separate from linuxct's app and can sit beside it.
+        applicationId = "io.github.thomasfzs.glyphworks"
         minSdk = 33
         targetSdk = 37
         versionCode = 29
@@ -70,33 +71,6 @@ android {
         }
     }
 
-    // ---------- distribution flavours ----------
-    //
-    // The Play build excludes the design assistant and update checker from the APK.
-    // Their code and strings belong only to the GitHub source set, not behind a
-    // runtime switch. Weather is a common feature from 3.3.0 onward, so INTERNET
-    // is now in the common manifest and both flavours disclose weather requests.
-    // Store declarations must describe the actual data flows of the built version.
-    //
-    // So `ai/`, `core/ai/`, `update/` and the three AI dialogs live in
-    // `src/github/`, never in `src/main/`, and the two flavours agree only on a
-    // seam — see `ui/OptionalFeatures.kt`, which exists twice with identical
-    // signatures. Nothing checks that the two agree except building both, which
-    // is why CI does.
-    //
-    // AGP names variants <flavour><BuildType>: githubDebug, githubRelease,
-    // playDebug, playRelease. `github` is the default for local work.
-    flavorDimensions += "distribution"
-    productFlavors {
-        create("github") {
-            dimension = "distribution"
-            isDefault = true
-        }
-        create("play") {
-            dimension = "distribution"
-        }
-    }
-
     buildFeatures {
         buildConfig = true
         compose = true
@@ -142,12 +116,6 @@ dependencies {
     implementation("androidx.compose.material:material-icons-core:1.7.8")
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
-    // WorkManager exists for ONE thing: the update checker's daily job. The Play
-    // build has no update checker, so it does not get the library either —
-    // `implementation` would leave it in that APK doing nothing, and `App`'s
-    // `Configuration.Provider` (plus the manifest's WorkManagerInitializer
-    // removal, which exists for Direct Boot) is github-only for the same reason.
-    "githubImplementation"("androidx.work:work-runtime-ktx:2.10.0")
     // The only non-AndroidX/Compose runtime dependency in the project, and it earns
     // its place: the design format is a published interchange format, so hand-rolled
     // org.json parsing (as update/UpdateChecker does for a three-field API response)

@@ -57,14 +57,14 @@ Je suis Thomas. Réponds-moi toujours en français. On reprend un projet commenc
 - Textes : `res/values(-fr)/strings_simple_rules.xml` et `strings_designs_import.xml`. En anglais, échapper les apostrophes (`\'`).
 - Tests :
   - `SimpleRuleCompilerTest` (8 tests) et `TapDetectorTest` (5 tests).
-  - Commande : `gradlew :app:testGithubDebugUnitTest --tests "*SimpleRuleCompilerTest*" --tests "*TapDetectorTest*"`
+  - Commande : `gradlew :app:testDebugUnitTest --tests "*SimpleRuleCompilerTest*" --tests "*TapDetectorTest*"`
 
 ## Compilation
 - Gradle 9.6, AGP 9.4.1, Kotlin 2.4.21, **JDK 17**, compileSdk 37 (plateforme `android-37.0`, build-tools 36.0.0), minSdk 33.
 - `local.properties` doit contenir `sdk.dir=<chemin du SDK Android>`.
-- La variante qu'on installe est **`gradlew :app:assemblePlayDebug`**.
-  - Le fichier produit est `app/build/outputs/apk/play/debug/app-play-debug.apk`.
-  - Le package est `space.linuxct.glyphworks`.
+- Une seule variante (les variantes `github` et `play` de l'original ont été supprimées le 23/11/2026). Compilation : **`gradlew :app:assembleDebug`**.
+  - Le fichier produit est `app/build/outputs/apk/debug/app-debug.apk`.
+  - Identifiant de l’appli : `io.github.thomasfzs.glyphworks`, nom « GlyphWorks perso ». Les paquets Kotlin gardent `space.linuxct.glyphworks…` (namespace inchangé).
 - La signature de debug utilise `keystore/perso-debug.keystore` (android / androiddebugkey / android), qui est commitée. Chaque nouvel APK s'installe donc par-dessus l'ancien sans perte de données.
 
 ## Sur le téléphone
@@ -84,7 +84,7 @@ Je suis Thomas. Réponds-moi toujours en français. On reprend un projet commenc
 - Étapes suivies pour la mise en place :
   1. Vérifier ou installer JDK 17, le SDK Android (Android Studio ou cmdline-tools), adb et Git.
   2. Cloner le dépôt (branche `main`).
-  3. Compiler `assemblePlayDebug`.
+  3. Compiler `assembleDebug`.
   4. M'aider à associer le téléphone en débogage sans fil (Options pour les développeurs → Débogage sans fil → « Associer avec un code », puis `adb pair IP:PORT CODE` et `adb connect IP:PORT`).
   5. Installer l'APK avec `adb install -r`.
 - Ensuite, on itère : je teste, je fais mes retours, tu corriges, tu réinstalles, et tu lis le logcat en cas de plantage.

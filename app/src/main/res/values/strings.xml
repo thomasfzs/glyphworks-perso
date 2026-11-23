@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">GlyphWorks for Nothing</string>
+    <string name="app_name">GlyphWorks perso</string>
 
     <!-- Accessibility service -->
     <string name="accessibility_service_label">GlyphWorks</string>
@@ -45,7 +45,7 @@
     <string name="onb_perms_title">A few small favours</string>
     <string name="onb_perms_body">These permissions are optional. Each row explains the toys it supports; you can skip it and change your choice later. Posting notifications and counting existing notifications need separate permissions.</string>
     <string name="onb_perm_notif">Post notifications</string>
-    <string name="onb_perm_notif_why">Lets the Timer show its finished notification and GlyphWorks announce new releases. Counting other notifications uses separate notification access.</string>
+    <string name="onb_perm_notif_why">The Timer chimes when it runs out. Counting your other notifications uses a separate notification access.</string>
     <string name="onb_perm_mic">Microphone</string>
     <string name="onb_perm_mic_why">The Music Visualizer dances to what’s playing. Audio is analysed on-device, never stored, never sent anywhere.</string>
     <string name="onb_perm_loc">Approximate location</string>
@@ -202,7 +202,7 @@
     <string name="demo_cap_shade">The three shades are not fixed ones. Press and hold any of them and a slider opens for that swatch alone, anywhere from off to full brightness, so you can keep three shades of your own choosing to hand. Whatever you have already drawn keeps the shade you drew it in — re-shading a swatch changes what you paint next, never what is already on the canvas.</string>
     <string name="demo_cap_frames">The strip is your frames. Duplicate copies the one you are on — copy, nudge a few pixels, repeat is how an animation gets drawn — and + adds a blank one after it. Nothing says so, so it is worth remembering: a frame is moved by pressing and holding it until it lifts, then dragging it along the strip. Each frame has its own length, set by the − and + on the left.</string>
     <string name="demo_cap_preview">The disc in the corner is your animation actually running, at the lengths you just set — the canvas behind it only ever shows the one frame you are drawing. Tap it and it grows to nearly the whole screen; tap again to send it back.</string>
-    <string name="demo_cap_top_bar">Four buttons, left to right. Play runs the animation on the real Glyph Matrix, and pause puts the frame you are editing back on it — pressing play, or changing anything at all, also makes this the design the matrix keeps afterwards. The eye hides the preview disc when it sits over what you are drawing. Sparkles opens the design assistant: describe what you want, or hand it a photo, and it draws or animates it for you. The sliders are Design settings, which we are opening now — repeat, the Essential Key and artwork for the other phone size live behind them, the three easiest things in the editor to miss.</string>
+    <string name="demo_cap_top_bar">Three buttons, left to right. Play runs the animation on the real Glyph Matrix, and pause puts the frame you are editing back on it — pressing play, or changing anything at all, also makes this the design the matrix keeps afterwards. The eye hides the preview disc when it sits over what you are drawing. The sliders are Design settings, which we are opening now — repeat, the Essential Key and artwork for the other phone size live behind them, the three easiest things in the editor to miss.</string>
     <string name="demo_cap_key_mode">Play once rests on the first frame and plays the design through on a press of the Essential Key; play / pause runs it and lets a press stop and start it. Only play / pause has a repeat setting — which is why it just came and went.</string>
     <string name="demo_cap_loop">This is repeat: on, the animation loops until you pause it; off, it plays through once and holds on the last frame. The whole shaded row is the switch — icon or sentence, either works.</string>
     <string name="demo_cap_add_variant">Each Glyph Matrix size is a separate drawing, and this adds a blank canvas for the other one. Nothing is ever scaled between them.</string>

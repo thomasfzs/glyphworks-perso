@@ -99,7 +99,8 @@ import kotlin.math.sqrt
 
 private val ObservatoryBlack = Color(0xFF101115)
 private const val CREATOR_URL = "https://github.com/linuxct"
-private const val PROJECT_URL = "https://github.com/linuxct/glyphworks"
+// The original author stays credited (AGPL); "Source code" opens this personal build's repository.
+private const val PROJECT_URL = "https://github.com/thomasfzs/glyphworks-perso"
 
 @Composable
 internal fun AboutRow() {

@@ -53,7 +53,7 @@ class OpenMeteoClientTest {
         assertEquals(10_000, connection.connectTimeout)
         assertEquals(10_000, connection.readTimeout)
         assertEquals("application/json", connection.getRequestProperty("Accept"))
-        assertEquals("GlyphWorks/${BuildConfig.VERSION_NAME} (+https://github.com/linuxct/glyphworks)",
+        assertEquals("GlyphWorks-perso/${BuildConfig.VERSION_NAME}",
             connection.getRequestProperty("User-Agent"))
         assertFalse(connection.instanceFollowRedirects)
         assertFalse(connection.useCaches)

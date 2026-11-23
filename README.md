@@ -40,7 +40,7 @@ Le code de départ est GlyphWorks **3.5.0** (commit amont `97a8d74`, 17 octobre 
 - Import depuis un fichier, une photo, un GIF, une vidéo ou du texte collé, ou avec une consigne toute prête pour une IA.
 - Pour les photos : aperçu en direct pendant le cadrage, cercle de recadrage, mode « Contours ».
 
-**Retiré** : la bibliothèque et l'éditeur de pipelines, « créer un jouet », les contrôles perso, les fonctions avancées, le tutoriel Pipeline et le jouet Ambiant (il faisait planter l'appli en veille).
+**Retiré** : l'assistant de dessin OpenAI, le vérificateur de mises à jour, la demande d'avis Play Store, la bibliothèque et l'éditeur de pipelines, « créer un jouet », les contrôles perso, les fonctions avancées, le tutoriel Pipeline et le jouet Ambiant (il faisait planter l'appli en veille).
 
 **Divers** : appli traduite en français, visualiseur de musique en style « depuis le centre ».
 
@@ -57,15 +57,15 @@ La touche Essential, l'éditeur de pixels et les autres jouets viennent de l'app
 JDK 17, SDK Android avec la plateforme `android-37.0` et les build-tools 36.0.0. Indique le chemin du SDK dans `local.properties` (`sdk.dir=...`).
 
 ```sh
-./gradlew :app:assemblePlayDebug        # APK de debug (variante sans assistant IA ni vérif. de mises à jour)
-adb install -r app/build/outputs/apk/play/debug/app-play-debug.apk
-./gradlew :app:testGithubDebugUnitTest  # tests
+./gradlew :app:assembleDebug            # APK de debug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:testDebugUnitTest        # tests
 adb logcat -s GlyphWorks                # journaux de l'appli
 ```
 
-Le package Android reste `space.linuxct.glyphworks`. Cette version ne peut donc pas être installée à côté de l'appli officielle, et elle n'est pas signée avec la même clé : il faut désinstaller l'une pour installer l'autre.
+L'appli s'appelle « GlyphWorks perso » et a son propre identifiant Android (`io.github.thomasfzs.glyphworks`) : elle peut être installée à côté de l'appli officielle. Le code Kotlin garde les noms de paquets d'origine (`space.linuxct.glyphworks…`).
 
-[`docs/TECHNICAL.md`](docs/TECHNICAL.md) (en anglais, venant de l'amont) décrit l'organisation du code et les deux variantes `github` et `play`.
+Il n'y a qu'une seule variante. L'assistant de dessin OpenAI, le vérificateur de mises à jour et la demande d'avis Play Store de l'original ont été retirés. [`docs/TECHNICAL.md`](docs/TECHNICAL.md) (en anglais, venant de l'amont) décrit l'organisation du code, mais il parle encore des variantes `github` et `play`.
 
 ## Vie privée
 
