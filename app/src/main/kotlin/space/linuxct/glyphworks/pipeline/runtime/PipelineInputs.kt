@@ -165,6 +165,10 @@ class PipelineInputs(private val app: Context, private val ports: Ports) : Senso
             } else { values["orientation.faceDown"] = Value.Unavailable(); values["orientation.faceUp"] = Value.Unavailable(); values["orientation.edge"] = Value.Unavailable() }
         }
         snapshot = values
+        // Diagnostics: the inputs the simple rules react to, logged when they change.
+        for (key in WATCHED) if (values[key] != previous[key] && (values.containsKey(key) || previous.containsKey(key))) {
+            space.linuxct.glyphworks.core.DebugLog.i("Inputs", "$key = ${values[key]}")
+        }
         val old = previous; previous = values.toMap()
         val taps = pendingTaps.also { pendingTaps = 0 }
         val tapEvents = List(taps.coerceAtMost(3)) { PipelineEvent("tap.double", atMillis = now) }
@@ -180,6 +184,7 @@ class PipelineInputs(private val app: Context, private val ports: Ports) : Senso
     }
 
     private companion object {
+        val WATCHED = listOf("orientation.faceDown", "battery.charging", "music.app", "screen.on", "device.locked")
         const val TAP_SAMPLING_US = 5_000
     }
 }

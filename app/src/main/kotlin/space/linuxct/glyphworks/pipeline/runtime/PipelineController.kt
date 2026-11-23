@@ -1,5 +1,7 @@
 package space.linuxct.glyphworks.pipeline.runtime
 
+import space.linuxct.glyphworks.core.DebugLog
+
 import android.content.Context
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -161,8 +163,32 @@ class PipelineController(
             if (toyId !in mapping && mapping.size >= MAX_STANDARD_RULES) { fail("At most $MAX_STANDARD_RULES Standard trigger projects can run together."); return }
             mapping[toyId] = projectId
         }
-        prefs.putString(PipelinePrefs.TRIGGERS, mapping.entries.joinToString(",") { "${it.key}=${it.value}" })
+        val encoded = mapping.entries.joinToString(",") { "${it.key}=${it.value}" }
+        // Nothing changes: don't reload the library and restart every rule for it.
+        if (encoded == prefs.getString(PipelinePrefs.TRIGGERS, "")) return
+        prefs.putString(PipelinePrefs.TRIGGERS, encoded)
         reload(null)
+    }
+    private val batchLock = Any()
+    private var batchDepth = 0
+    private var batchedReload = false
+
+    /**
+     * Runs [block] with every library reload it asks for folded into one at the end. Saving or
+     * moving a simple rule recompiles all of them; without this each one reloaded the library
+     * and restarted every running rule, dozens of times in a few seconds.
+     */
+    fun <T> batch(block: () -> T): T {
+        synchronized(batchLock) { batchDepth++ }
+        try {
+            return block()
+        } finally {
+            val flush = synchronized(batchLock) {
+                batchDepth--
+                (batchDepth == 0 && batchedReload).also { if (it) batchedReload = false }
+            }
+            if (flush) reload(null)
+        }
     }
     fun deleteProject(id: String): Boolean {
         if (!store.delete(id)) return false
@@ -338,6 +364,8 @@ class PipelineController(
         // A rule taking the Matrix comes in with a short ring from the centre.
         val now = ports.clock.elapsedMillis()
         if (rule !== introRule) {
+            val name = rule?.let { r -> rules.entries.firstOrNull { it.value === r }?.key } ?: "base:${activeId ?: "none"}"
+            DebugLog.i("Rules", "matrix -> $name (priority ${rule?.runtime?.presentationPriority() ?: "-"})")
             introRule = rule
             introStartedAt = if (rule != null && prefs.getBoolean(PipelinePrefs.RULE_INTRO, true)) now else -1L
         }
@@ -394,7 +422,9 @@ class PipelineController(
     private fun fail(message: String) {
         if (message != previousError) { previousError = message; prefs.putString(PipelinePrefs.DIAGNOSTIC, message) }
     }
-    private fun reload(changedId: String?) { executor.execute {
+    private fun reload(changedId: String?) {
+        synchronized(batchLock) { if (batchDepth > 0) { batchedReload = true; return } }
+        executor.execute {
         val before = applied
         loadDocuments()
         val changed = (before.keys + applied.keys).filterTo(mutableSetOf()) { before[it] != applied[it] }

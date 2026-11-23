@@ -44,7 +44,7 @@ class SimpleRuleRepository(
             prefs.putBoolean(DEFAULTS_KEY, true)
             if (!prefs.contains(KEY)) {
                 write(SimpleRule.defaults().map { it.copy(title = name(it)) })
-                applyAll()
+                controller.batch { applyAll() }
                 return
             }
         }
@@ -52,7 +52,7 @@ class SimpleRuleRepository(
         if (!prefs.getBoolean(ORDERED_KEY, false)) {
             prefs.putBoolean(ORDERED_KEY, true)
             write(list().map { if (it.title.isBlank()) it.copy(title = name(it)) else it })
-            applyAll()
+            controller.batch { applyAll() }
         }
     }
 
@@ -65,14 +65,14 @@ class SimpleRuleRepository(
         val rules = list()
         val next = if (rules.any { it.id == rule.id }) rules.map { if (it.id == rule.id) rule else it } else listOf(rule) + rules
         write(next)
-        return applyAll()
+        return controller.batch { applyAll() }
     }
 
     @Synchronized
     fun setEnabled(id: String, enabled: Boolean): Result {
         if (list().none { it.id == id }) return Result.Failed("Rule not found.")
         write(list().map { if (it.id == id) it.copy(enabled = enabled) else it })
-        return activate(list().first { it.id == id })
+        return controller.batch { activate(list().first { it.id == id }) }
     }
 
     /** Moves a rule up (negative) or down (positive) in the priority list. */
@@ -85,16 +85,18 @@ class SimpleRuleRepository(
         if (to == from) return Result.Saved
         rules.add(to, rules.removeAt(from))
         write(rules)
-        return applyAll()
+        return controller.batch { applyAll() }
     }
 
     @Synchronized
     fun delete(id: String) {
         val rule = list().find { it.id == id } ?: return
-        runCatching { controller.setTrigger(rule.triggerKey, null) }
-        controller.deleteProject(rule.projectId)
-        write(list().filterNot { it.id == id })
-        applyAll()
+        controller.batch {
+            runCatching { controller.setTrigger(rule.triggerKey, null) }
+            controller.deleteProject(rule.projectId)
+            write(list().filterNot { it.id == id })
+            applyAll()
+        }
     }
 
     /** The toy was switched off in the Toys tab: its rules go off too. */
@@ -103,7 +105,7 @@ class SimpleRuleRepository(
         val affected = list().filter { it.show == toyId && it.enabled }
         if (affected.isEmpty()) return
         write(list().map { if (it.show == toyId) it.copy(enabled = false) else it })
-        affected.forEach { rule -> runCatching { controller.setTrigger(rule.triggerKey, null) } }
+        controller.batch { affected.forEach { rule -> runCatching { controller.setTrigger(rule.triggerKey, null) } } }
     }
 
     /** Rules that use a design, so the design can't be deleted from under them. */
@@ -111,7 +113,7 @@ class SimpleRuleRepository(
 
     /** Re-registers every rule, e.g. after the trigger list was cleared. */
     @Synchronized
-    fun syncAll() { list().forEach(::activate) }
+    fun syncAll() { controller.batch { list().forEach(::activate) } }
 
     /** Recompiles every rule with the priority of its place in the list. */
     private fun applyAll(): Result {
