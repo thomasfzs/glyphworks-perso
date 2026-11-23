@@ -120,16 +120,8 @@ class VisualizerScreen : GlyphScreen {
         private const val RING_THICKNESS = 0.7f
         private const val RING_MIN = 600
 
-        /** Audio is on but silent. */
-        fun renderIdlePattern(size: Int): IntArray {
-            val canvas = MatrixCanvas(size)
-            val mid = size / 2
-            for (x in 1 until size - 1) canvas.light(x, size - 2, IDLE_BASELINE)
-            canvas.set(mid - 3, size - 3, IDLE_DOT)
-            canvas.set(mid, size - 4, IDLE_DOT)
-            canvas.set(mid + 3, size - 3, IDLE_DOT)
-            return canvas.copyOut()
-        }
+        /** Audio is on but silent (music paused): nothing lit, so the matrix simply goes dark. */
+        fun renderIdlePattern(size: Int): IntArray = IntArray(size * size)
 
         /** No mic access: a crossed-out mic. */
         fun renderPermissionPattern(size: Int): IntArray {

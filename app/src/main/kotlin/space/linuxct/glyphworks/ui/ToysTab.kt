@@ -18,7 +18,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -107,7 +111,7 @@ private val INTERACTIVE_PREVIEWS = ScreenRegistry.create().filter { it.interacti
 @Composable
 internal fun ToysTab(
     innerPadding: PaddingValues,
-    listState: LazyListState,
+    listState: LazyGridState,
     visible: Boolean,
     @Suppress("UNUSED_PARAMETER") onDeckGesture: (Boolean) -> Unit,
 ) {
@@ -159,9 +163,12 @@ internal fun ToysTab(
     }
     val enabled = remember(revision, order) { order.associateWith { Core.prefs.getBoolean(PrefKeys.screenEnabled(it), true) } }
 
+    val askPermission = rememberToyPermissionPrompt { revision++ }
     fun toggle(id: String, checked: Boolean) {
         if (id !in toyNames || id == BLANK_TOY) return
         Core.prefs.putBoolean(PrefKeys.screenEnabled(id), checked)
+        // Switching a toy on puts it on the Matrix, and asks for what it needs to work.
+        if (checked) { selectToy(id); askPermission(id) }
         // A toy and its rules are one thing: switching the toy off switches its rules off.
         if (!checked) scope.launch(Dispatchers.IO) { simpleRuleRepository().disableForToy(id) }
         // Keep the active indicator and the hardware selection in agreement when its toy
@@ -176,9 +183,11 @@ internal fun ToysTab(
     val shown = currentToy.takeIf { it in toyNames } ?: BLANK_TOY
     val player = rememberToyPlayer(shown, panelSize, revision + catalogRevision.toInt(), design, visible && resumed && openToy == null, motion)
     val on = order.filter { enabled[it] == true }
-    val off = order.filter { enabled[it] != true } + BLANK_TOY
+    val off = order.filter { enabled[it] != true }
 
-    LazyColumn(
+    // One grid with a stable key per toy, so a switched tile slides between the two groups.
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
         state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
@@ -186,35 +195,30 @@ internal fun ToysTab(
             top = innerPadding.calculateTopPadding() + 4.dp,
             bottom = innerPadding.calculateBottomPadding() + 16.dp,
         ),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item("hero") {
+        item("hero", span = { GridItemSpan(maxLineSpan) }) {
             Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 MatrixThumb(
                     player.frame.value, panelSize, side = 184.dp,
                     modifier = if (shown in INTERACTIVE_PREVIEWS || shown in customDocuments) Modifier.clip(CircleShape).clickable { player.interact() } else Modifier,
                 )
                 Text(
-                    stringResource(R.string.v7_toys_now, toyNames[shown].orEmpty()),
+                    stringResource(R.string.v7_toys_now, if (shown == BLANK_TOY) stringResource(R.string.v7_toys_nothing) else toyNames[shown].orEmpty()),
                     Modifier.padding(top = 14.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
-        item("on-label") { ToySectionLabel(stringResource(R.string.v7_toys_active)) }
-        if (on.isEmpty()) item("none") {
-            Text(stringResource(R.string.v7_toys_none_active), Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        item("on-label", span = { GridItemSpan(maxLineSpan) }) { ToySectionLabel(stringResource(R.string.v7_toys_active)) }
+        if (on.isEmpty()) item("none", span = { GridItemSpan(maxLineSpan) }) {
+            Text(stringResource(R.string.v7_toys_none_active), Modifier.padding(horizontal = 4.dp).animateItem(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        items(on.chunked(2), key = { "on-" + it.joinToString() }) { pair ->
-            ToyTileRow(pair, toyNames, thumbnails, panelSize, enabled, customDocuments.keys, ::toggle) { openToy = it }
-        }
-        item("off-label") { ToySectionLabel(stringResource(R.string.v7_toys_others)) }
-        items(off.chunked(2), key = { "off-" + it.joinToString() }) { pair ->
-            ToyTileRow(pair, toyNames, thumbnails, panelSize, enabled, customDocuments.keys, ::toggle) { id ->
-                if (id == BLANK_TOY) selectToy(BLANK_TOY) else openToy = id
-            }
-        }
+        items(on, key = { it }) { id -> ToyGridTile(id, toyNames, thumbnails, panelSize, enabled, customDocuments.keys, ::toggle, Modifier.animateItem()) { openToy = id } }
+        item("off-label", span = { GridItemSpan(maxLineSpan) }) { ToySectionLabel(stringResource(R.string.v7_toys_others), Modifier.animateItem()) }
+        items(off, key = { it }) { id -> ToyGridTile(id, toyNames, thumbnails, panelSize, enabled, customDocuments.keys, ::toggle, Modifier.animateItem()) { openToy = id } }
     }
 
     openToy?.let { id ->
@@ -222,55 +226,62 @@ internal fun ToysTab(
             id = id,
             name = toyNames[id].orEmpty(),
             enabled = enabled[id] == true,
-            showing = currentToy == id,
+            current = currentToy,
             panelSize = panelSize,
             design = design,
             motion = motion,
             onToggle = { toggle(id, it) },
-            onShow = { selectToy(id); revision++ },
+            onTest = { previous -> testToy(id, previous); revision++ },
             onClose = { openToy = null; revision++ },
         )
     }
 }
 
 @Composable
-private fun ToySectionLabel(text: String) {
+private fun ToySectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
-        Modifier.padding(start = 4.dp, top = 14.dp, bottom = 2.dp).semantics { heading() },
+        modifier.padding(start = 4.dp, top = 14.dp, bottom = 2.dp).semantics { heading() },
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
 @Composable
-private fun ToyTileRow(
-    ids: List<String>,
+private fun ToyGridTile(
+    id: String,
     names: Map<String, String>,
     thumbnails: Map<String, IntArray>,
     panelSize: Int,
     enabled: Map<String, Boolean>,
     custom: Set<String>,
     onToggle: (String, Boolean) -> Unit,
-    onOpen: (String) -> Unit,
+    modifier: Modifier,
+    onOpen: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ids.forEach { id ->
-            ToyTile(
-                name = names[id].orEmpty(),
-                // First sentence only: one short line, like Nothing's own tiles.
-                subtitle = if (id in custom) "" else stringResource(toyDescription(id)).let { d -> d.substringBefore(". ").let { if (it.length < d.length) "$it." else d } },
-                thumbnail = thumbnails[id],
-                panelSize = panelSize,
-                checked = if (id == BLANK_TOY) null else enabled[id] == true,
-                onToggle = { onToggle(id, it) },
-                onOpen = { onOpen(id) },
-                modifier = Modifier.weight(1f),
-            )
-        }
-        if (ids.size == 1) Spacer(Modifier.weight(1f))
-    }
+    ToyTile(
+        name = names[id].orEmpty(),
+        // First sentence only: one short line, like Nothing's own tiles.
+        subtitle = if (id in custom) "" else stringResource(toyDescription(id)).let { d -> d.substringBefore(". ").let { if (it.length < d.length) "$it." else d } },
+        thumbnail = thumbnails[id],
+        panelSize = panelSize,
+        checked = enabled[id] == true,
+        onToggle = { onToggle(id, it) },
+        onOpen = onOpen,
+        modifier = modifier,
+    )
 }
+
+/** Shows a toy on the Matrix for a few seconds, then gives the Matrix back to what was there. */
+private fun testToy(id: String, previous: String) {
+    selectToy(id)
+    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+        val now = Core.prefs.getString(PrefKeys.CURRENT_SCREEN, PrefKeys.CURRENT_SCREEN_DEF)
+        if (now == id && previous != id) selectToy(previous)
+    }, TEST_MS)
+}
+
+private const val TEST_MS = 15_000L
 
 /** A Nothing-style tile: matrix top left, switch top right, name and one line below. */
 @Composable
@@ -318,14 +329,16 @@ private fun ToyPage(
     id: String,
     name: String,
     enabled: Boolean,
-    showing: Boolean,
+    current: String,
     panelSize: Int,
     design: Design?,
     motion: Boolean,
     onToggle: (Boolean) -> Unit,
-    onShow: () -> Unit,
+    onTest: (previous: String) -> Unit,
     onClose: () -> Unit,
 ) {
+    var testing by remember { mutableStateOf(false) }
+    LaunchedEffect(testing) { if (testing) { delay(TEST_MS); testing = false } }
     // Its own full-screen window, so it covers the whole app (tabs and navigation bar included).
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
     var optionsRevision by remember { mutableIntStateOf(0) }
@@ -357,16 +370,14 @@ private fun ToyPage(
                 }
                 HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = .07f))
                 Row(
-                    Modifier.fillMaxWidth().clickable(enabled = enabled && !showing, onClick = onShow).padding(horizontal = 16.dp, vertical = 16.dp),
+                    Modifier.fillMaxWidth().clickable(enabled = !testing) { testing = true; onTest(current) }.padding(horizontal = 16.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        stringResource(if (showing) R.string.v7_toy_showing else R.string.v7_toy_show_now),
-                        Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = if (enabled || showing) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Icon(if (showing) Icons.Outlined.Check else Icons.Outlined.PlayArrow, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(if (testing) R.string.v7_toy_testing else R.string.v7_toy_test), style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.v7_toy_test_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Icon(Icons.Outlined.PlayArrow, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             if (id in TOYS_WITH_SETTINGS) {

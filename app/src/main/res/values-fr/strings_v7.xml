@@ -44,4 +44,16 @@
     <string name="v7_onb_allow">Autoriser</string>
     <string name="v7_onb_done">Fait</string>
     <string name="v7_onb_more">Les autres autorisations sont dans Paramètres → Autorisations.</string>
+    <string name="v7_toys_nothing">rien</string>
+    <string name="v7_toy_test">Tester sur la matrice</string>
+    <string name="v7_toy_testing">Test en cours…</string>
+    <string name="v7_toy_test_hint">15 secondes, puis retour au jouet actuel</string>
+    <string name="v7_perm_title">Autorisation nécessaire</string>
+    <string name="v7_perm_allow">Autoriser</string>
+    <string name="v7_perm_later">Plus tard</string>
+    <string name="v7_perm_mic">Le visualiseur écoute le micro pour suivre la musique. Rien n’est enregistré.</string>
+    <string name="v7_perm_location">Ce jouet a besoin de ta position approximative.</string>
+    <string name="v7_perm_weather">La météo utilise ta position approximative, envoyée à Open-Meteo pour obtenir les prévisions.</string>
+    <string name="v7_perm_notification_access">Pour compter tes notifications, autorise l’accès aux notifications. Leur contenu n’est jamais lu.</string>
+    <string name="v7_perm_post_notifications">Le minuteur doit pouvoir afficher une notification quand il se termine.</string>
 </resources>

@@ -400,7 +400,7 @@ private fun MainScreen(startTab: Int = 0, startSettings: Boolean = false) {
     val fling = PagerDefaults.flingBehavior(state = pagerState, snapAnimationSpec = pageSpec)
     val headerExpansion = remember { HeaderExpansion() }
 
-    val toysListState = rememberLazyListState()
+    val toysListState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     val createListState = rememberLazyListState()
     val settingsScrollState = rememberScrollState()
     val rulesListState = rememberLazyListState()

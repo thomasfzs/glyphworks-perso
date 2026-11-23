@@ -128,7 +128,9 @@ private fun RuleEditorScreen(ruleId: String?, presetToy: String?, onClose: () ->
                 !trigger.isState && current.durationMs <= 0 -> SimpleRule.DEFAULT_DURATION_MS
                 else -> current.durationMs
             }
-            update(current.copy(trigger = trigger, durationMs = duration))
+            // "Music is playing" shows the music visualizer unless the user picks something else.
+            val show = if (trigger == SimpleTrigger.MUSIC && current.trigger != SimpleTrigger.MUSIC) "visualizer" else current.show
+            update(current.copy(trigger = trigger, durationMs = duration, show = show, withAction = if (show != current.show) false else current.withAction))
             if (trigger == SimpleTrigger.NOTIFICATION_APP && current.appPackage.isBlank()) appPicker = true
         }
         fun pickTime(minutes: Int, onPicked: (Int) -> Unit) =

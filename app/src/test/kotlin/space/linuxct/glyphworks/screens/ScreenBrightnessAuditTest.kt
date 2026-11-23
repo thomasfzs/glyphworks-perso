@@ -207,7 +207,7 @@ class ScreenBrightnessAuditTest {
                     },
                 )
             }
-            add(State("silence"))
+            // No "silence" state: a paused visualizer is deliberately dark (see VisualizerScreenTest).
             add(State("no microphone") { it.spectrum.values = null })
         }
         "custom" -> listOf(

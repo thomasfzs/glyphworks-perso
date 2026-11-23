@@ -118,7 +118,7 @@ class ToySelectorRenderTest {
                                     top = padding.calculateTopPadding(),
                                     bottom = padding.calculateBottomPadding() + pillHeight + 44.dp,
                                 ),
-                                listState = rememberLazyListState(),
+                                listState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(),
                                 visible = true,
                                 onDeckGesture = {},
                             )

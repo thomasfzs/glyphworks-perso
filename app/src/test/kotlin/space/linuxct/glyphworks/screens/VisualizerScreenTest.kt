@@ -27,12 +27,8 @@ class VisualizerScreenTest {
     }
 
     @Test
-    fun `silence shows idle pattern`() {
+    fun `silence leaves the matrix dark`() {
         val silent = FloatArray(13) { 0.05f }
-        assertTrue(
-            VisualizerScreen.renderFrame(13, silent, 0)
-                .contentEquals(VisualizerScreen.renderIdlePattern(13)),
-        )
-        GoldenAscii.check("visualizer_13_idle", VisualizerScreen.renderIdlePattern(13), 13)
+        assertTrue(VisualizerScreen.renderFrame(13, silent, 0).all { it == 0 })
     }
 }

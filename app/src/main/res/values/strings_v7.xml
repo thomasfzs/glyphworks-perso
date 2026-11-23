@@ -45,4 +45,16 @@
     <string name="v7_onb_allow">Allow</string>
     <string name="v7_onb_done">Done</string>
     <string name="v7_onb_more">The other permissions are in Settings → Permissions.</string>
+    <string name="v7_toys_nothing">nothing</string>
+    <string name="v7_toy_test">Test on the matrix</string>
+    <string name="v7_toy_testing">Testing…</string>
+    <string name="v7_toy_test_hint">15 seconds, then back to the current toy</string>
+    <string name="v7_perm_title">Permission needed</string>
+    <string name="v7_perm_allow">Allow</string>
+    <string name="v7_perm_later">Later</string>
+    <string name="v7_perm_mic">The visualizer listens to the microphone to follow the music. Nothing is recorded.</string>
+    <string name="v7_perm_location">This toy needs your approximate location.</string>
+    <string name="v7_perm_weather">The weather uses your approximate location, sent to Open-Meteo to get the forecast.</string>
+    <string name="v7_perm_notification_access">To count your notifications, allow notification access. Their content is never read.</string>
+    <string name="v7_perm_post_notifications">The timer needs to post a notification when it ends.</string>
 </resources>
