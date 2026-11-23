@@ -26,6 +26,8 @@ class TapDetector(
     private var lastKnockNs = 0L
     private var firstKnockNs = 0L
     private var cooldownUntilNs = 0L
+    /** A pair was found; it only counts if the phone is still lying calm when this time comes. */
+    private var confirmAtNs = 0L
     /** Starts high: the phone has to prove it is still before a first knock can count. */
     private var calm = START_CALM
 
@@ -37,7 +39,14 @@ class TapDetector(
         val magnitude = sqrt(lx * lx + ly * ly + lz * lz)
         val wasCalm = calm
         calm += (magnitude - calm) * CALM_SMOOTHING
-        if (magnitude >= tooStrong) { if (!above) onKnock?.invoke(magnitude, wasCalm, "too strong"); firstKnockNs = 0; above = true; cooldownUntilNs = timestampNs + COOLDOWN_NS; return false }
+        if (confirmAtNs != 0L && timestampNs >= confirmAtNs) {
+            // Lifting the phone also makes two bumps: a real double tap leaves it lying still.
+            confirmAtNs = 0
+            val still = calm <= stillLimit
+            onKnock?.invoke(magnitude, calm, if (still) "still afterwards: double tap confirmed" else "moving afterwards (lifted?): not a double tap")
+            if (still) return true
+        }
+        if (magnitude >= tooStrong) { if (!above) onKnock?.invoke(magnitude, wasCalm, "too strong"); firstKnockNs = 0; confirmAtNs = 0; above = true; cooldownUntilNs = timestampNs + COOLDOWN_NS; return false }
         if (timestampNs < cooldownUntilNs) { above = magnitude >= threshold; return false }
         val rising = magnitude >= threshold && !above
         above = magnitude >= threshold * 0.6f && (above || rising)
@@ -45,8 +54,8 @@ class TapDetector(
         lastKnockNs = timestampNs
         val sinceFirst = timestampNs - firstKnockNs
         return if (firstKnockNs != 0L && sinceFirst in MIN_PAIR_NS..MAX_PAIR_NS) {
-            onKnock?.invoke(magnitude, wasCalm, "second knock after ${sinceFirst / 1_000_000} ms: double tap")
-            firstKnockNs = 0; cooldownUntilNs = timestampNs + COOLDOWN_NS; true
+            onKnock?.invoke(magnitude, wasCalm, "second knock after ${sinceFirst / 1_000_000} ms: checking the phone stays still")
+            firstKnockNs = 0; cooldownUntilNs = timestampNs + COOLDOWN_NS; confirmAtNs = timestampNs + CONFIRM_NS; false
         } else {
             firstKnockNs = if (wasCalm <= stillLimit) timestampNs else 0L
             onKnock?.invoke(magnitude, wasCalm, if (firstKnockNs != 0L) "first knock" else "ignored: phone was moving")
@@ -54,7 +63,7 @@ class TapDetector(
         }
     }
 
-    fun reset() { primed = 0; above = false; lastKnockNs = 0; firstKnockNs = 0; cooldownUntilNs = 0; calm = START_CALM }
+    fun reset() { confirmAtNs = 0; primed = 0; above = false; lastKnockNs = 0; firstKnockNs = 0; cooldownUntilNs = 0; calm = START_CALM }
 
     private companion object {
         const val START_CALM = 10f
@@ -64,5 +73,6 @@ class TapDetector(
         const val MIN_PAIR_NS = 90_000_000L
         const val MAX_PAIR_NS = 450_000_000L
         const val COOLDOWN_NS = 600_000_000L
+        const val CONFIRM_NS = 250_000_000L
     }
 }

@@ -56,8 +56,10 @@ class SimpleRuleRepository(
         if (!prefs.getBoolean(ORDERED_KEY, false)) {
             prefs.putBoolean(ORDERED_KEY, true)
             write(list().map { if (it.title.isBlank()) it.copy(title = name(it)) else it })
-            controller.batch { applyAll() }
         }
+        // Every start: rebuild from the rules, so a newer version of the app also updates rules
+        // saved by an older one. Only documents that actually changed are stored again.
+        controller.batch { applyAll() }
     }
 
     /**
