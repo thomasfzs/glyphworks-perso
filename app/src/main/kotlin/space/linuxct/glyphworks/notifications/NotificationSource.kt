@@ -84,9 +84,12 @@ object NotificationSource : NotificationPort {
     @Synchronized
     internal fun posted(notification: NotificationMetadata) {
         if (accessGranted && hasSnapshot()) {
-            val existed = metadata.put(notification.key, notification) != null
+            val previous = metadata.put(notification.key, notification)
             counter.posted(notification)
-            notifyEvent(if (existed) "notification.updated" else "notification.posted", notification)
+            // A re-post that alerts again (next message in a conversation) is a new notification
+            // for the rules; a silent update of the same one is not.
+            val newMessage = previous == null || (notification.alerts && notification.postedAt > previous.postedAt)
+            notifyEvent(if (newMessage) "notification.posted" else "notification.updated", notification)
         }
     }
 

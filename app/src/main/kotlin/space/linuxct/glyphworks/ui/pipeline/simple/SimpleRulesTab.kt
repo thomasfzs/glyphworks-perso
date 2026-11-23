@@ -47,8 +47,13 @@ import space.linuxct.glyphworks.ui.design.drawMatrix
 import space.linuxct.glyphworks.ui.theme.GlyphSwitch
 import space.linuxct.glyphworks.ui.theme.glyphCorner
 
-internal fun simpleRuleRepository() = SimpleRuleRepository(Core.prefs, Core.pipelineStore, Core.pipeline) { id ->
-    Core.designStore.load(id)?.let { runCatching { Json.parseToJsonElement(DesignCodec.encode(it)) as JsonObject }.getOrNull() }
+/** One repository for the whole process: its @Synchronized methods only protect a shared instance. */
+internal fun simpleRuleRepository(): SimpleRuleRepository = sharedRepository
+
+private val sharedRepository: SimpleRuleRepository by lazy {
+    SimpleRuleRepository(Core.prefs, Core.pipelineStore, Core.pipeline) { id ->
+        Core.designStore.load(id)?.let { runCatching { Json.parseToJsonElement(DesignCodec.encode(it)) as JsonObject }.getOrNull() }
+    }
 }
 
 /** A small round Glyph Matrix showing one frame. */

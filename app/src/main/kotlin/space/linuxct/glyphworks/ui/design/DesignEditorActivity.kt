@@ -244,6 +244,9 @@ internal fun EditorScaffold(
             when (state.saveIfDirty(store)) {
                 SaveOutcome.WRITTEN -> {
                     Core.scheduler.run { Core.screenManager.refreshCurrentScreen() }
+                    // Rules showing this design carry a copy of it: rebuild them with the new art.
+                    val designId = state.design.id
+                    Thread { runCatching { space.linuxct.glyphworks.ui.pipeline.simple.simpleRuleRepository().designChanged(designId) } }.start()
                     true
                 }
                 SaveOutcome.UNCHANGED -> true

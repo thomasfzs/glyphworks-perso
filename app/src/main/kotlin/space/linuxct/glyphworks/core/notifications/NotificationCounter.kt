@@ -15,6 +15,10 @@ data class NotificationMetadata(
     val isForegroundService: Boolean = false,
     val isMedia: Boolean = false,
     val packageName: String = "",
+    /** False when the app asked to alert only once (silent update of an existing notification). */
+    val alerts: Boolean = true,
+    /** When it was (re)posted: a messaging app re-posts under the same key for each new message. */
+    val postedAt: Long = 0,
 ) {
     val isCountable: Boolean
         get() = isClearable && !isOngoing && !isForegroundService && !isMedia

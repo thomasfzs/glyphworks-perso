@@ -217,9 +217,10 @@ class PipelineRuntimeTest {
         val child=Program(id="child",name="Weather",scripts=listOf(script(blocks=listOf(show("weather")))))
         val parent=Program(id="main",name="Menu",scripts=listOf(script(blocks=listOf(show())),script("shake",listOf(block("program.run","program" to Expression.str("child")))),script("key.action",listOf(block("program.stop"))),Script(enabled=false,trigger=Trigger("tick",Expression.input("orientation.faceDown")))))
         val h=Host();val r=PipelineRuntime(PipelineDocument(entryPoint="main",programs=listOf(parent,child)),h);r.start()
-        assertEquals(setOf("accelerometer"),h.demands)
-        r.dispatch(PipelineEvent("shake"));h.step(r,20);assertEquals(setOf("accelerometer","weather"),h.demands)
-        r.dispatch(PipelineEvent("key.action"));assertEquals(setOf("accelerometer"),h.demands)
+        // "shake" comes from the app's own shake detector: it no longer demands the raw accelerometer.
+        assertEquals(emptySet<String>(),h.demands)
+        r.dispatch(PipelineEvent("shake"));h.step(r,20);assertEquals(setOf("weather"),h.demands)
+        r.dispatch(PipelineEvent("key.action"));assertEquals(emptySet<String>(),h.demands)
         r.close();assertTrue(h.demands.isEmpty())
     }
 

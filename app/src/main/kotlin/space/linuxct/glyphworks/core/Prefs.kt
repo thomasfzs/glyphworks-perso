@@ -8,6 +8,8 @@ interface Prefs {
     fun getString(key: String, def: String): String
     fun contains(key: String): Boolean
     fun remove(key: String)
+    /** Keys starting with [prefix] (for cleaning up); empty where the store can't list keys. */
+    fun keysStartingWith(prefix: String): List<String> = emptyList()
     fun putBoolean(key: String, v: Boolean)
     fun putInt(key: String, v: Int)
     fun putLong(key: String, v: Long)

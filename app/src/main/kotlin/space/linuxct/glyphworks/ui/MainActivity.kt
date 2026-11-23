@@ -279,9 +279,20 @@ class MainActivity : ComponentActivity() {
             val order = prefs.getString(PrefKeys.SCREEN_ORDER, PrefKeys.SCREEN_ORDER_DEF).split(',').map(String::trim).filter { it.isNotBlank() && it != BLANK_TOY }
             prefs.putString(PrefKeys.SCREEN_ORDER, (listOf(BLANK_TOY) + order).joinToString(","))
             val current = prefs.getString(PrefKeys.CURRENT_SCREEN, PrefKeys.CURRENT_SCREEN_DEF)
-            if (firstRun || current == "ambient" || !prefs.getBoolean(PrefKeys.screenEnabled(current), true)) {
+            if (current == "ambient" || !prefs.getBoolean(PrefKeys.screenEnabled(current), true)) {
                 prefs.putString(PrefKeys.CURRENT_SCREEN, BLANK_TOY)
                 selectToy(BLANK_TOY)
+            }
+        }
+        // v3: "Matrix off" is no longer a toy of its own (no tile, not in the key rotation): it is
+        // simply what shows when no toy is active. First run shows the Clock, the only active toy.
+        if (!prefs.getBoolean(SIMPLE_DEFAULTS_V3_KEY, false)) {
+            prefs.putBoolean(SIMPLE_DEFAULTS_V3_KEY, true)
+            prefs.putBoolean(PrefKeys.screenEnabled(BLANK_TOY), false)
+            val current = prefs.getString(PrefKeys.CURRENT_SCREEN, PrefKeys.CURRENT_SCREEN_DEF)
+            if (current == BLANK_TOY || !prefs.getBoolean(PrefKeys.screenEnabled(current), true)) {
+                val first = SCREEN_DISPLAY_NAMES.keys.firstOrNull { it != BLANK_TOY && it !in HIDDEN_TOYS && prefs.getBoolean(PrefKeys.screenEnabled(it), true) }
+                selectToy(first ?: BLANK_TOY)
             }
         }
         val resources = resources
@@ -297,6 +308,7 @@ class MainActivity : ComponentActivity() {
         private const val EXTRA_SETTINGS = "settings"
         private const val SIMPLE_DEFAULTS_KEY = "simpleDefaultsApplied"
         private const val SIMPLE_DEFAULTS_V2_KEY = "simpleDefaultsApplied2"
+        private const val SIMPLE_DEFAULTS_V3_KEY = "simpleDefaultsApplied3"
 
         fun createTabIntent(context: Context): Intent =
             Intent(context, MainActivity::class.java).putExtra(EXTRA_TAB, Tab.CREATE.ordinal)

@@ -49,6 +49,7 @@ class AndroidPrefs(context: Context) : Prefs {
     override fun contains(key: String): Boolean = sp.contains(key)
 
     override fun remove(key: String) = sp.edit().remove(key).apply()
+    override fun keysStartingWith(prefix: String): List<String> = sp.all.keys.filter { it.startsWith(prefix) }
 
     override fun putBoolean(key: String, v: Boolean) = sp.edit().putBoolean(key, v).apply()
     override fun putInt(key: String, v: Int) = sp.edit().putInt(key, v).apply()

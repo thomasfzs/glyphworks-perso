@@ -77,6 +77,8 @@ class GlyphNotificationListenerService : NotificationListenerService() {
             isOngoing = isOngoing,
             isForegroundService = posted.flags and Notification.FLAG_FOREGROUND_SERVICE != 0,
             isMedia = posted.isMediaEntry(),
+            alerts = posted.flags and Notification.FLAG_ONLY_ALERT_ONCE == 0,
+            postedAt = postTime,
         )
     }
 

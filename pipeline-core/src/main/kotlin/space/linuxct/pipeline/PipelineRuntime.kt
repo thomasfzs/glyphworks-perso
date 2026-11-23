@@ -259,12 +259,14 @@ class PipelineRuntime(val document:PipelineDocument, private val host:PipelineHo
             val calendar=script.trigger.calendar?:continue
             if(!script.enabled||script.trigger.event!="calendar.daily")continue
             scheduleCalendar(instance,script,calendar,date)
-            if(date.hour!=calendar.hour||date.minute!=calendar.minute||date.dayOfWeek.value !in calendar.weekdays)continue
+            // A few minutes of grace: without exact alarms Android may wake us at 08:01 for 08:00.
+            val late=(date.hour*60+date.minute)-(calendar.hour*60+calendar.minute)
+            if(late !in 0..CALENDAR_GRACE_MINUTES||date.dayOfWeek.value !in calendar.weekdays)continue
             val today=date.toLocalDate().toEpochDay()
             val key="calendar:${script.id}"
             val last=instance.calendarDates[script.id]?:readState(instance.program.id,storageKey(instance.id,key))?.numberOrNull()?.toLong()
             // Persistent date suppresses the repeated hour after a DST fallback and process restarts.
-            // Only the current minute is considered: suspension never replays a backlog.
+            // Only the first few minutes are considered: suspension never replays a backlog.
             if(last!=null&&today<=last)continue
             val event=PipelineEvent("calendar.daily",mapOf("date" to number(today)),now())
             val test=Fiber(-1,instance,script,event,emptyList())
@@ -709,3 +711,6 @@ class PipelineRuntime(val document:PipelineDocument, private val host:PipelineHo
         }
     }
 }
+
+/** How late a daily trigger may still fire (the wake-up alarm can be inexact). */
+private const val CALENDAR_GRACE_MINUTES = 5

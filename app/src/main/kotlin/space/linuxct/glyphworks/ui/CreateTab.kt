@@ -558,7 +558,10 @@ internal class CreateState {
                 name = name.take(DesignCodec.MAX_NAME_LENGTH),
                 modifiedAt = nowIsoUtc(),
             )
-            saveRespectingAuthor(store, renamed)
+            saveRespectingAuthor(store, renamed).also { ok ->
+                // Rules showing this design use its new name too.
+                if (ok) runCatching { space.linuxct.glyphworks.ui.pipeline.simple.simpleRuleRepository().designRenamed(id, renamed.name) }
+            }
         }
         if (saved) reload(store)
         return saved

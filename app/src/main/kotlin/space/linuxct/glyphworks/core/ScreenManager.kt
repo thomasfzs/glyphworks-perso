@@ -76,8 +76,10 @@ class ScreenManager(
             .split(',')
             .mapNotNull { byId[it.trim()] }
         val known = ordered + allScreens.filter { s -> ordered.none { it.id == s.id } }
-        val enabled = known.filter { prefs.getBoolean(PrefKeys.screenEnabled(it.id), true) }
-        return enabled.ifEmpty { known }
+        // "Matrix off" is never part of the rotation; it is what shows when no toy is active
+        // (rather than every toy coming back on).
+        val enabled = known.filter { it.id != BLANK_ID && prefs.getBoolean(PrefKeys.screenEnabled(it.id), true) }
+        return enabled.ifEmpty { known.filter { it.id == BLANK_ID }.ifEmpty { known } }
     }
 
     fun currentScreen(): GlyphScreen {
@@ -85,7 +87,10 @@ class ScreenManager(
         val screens = enabledScreens()
         transientId?.let { t -> allScreens.firstOrNull { it.id == t }?.let { return it } }
         val id = prefs.getString(PrefKeys.CURRENT_SCREEN, PrefKeys.CURRENT_SCREEN_DEF)
-        return screens.firstOrNull { it.id == id } ?: screens.first()
+        // The chosen toy stays up even when it isn't in the rotation (a toy being tested, or one
+        // shown by hand); otherwise a refresh jumped to another toy.
+        return screens.firstOrNull { it.id == id } ?: allScreens.firstOrNull { it.id == id && it.id != BLANK_ID && id !in HIDDEN_IDS }
+            ?: screens.first()
     }
 
     /**
@@ -369,6 +374,9 @@ class ScreenManager(
 
     private companion object {
         const val C = "Screens"
+        const val BLANK_ID = "blank"
+        /** Toys this build hides (Ambient closed the app on the always-on display). */
+        val HIDDEN_IDS = setOf("ambient")
         const val MENU_TIMEOUT_MS = 5000L
         const val BLINK_ON_MS = 450L
         /** How often the last frame is re-sent while a session runs. */

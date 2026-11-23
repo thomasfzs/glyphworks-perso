@@ -24,9 +24,12 @@ class SimpleRuleRepository(
     /** The glyph.design JSON for a stored design id, or null when it no longer exists. */
     private val designJson: (String) -> JsonObject?,
 ) {
+    enum class Reason { INCOMPLETE, DESIGN_MISSING, NOT_FOUND, BUILD_FAILED, CONFLICT, TOO_MANY, SWITCH_FAILED }
+
     sealed interface Result {
         data object Saved : Result
-        data class Failed(val message: String) : Result
+        /** [reason] is shown translated by the UI; [detail] is technical (e.g. a validator message). */
+        data class Failed(val reason: Reason, val detail: String = "") : Result
     }
 
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
@@ -60,20 +63,23 @@ class SimpleRuleRepository(
     @Synchronized
     fun save(source: SimpleRule, name: String): Result {
         val rule = source.normalized().copy(title = name)
-        if (!rule.isComplete) return Result.Failed("Choose what the rule needs first.")
-        if (rule.show == SimpleShow.DESIGN && designJson(rule.designId) == null) return Result.Failed("That design no longer exists.")
+        if (!rule.isComplete) return Result.Failed(Reason.INCOMPLETE)
+        if (rule.show == SimpleShow.DESIGN && designJson(rule.designId) == null) return Result.Failed(Reason.DESIGN_MISSING)
         val rules = list()
         val next = if (rules.any { it.id == rule.id }) rules.map { if (it.id == rule.id) rule else it } else listOf(rule) + rules
         write(next)
-        return controller.batch { applyAll() }
+        return controller.batch {
+            val result = applyAll()
+            if (result is Result.Saved && rule.enabled) activate(rule, markToy = true) else result
+        }
     }
 
     @Synchronized
     fun setEnabled(id: String, enabled: Boolean): Result {
-        if (list().none { it.id == id }) return Result.Failed("Rule not found.")
+        if (list().none { it.id == id }) return Result.Failed(Reason.NOT_FOUND)
         pausedByToy(pausedByToy() - id)
         write(list().map { if (it.id == id) it.copy(enabled = enabled) else it })
-        return controller.batch { activate(list().first { it.id == id }) }
+        return controller.batch { activate(list().first { it.id == id }, markToy = enabled) }
     }
 
     /** Moves a rule up (negative) or down (positive) in the priority list. */
@@ -81,7 +87,7 @@ class SimpleRuleRepository(
     fun move(id: String, delta: Int): Result {
         val rules = list().toMutableList()
         val from = rules.indexOfFirst { it.id == id }
-        if (from < 0) return Result.Failed("Rule not found.")
+        if (from < 0) return Result.Failed(Reason.NOT_FOUND)
         val to = (from + delta).coerceIn(0, rules.lastIndex)
         if (to == from) return Result.Saved
         rules.add(to, rules.removeAt(from))
@@ -95,6 +101,8 @@ class SimpleRuleRepository(
         controller.batch {
             runCatching { controller.setTrigger(rule.triggerKey, null) }
             controller.deleteProject(rule.projectId)
+            // The rule's own state (counters, timers…) goes with it.
+            prefs.keysStartingWith("pipelineState:${rule.projectId}").forEach(prefs::remove)
             write(list().filterNot { it.id == id })
             applyAll()
         }
@@ -127,6 +135,20 @@ class SimpleRuleRepository(
     private fun pausedByToy(): Set<String> = prefs.getString(PAUSED_KEY, "").split(',').filter(String::isNotBlank).toSet()
     private fun pausedByToy(ids: Set<String>) = prefs.putString(PAUSED_KEY, ids.joinToString(","))
 
+    /** A design was saved: the rules showing it carry a copy of it, so they are rebuilt. */
+    @Synchronized
+    fun designChanged(designId: String) {
+        if (usingDesign(designId).isNotEmpty()) controller.batch { applyAll() }
+    }
+
+    /** A design was renamed: the rules showing it use the new name too. */
+    @Synchronized
+    fun designRenamed(designId: String, name: String) {
+        val rules = list()
+        if (rules.none { it.show == SimpleShow.DESIGN && it.designId == designId }) return
+        write(rules.map { if (it.show == SimpleShow.DESIGN && it.designId == designId) it.copy(designName = name) else it })
+    }
+
     /** Rules that use a design, so the design can't be deleted from under them. */
     fun usingDesign(designId: String): List<SimpleRule> = list().filter { it.show == SimpleShow.DESIGN && it.designId == designId }
 
@@ -146,27 +168,31 @@ class SimpleRuleRepository(
     }
 
     private fun apply(rule: SimpleRule, priority: Int): Result {
-        val design = if (rule.show == SimpleShow.DESIGN) designJson(rule.designId) ?: return Result.Failed("That design no longer exists.") else null
+        val design = if (rule.show == SimpleShow.DESIGN) designJson(rule.designId) ?: return Result.Failed(Reason.DESIGN_MISSING) else null
         val document = runCatching { SimpleRuleCompiler.compile(rule, rule.title.ifBlank { rule.id }, Instant.now().toString(), design, priority) }
-            .getOrElse { return Result.Failed(it.message ?: "The rule could not be built.") }
+            .getOrElse { return Result.Failed(Reason.BUILD_FAILED, it.message.orEmpty()) }
         val existing = store.loadApplied(rule.projectId)?.document
         if (existing == null || existing.copy(modifiedAt = "", createdAt = "") != document.copy(modifiedAt = "", createdAt = "")) {
             when (val saved = store.apply(document)) {
                 is PipelineStore.SaveResult.Saved -> controller.onProjectApplied(rule.projectId)
-                is PipelineStore.SaveResult.Invalid -> return Result.Failed(saved.diagnostics.joinToString("\n") { it.message })
-                is PipelineStore.SaveResult.Conflict -> return Result.Failed("The rule changed elsewhere. Try again.")
-                is PipelineStore.SaveResult.Failed -> return Result.Failed(saved.message)
+                is PipelineStore.SaveResult.Invalid -> return Result.Failed(Reason.BUILD_FAILED, saved.diagnostics.joinToString("\n") { it.message })
+                is PipelineStore.SaveResult.Conflict -> return Result.Failed(Reason.CONFLICT)
+                is PipelineStore.SaveResult.Failed -> return Result.Failed(Reason.BUILD_FAILED, saved.message)
             }
         }
         return activate(rule)
     }
 
-    private fun activate(rule: SimpleRule): Result = runCatching {
+    /**
+     * Registers (or unregisters) the rule. [markToy]: the user just switched this rule on, so its
+     * toy becomes active too — only then, not on every recompile, so a toy switched off in the
+     * Toys tab isn't silently turned back on.
+     */
+    private fun activate(rule: SimpleRule, markToy: Boolean = false): Result = runCatching {
         controller.setTrigger(rule.triggerKey, if (rule.enabled) rule.projectId else null)
-        // An enabled rule makes its toy active, so the Toys tab and the Rules tab agree.
-        if (rule.enabled && rule.show in SimpleShow.TOYS) prefs.putBoolean(PrefKeys.screenEnabled(rule.show), true)
+        if (markToy && rule.enabled && rule.show in SimpleShow.TOYS) prefs.putBoolean(PrefKeys.screenEnabled(rule.show), true)
         Result.Saved
-    }.getOrElse { Result.Failed(it.message ?: "The rule could not be switched on.") }
+    }.getOrElse { if (it.message == PipelineController.TOO_MANY_RULES) Result.Failed(Reason.TOO_MANY) else Result.Failed(Reason.SWITCH_FAILED, it.message.orEmpty()) }
 
     private fun write(rules: List<SimpleRule>) {
         prefs.putString(KEY, json.encodeToString(serializer, rules))

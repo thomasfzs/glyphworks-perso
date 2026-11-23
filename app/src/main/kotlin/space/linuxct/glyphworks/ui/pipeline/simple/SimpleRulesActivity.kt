@@ -211,7 +211,7 @@ private fun RuleEditorScreen(ruleId: String?, presetToy: String?, onClose: () ->
                     val toSave = current.normalized()
                     when (val result = withContext(Dispatchers.IO) { repository.save(toSave, SimpleRuleWording.sentence(resources, toSave)) }) {
                         SimpleRuleRepository.Result.Saved -> onClose()
-                        is SimpleRuleRepository.Result.Failed -> message = result.message
+                        is SimpleRuleRepository.Result.Failed -> message = failureText(resources, result)
                     }
                 } }, enabled = current.isComplete, colors = filledButtonColors()) { Text(stringResource(R.string.simple_rules_save)) }
             }
@@ -372,4 +372,18 @@ private fun launchableApps(context: Context): List<LaunchableApp> {
             LaunchableApp(info.packageName, pm.getApplicationLabel(info).toString(), icon)
         }
         .sortedBy { it.label.lowercase() }
+}
+
+/** The repository's failure, in the app's language (the technical detail only when there is one). */
+internal fun failureText(resources: android.content.res.Resources, failure: SimpleRuleRepository.Result.Failed): String {
+    val text = resources.getString(when (failure.reason) {
+        SimpleRuleRepository.Reason.INCOMPLETE -> R.string.v7_err_incomplete
+        SimpleRuleRepository.Reason.DESIGN_MISSING -> R.string.v7_err_design_missing
+        SimpleRuleRepository.Reason.NOT_FOUND -> R.string.v7_err_not_found
+        SimpleRuleRepository.Reason.BUILD_FAILED -> R.string.v7_err_build_failed
+        SimpleRuleRepository.Reason.CONFLICT -> R.string.v7_err_conflict
+        SimpleRuleRepository.Reason.TOO_MANY -> R.string.v7_err_too_many
+        SimpleRuleRepository.Reason.SWITCH_FAILED -> R.string.v7_err_switch_failed
+    })
+    return if (failure.detail.isBlank()) text else "$text\n\n${failure.detail}"
 }

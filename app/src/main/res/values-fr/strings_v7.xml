@@ -58,4 +58,11 @@
     <string name="v7_perm_post_notifications">Le minuteur doit pouvoir afficher une notification quand il se termine.</string>
     <string name="v7_settings_intro">Animation d’entrée</string>
     <string name="v7_settings_intro_summary">Un anneau part du centre avant qu’une règle affiche son jouet</string>
+    <string name="v7_err_incomplete">Choisis d’abord ce dont la règle a besoin.</string>
+    <string name="v7_err_design_missing">Ce dessin n’existe plus.</string>
+    <string name="v7_err_not_found">Cette règle n’existe plus.</string>
+    <string name="v7_err_build_failed">La règle n’a pas pu être créée.</string>
+    <string name="v7_err_conflict">La règle a été modifiée ailleurs. Réessaie.</string>
+    <string name="v7_err_too_many">Trop de règles sont activées en même temps. Désactives-en une d’abord.</string>
+    <string name="v7_err_switch_failed">La règle n’a pas pu être activée.</string>
 </resources>

@@ -23,6 +23,7 @@ class EssentialKeyService : AccessibilityService() {
     private val counter = ClickCounter()
     private var expiry: Runnable? = null
     @Volatile private var lastConsumedPressAt = 0L
+    @Volatile private var passingThrough = false
 
     override fun onCreate() {
         super.onCreate()
@@ -92,6 +93,16 @@ class EssentialKeyService : AccessibilityService() {
         }
         if (!Core.prefs.getBoolean(PrefKeys.MASTER_TOGGLE, PrefKeys.MASTER_TOGGLE_DEF)) {
             DebugLog.i(C, "essential key PASS-THROUGH (master toggle off): $desc")
+            return super.onKeyEvent(event)
+        }
+        // The toys live on the always-on display: with the screen on, the key keeps its normal
+        // job (Essential Space). Decided on DOWN and kept for the rest of that press.
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            passingThrough = getSystemService(android.os.PowerManager::class.java)?.isInteractive == true
+        }
+        if (passingThrough) {
+            DebugLog.i(C, "essential key PASS-THROUGH (screen on): $desc")
+            if (event.action == KeyEvent.ACTION_UP) passingThrough = false.also { return super.onKeyEvent(event) }
             return super.onKeyEvent(event)
         }
 

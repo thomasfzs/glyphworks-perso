@@ -152,7 +152,7 @@ object EventCatalog {
         EventSpec("calendar.daily", "At a daily time"), EventSpec("start", "When started"), EventSpec("stop", "When stopped"), EventSpec("visibility.hidden", "When covered"), EventSpec("visibility.shown", "When revealed"), EventSpec("tick", "On each update"), EventSpec("key.action", "Action key"),
         EventSpec("key.hold", "Key held"), EventSpec("session.aod", "AOD session event"),
         EventSpec("key.down", "Key pressed"), EventSpec("key.up", "Key released"), EventSpec("key.single", "Single press"), EventSpec("key.double", "Double press"), EventSpec("key.triple", "Triple press"),
-        EventSpec("shake", "When shaken", "accelerometer"), EventSpec("tap.double", "Double tap on the back", "tap"), EventSpec("battery.changed", "Battery changed", "battery"),
+        EventSpec("shake", "When shaken"), EventSpec("tap.double", "Double tap on the back", "tap"), EventSpec("battery.changed", "Battery changed", "battery"),
         EventSpec("music.changed", "Music changed", "audio"), EventSpec("notification.posted", "Notification received", "notifications"), EventSpec("notification.updated", "Notification updated", "notifications"), EventSpec("notification.removed", "Notification removed", "notifications"),
         EventSpec("screen.changed", "Screen changed", "screen"), EventSpec("orientation.changed", "Orientation changed", "orientation"),
         EventSpec("sensor.changed", "Sensor changed"), EventSpec("connection.changed", "Connection changed", "connection"),
