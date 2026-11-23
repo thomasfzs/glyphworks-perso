@@ -1,165 +1,78 @@
 <p align="center" width="100%">
-  <img src="art/ic_launcher_512.png" alt="GlyphWorks logo" width="160"><br/>
+  <img src="art/ic_launcher_512.png" alt="Logo GlyphWorks" width="160"><br/>
 </p>
 
-# GlyphWorks
+# GlyphWorks — version perso simplifiée
 
-**Glyph Toys on the Nothing Phone (4a) Pro, driven by the Essential Key.**
+Il s'agit d'une **version personnelle et simplifiée** de [GlyphWorks](https://github.com/linuxct/glyphworks), l'appli de [linuxct](https://github.com/linuxct) qui fait tourner des jouets Glyph sur la matrice des téléphones Nothing.
 
-[![Latest Version](https://img.shields.io/github/v/release/linuxct/glyphworks)](https://github.com/linuxct/glyphworks/releases/latest)
-![Compatibility](https://img.shields.io/badge/compatible-Nothing%20Phone%204(a)%20Pro-black)
-![Compatibility](https://img.shields.io/badge/compatible-Nothing%20Phone%203-white)
-[![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-black.svg)](LICENSE)
+> **Ce n'est pas le projet officiel.** Tout le mérite de l'appli d'origine revient à linuxct. Pour la version complète, ses mises à jour, ses téléchargements ou la fiche Google Play, va sur **[linuxct/glyphworks](https://github.com/linuxct/glyphworks)**. Ne signale pas là-bas les problèmes de cette version.
 
-> **Vibe-coded project notice:** This app was designed by humans but its code was written from scratch by Claude & Codex.
+![Licence : AGPL v3](https://img.shields.io/badge/licence-AGPL--3.0-black.svg)
+![Téléphone testé](https://img.shields.io/badge/test%C3%A9%20sur-Nothing%20Phone%20(4a)%20Pro-black)
 
 ---
 
-## Download
+## Pourquoi cette version
 
-<p align="center">
-  <a href="https://github.com/linuxct/glyphworks/releases/latest">
-    <img src="https://i.imgur.com/eKVKAIk.png" alt="Download from GitHub"><br/>
-  </a>
-</p>
+Je l'utilise sur mon **Nothing Phone (4a) Pro**, dont la matrice Glyph fait 13×13 et n'affiche les jouets que sur l'écran de veille (écran éteint). L'appli d'origine fait beaucoup de choses ; je voulais quelque chose de plus simple à régler au quotidien.
 
-<p align="center">
-  <a href="https://play.google.com/store/apps/details?id=space.linuxct.glyphworks">
-    <img src="https://i.imgur.com/RvsPBjV.png" alt="Download from Google Play"><br/>
-  </a>
-</p>
+Le code de départ est GlyphWorks **3.5.0** (commit amont `97a8d74`, 17 octobre 2026). Les changements de cette version ont été conçus à partir de maquettes, puis codés avec l'aide de Claude (Anthropic), comme l'appli d'origine, qui a été écrite avec Claude et Codex.
 
-## Screenshots
+## Ce qui change par rapport à l'original
 
-| Glyph Toys | Toy settings | Your designs |
-|:---:|:---:|:---:|
-| <a href="https://i.imgur.com/TxTS87k.png"><img src="https://i.imgur.com/TxTS87k.png" alt="The toy list" width="230"></a> | <a href="https://i.imgur.com/uKybpck.png"><img src="https://i.imgur.com/uKybpck.png" alt="Settings for one toy" width="230"></a> | <a href="https://i.imgur.com/feRYL5c.png"><img src="https://i.imgur.com/feRYL5c.png" alt="The list of your designs" width="230"></a> |
-| **Pixel editor** | **Settings** | **Tutorials** |
-| <a href="https://i.imgur.com/KCaXzDX.png"><img src="https://i.imgur.com/KCaXzDX.png" alt="The pixel editor" width="230"></a> | <a href="https://i.imgur.com/4qhhCzE.png"><img src="https://i.imgur.com/4qhhCzE.png" alt="The settings tab" width="230"></a> | <a href="https://i.imgur.com/vEEdbIY.png"><img src="https://i.imgur.com/vEEdbIY.png" alt="The Essential Key tutorial" width="230"></a> |
+**Une interface en 3 onglets** : Jouets, Dessins, Règles. Le reste (configuration, réglages, tutoriels) passe derrière l'engrenage, dans Paramètres.
 
-## What is this?
+**Jouets**
+- Une case = un jouet actif. On peut tout décocher.
+- Un jouet « **Matrice éteinte** » laisse la matrice noire : elle ne s'allume qu'avec les règles.
+- Par défaut, seule l'Horloge est active.
 
-The Phone (4a) Pro has a Glyph Matrix but no Glyph Button, so Nothing gives it a single always-on
-toy that you can't tap or switch.
+**Règles simples** (nouveau)
+- Chaque règle s'écrit **Quand → Afficher → Pendant**. Par exemple : « deux tapes au dos → météo → 10 s ».
+- Déclencheurs : une heure, la charge, téléphone retourné, deux tapes au dos (avec l'option « seulement retourné »), musique en cours (seulement depuis une appli de musique)…
+- Une règle peut lancer n'importe quel jouet, y compris son action (lancer le dé, etc.), ou afficher un de tes dessins.
+- Des heures de nuit sont réglables.
+- **L'ordre de la liste fait la priorité** : la règle du haut passe devant. On la change avec les flèches ↑↓.
+- Les réglages de chaque jouet montrent les règles qui l'utilisent.
 
-GlyphWorks remaps the **Essential Key** to do that job. You get 20 toys, a pixel editor for your own
-designs, and control of all of them from the key — on the lock screen, on the always-on display, and
-while you use the phone. The Phone (3) works too, through its real Glyph Button.
+**Dessins**
+- Import depuis un fichier, une photo, un GIF, une vidéo ou du texte collé, ou avec une consigne toute prête pour une IA.
+- Pour les photos : aperçu en direct pendant le cadrage, cercle de recadrage, mode « Contours ».
 
-## How the key works
+**Retiré** : la bibliothèque et l'éditeur de pipelines, « créer un jouet », les contrôles perso, les fonctions avancées, le tutoriel Pipeline et le jouet Ambiant (il faisait planter l'appli en veille).
 
-An accessibility service counts your presses and acts on them. It also dismisses Essential Space and
-Essential Voice if the system opens them.
+**Divers** : appli traduite en français, visualiseur de musique en style « depuis le centre ».
 
-**Regular mode** (default)
+La touche Essential, l'éditeur de pixels et les autres jouets viennent de l'appli d'origine. Le [README amont](https://github.com/linuxct/glyphworks#readme) et [`docs/TOYS.md`](docs/TOYS.md) les décrivent.
 
-- **1 press** — the current toy's action (change Ambient background, roll, flip, +1, start the timer…)
-- **2 presses** — next toy
-- **3 presses** — back to the first toy in your list
+## État
 
-**Menu mode** (optional)
+- Projet perso, en cours. Il n'y a **pas de version publiée** : pas d'APK, pas de Play Store.
+- Testé uniquement sur un Nothing Phone (4a) Pro. Le Phone (3) n'est pas testé.
+- Les maquettes de l'interface sont dans [`mockups/`](mockups/).
 
-Same, except 2 presses open a picker on the matrix. One press then cycles through your toys, which
-is quicker when the toy you want is far away. Double press again to confirm, or wait a few seconds.
-It's selected once the matrix stops blinking.
+## Compiler
 
-The Tutorials tab in the app shows all of this as an animation, plus how to set up the key in
-Nothing OS.
-
-## Toys
-
-**Interactive** (a single press does something): Ambient · Dice · Coin Flip · Dino Run ·
-Spin the Bottle · Counter · Breathing · Timer · Custom Design
-
-**Passive:** Clock · Eyes · Download Speed · Battery · Solar Path · Moon Phase · Notifications ·
-Weather · Compass · Level · Music Visualizer
-
-Ambient cycles through the backgrounds you enable, with a single press or optionally every
-15 seconds. Its 12 choices include the new **Notifications** and **Weather** displays, and music
-and charging still take priority. Notifications shows **0–9**, then **9+**, with a choice of envelope,
-lowercase “txt”, notification dot, or a full-size bell/count marquee. Ambient uses the individual
-toys' settings, including Battery's charging display and the Notifications style.
-Weather alternates a condition icon and temperature with a leftward marquee, in Celsius or Fahrenheit.
-
-All of them can be switched off, reordered and configured in the app. [`docs/TOYS.md`](docs/TOYS.md)
-says what each one actually does.
-
-## Custom designs
-
-The **Create** tab is a full pixel editor for the Glyph Matrix — static images or animations, with a
-live preview on the real matrix while you draw. The `Custom Design` toy plays whichever one you pick.
-
-Designs export and import as a single JSON file, so you can share them with anyone else running
-GlyphWorks. The format is documented in [`docs/glyph-design-format.md`](docs/glyph-design-format.md).
-Import also accepts some third-party Glyph design formats: open one and it converts on the way in,
-keeping its frames, timings and per-pixel brightness, and lands as an ordinary design.
-The Tutorials tab has a guided walkthrough of the editor.
-
-## Setup
-
-Install, open, and the app's built-in onboarding process walks you through it. In short:
-
-1. Turn on the accessibility service (sideloaded builds may need *Allow restricted settings* first).
-2. Pick GlyphWorks as your always-on Glyph Toy.
-3. Grant what you want: microphone (visualizer), approximate location (solar path, compass and
-   optional weather), permission to post notifications and exact alarms (timer). The Notifications
-   toy has its own **notification access** setting. Use **Set up Weather** during onboarding,
-   or **Settings → Initial setup → Weather & location**, to enable weather and allow location
-   **all the time** if you want it to follow your movements while the phone is locked.
-4. Hand the key over — keep Essential Space and Recorder enabled, then:
-   - Settings → Intelligence Toolkit → **Essential Key Settings** → turn **on** "Activate with single
-     tap before use"
-   - Settings → Intelligence Toolkit → **Essential Voice** → turn **off** "Activate via Essential Key"
-5. Press the key twice.
-
-The **Make Ambient your own** tutorial explains background selection, key presses, automatic cycling,
-and notification/weather setup, with a button straight to Ambient settings.
-
-Only the Phone (3) and the Phone (4a) Pro are supported — the app refuses to run without a Glyph
-Matrix.
-
-### The Nothing OS 5 look
-
-Settings has a **Nothing OS 5 look** switch. On, the app follows the Lucent design: translucent
-surfaces, wallpaper colours from Material You, Nothing's switches and radio buttons, and Geist for
-body text. Titles stay NType 82 either way.
-
-It turns itself on the first time it sees Nothing OS 5, and once only — turn it off and it stays
-off, through any later update. On Nothing OS 4 it starts off, and you can still switch it on.
-
-## Build it
-
-JDK 17, Android SDK platform 37, your SDK path in `local.properties`.
+JDK 17, SDK Android avec la plateforme `android-37.0` et les build-tools 36.0.0. Indique le chemin du SDK dans `local.properties` (`sdk.dir=...`).
 
 ```sh
-./gradlew :app:assembleGithubDebug      # debug APK
-./gradlew :app:assembleGithubRelease    # release APK
+./gradlew :app:assemblePlayDebug        # APK de debug (variante sans assistant IA ni vérif. de mises à jour)
+adb install -r app/build/outputs/apk/play/debug/app-play-debug.apk
 ./gradlew :app:testGithubDebugUnitTest  # tests
-adb logcat -s GlyphWorks                # everything logs under one tag
+adb logcat -s GlyphWorks                # journaux de l'appli
 ```
 
-There's a second flavour, `play`, which ships without the design assistant and the update checker.
-[`docs/TECHNICAL.md`](docs/TECHNICAL.md) covers that, the tests, releases and the code layout.
+Le package Android reste `space.linuxct.glyphworks`. Cette version ne peut donc pas être installée à côté de l'appli officielle, et elle n'est pas signée avec la même clé : il faut désinstaller l'une pour installer l'autre.
 
-## Privacy
+[`docs/TECHNICAL.md`](docs/TECHNICAL.md) (en anglais, venant de l'amont) décrit l'organisation du code et les deux variantes `github` et `play`.
 
-Weather is optional in both builds. When enabled and in use, it sends approximate coordinates to
-[Open-Meteo](https://open-meteo.com/) over HTTPS; the provider also receives your IP address.
-Notification counting stays on the phone and never reads notification text. There are no ads,
-analytics, or crash-report uploads.
+## Vie privée
 
-The GitHub build also checks GitHub Releases for updates and includes an optional design assistant
-that sends your prompts and selected design inputs to OpenAI. Those two features are absent from
-the Play build. Both builds now have internet permission for Weather. See the
-[privacy policy](docs/privacy.md) for permissions, local caching, and provider retention.
+C'est la même chose que dans l'original. La météo est optionnelle. Quand elle est activée, elle envoie une position approximative à [Open-Meteo](https://open-meteo.com/). Le comptage des notifications reste sur le téléphone et ne lit jamais leur texte. La règle « Musique » demande l'accès aux notifications pour savoir quelle appli joue. Il n'y a ni pub, ni statistiques, ni envoi de rapports de plantage. Détails : [`docs/privacy.md`](docs/privacy.md), rédigé pour l'appli d'origine.
 
-## Contributing
+## Licence
 
-Issues and PRs welcome. I daily drive a Phone (4a) Pro and only test there, so Phone (3) reports are
-especially useful.
+[AGPL-3.0](LICENSE), comme l'original. Code d'origine © linuxct et les contributeurs de GlyphWorks ; modifications de cette version © Thomas Fizames.
 
-## License
-
-[AGPL-3.0](LICENSE)
-
-Geist is © The Geist Project Authors, under the [SIL Open Font License 1.1](app/src/main/assets/licenses/geist-ofl.txt).
+Geist est © The Geist Project Authors, sous [SIL Open Font License 1.1](app/src/main/assets/licenses/geist-ofl.txt).
