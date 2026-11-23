@@ -38,7 +38,7 @@
     <string name="information_weather_setup_action">Set up Weather</string>
     <string name="information_weather_optional">Optional · enable Weather and set up location access, including while locked.</string>
     <string name="information_weather_permissions_on">Weather enabled. Approximate and background location granted.</string>
-    <string name="information_weather_consent">Weather sends your approximate location to Open-Meteo to get current conditions and temperature. It refreshes while the Weather toy or an Ambient cycle with Weather is in use. Enable it below to use this service. Location and weather are cached privately on this phone.</string>
+    <string name="information_weather_consent">Weather sends your approximate location to Open-Meteo to get current conditions and temperature. It refreshes while the Weather toy is in use. Enable it below to use this service. Location and weather are cached privately on this phone.</string>
     <string name="information_weather_location">Approximate location</string>
     <string name="information_weather_location_off">Allow approximate location first.</string>
     <string name="information_weather_background">Location while locked</string>

@@ -37,7 +37,7 @@
     <string name="information_weather_setup_action">Configurer la météo</string>
     <string name="information_weather_optional">Facultatif · active la météo et l’accès à la position, y compris téléphone verrouillé.</string>
     <string name="information_weather_permissions_on">Météo activée. Position approximative et en arrière-plan accordées.</string>
-    <string name="information_weather_consent">La météo envoie ta position approximative à Open-Meteo pour obtenir le temps et la température actuels. Elle se met à jour pendant que le jouet Météo ou un fond Ambiant avec la météo est utilisé. Active-la ci-dessous pour utiliser ce service. La position et la météo sont gardées en privé sur ce téléphone.</string>
+    <string name="information_weather_consent">La météo envoie ta position approximative à Open-Meteo pour obtenir le temps et la température actuels. Elle se met à jour pendant que le jouet Météo est utilisé. Active-la ci-dessous pour utiliser ce service. La position et la météo sont gardées en privé sur ce téléphone.</string>
     <string name="information_weather_location">Position approximative</string>
     <string name="information_weather_location_off">Autorise d’abord la position approximative.</string>
     <string name="information_weather_background">Position téléphone verrouillé</string>

@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">GlyphWorks perso</string>
     <string name="accessibility_service_label">GlyphWorks perso</string>
-    <string name="accessibility_service_description">Permet à GlyphWorks de détecter les pressions sur la touche Essential pour piloter les jouets Glyph : une pression pour l’action du jouet (y compris changer le fond Ambiant), deux pour passer au jouet suivant, trois pour revenir au premier jouet. Le service observe les événements des touches matérielles et consomme les pressions reconnues sur la touche Essential ; il surveille aussi les fenêtres d’Essential Space pour les fermer quand le système réagit quand même à une pression capturée. Il ne peut pas lire le contenu de l’écran. Les journaux de diagnostic Android locaux contiennent les codes de touche et les actions des jouets ; les données d’accessibilité ne sont jamais transmises.</string>
+    <string name="accessibility_service_description">Permet à GlyphWorks perso de détecter les pressions sur la touche Essential écran éteint, pour piloter les jouets Glyph : une pression pour l’action du jouet, deux pour passer au jouet suivant, trois pour revenir au premier jouet. Écran allumé, la touche garde son rôle normal. Le service observe les événements des touches matérielles et consomme les pressions reconnues sur la touche Essential ; il surveille aussi les fenêtres d’Essential Space pour les fermer quand le système réagit quand même à une pression capturée. Il ne peut pas lire le contenu de l’écran. Les journaux de diagnostic Android locaux contiennent les codes de touche et les actions des jouets ; les données d’accessibilité ne sont jamais transmises.</string>
     <string name="toy_name">GlyphWorks perso</string>
     <string name="toy_summary">Des jouets Glyph, à faire défiler avec la touche Essential</string>
     <string name="disclosure_title">Autorisation d’accessibilité nécessaire</string>
@@ -53,7 +53,7 @@
     <string name="onb_recap_key">Écoute de la touche Essential</string>
     <string name="glyph_settings_unavailable">Réglages Glyph indisponibles</string>
     <string name="untested_title">Pas testé sur ce téléphone</string>
-    <string name="untested_body">GlyphWorks n’a été testé que sur le Nothing Phone (4a) Pro. Ton téléphone (%1$s) a une Glyph Matrix de %2$d×%2$d, et tout ici est dessiné pour elle — mais personne ne l’a encore vue tourner sur ce matériel, donc ton expérience peut varier.\n\nSi quelque chose ne va pas, signale-le : github.com/linuxct/glyphworks\n\nCe message ne s’affichera plus.</string>
+    <string name="untested_body">GlyphWorks n’a été testé que sur le Nothing Phone (4a) Pro. Ton téléphone (%1$s) a une Glyph Matrix de %2$d×%2$d, et tout ici est dessiné pour elle — mais personne ne l’a encore vue tourner sur ce matériel, donc ton expérience peut varier.\n\nCe message ne s’affichera plus.</string>
     <string name="untested_dismiss">Compris</string>
     <string name="checklist_accessibility">Écoute de la touche Essential (service d’accessibilité)</string>
     <string name="checklist_accessibility_on">En marche — la touche Essential est capturée</string>
@@ -118,7 +118,7 @@
     <string name="demo_back">Retour</string>
     <string name="demo_skip">Passer</string>
     <string name="demo_done">Terminé</string>
-    <string name="demo_cap_fab">Chaque dessin commence par le + à côté de la barre de navigation. Il n’apparaît que dans l’onglet Dessins.</string>
+    <string name="demo_cap_fab">Chaque dessin commence par le + en haut de l’onglet Dessins.</string>
     <string name="demo_cap_new">Un nom t’est proposé et le dessin commence pour le téléphone que tu tiens — chaque taille de Glyph Matrix est un dessin à part, et l’autre peut être ajoutée plus tard. C’est le seul choix qu’on ne peut pas changer ensuite : fixe donne une seule image, animé ajoute une suite d’images. La démo choisit animé.</string>
     <string name="demo_cap_draw">Le disque noir est la Glyph Matrix, dessinée comme au dos du téléphone. Choisis une des trois nuances en dessous — « éteint » sert de gomme — puis glisse sur le disque pour peindre chaque point que ton doigt traverse ; pince avec deux doigts pour zoomer. Annuler reprend un trait entier plutôt qu’un seul point, et à côté se trouvent rétablir, effacer et remplir.</string>
     <string name="demo_cap_shade">Les trois nuances ne sont pas figées. Maintiens l’une d’elles et un curseur s’ouvre pour cette pastille seule, d’éteint à pleine luminosité, pour garder sous la main trois nuances de ton choix. Ce que tu as déjà dessiné garde sa nuance — changer une pastille change ce que tu peins ensuite, jamais ce qui est déjà sur le dessin.</string>
@@ -136,11 +136,11 @@
     <string name="tut_handover_step2">Dans Paramètres → Intelligence Toolkit → Essential Voice, désactive « Activate via Essential Key ».</string>
     <string name="tut_handover_note">Le système ne réagit alors plus directement à la touche. Si une fenêtre passe encore sur certains firmwares, GlyphWorks la ferme automatiquement.</string>
     <string name="tut_c1_title">Une pression — action du jouet</string>
-    <string name="tut_c1_body">Déclenche l’action du jouet en cours : passer au fond Ambiant suivant, lancer le dé, lancer la pièce, +1 au compteur ou démarrer le minuteur. Les jouets sans action l’ignorent.</string>
+    <string name="tut_c1_body">Déclenche l’action du jouet en cours : lancer le dé, lancer la pièce, +1 au compteur ou démarrer le minuteur. Les jouets sans action l’ignorent.</string>
     <string name="tut_c2_title">Deux pressions — jouet suivant</string>
     <string name="tut_c2_body">Passe au jouet activé suivant dans ton ordre, et revient au début en fin de liste.</string>
     <string name="tut_c3_title">Trois pressions — jouet de fond</string>
-    <string name="tut_c3_body">Revient directement au premier jouet de ta liste — le fond Ambiant — depuis n’importe où.</string>
+    <string name="tut_c3_body">Revient directement au premier jouet actif de ta liste, depuis n’importe où.</string>
     <string name="tut_m1_title">Deux pressions — ouvrir le sélecteur</string>
     <string name="tut_m1_body">Le jouet en cours se met à clignoter sur la matrice : tu choisis un jouet, tu ne changes pas encore.</string>
     <string name="tut_m2_title">Une pression — faire défiler l’aperçu</string>
@@ -150,7 +150,7 @@
     <string name="tut_m4_title">Ou attends — choix automatique</string>
     <string name="tut_m4_body">Cinq secondes sans pression et le jouet qui clignote est choisi automatiquement. Chaque pression relance le compte à rebours.</string>
     <string name="tut_m5_title">Trois pressions — jouet de fond</string>
-    <string name="tut_m5_body">Quitte le sélecteur et revient au fond Ambiant, exactement comme en mode normal.</string>
+    <string name="tut_m5_body">Quitte le sélecteur et revient à ton premier jouet actif, exactement comme en mode normal.</string>
     <string name="tile_label">Capturer la touche Essential</string>
     <string name="tile_on">Capture active</string>
     <string name="tile_off">Capture inactive</string>
@@ -198,7 +198,7 @@
     <string name="create_hint">Les dessins faits ici s’affichent sur la Glyph Matrix. Utilise « Afficher sur la Glyph Matrix » dans le menu ⋮ d’un dessin pour le mettre sur la matrice.</string>
     <string name="create_new">Nouveau dessin</string>
     <string name="create_empty_title">Rien de dessiné pour l’instant</string>
-    <string name="create_empty_body">Tes dessins vivent ici — une image fixe, ou une animation qui joue sur la Glyph Matrix. Commence avec le bouton + à côté de la barre de navigation.</string>
+    <string name="create_empty_body">Tes dessins vivent ici — une image fixe, ou une animation qui joue sur la Glyph Matrix. Commence avec le + en haut à droite.</string>
     <string name="create_empty_action">Commencer mon premier dessin</string>
     <string name="create_name_label">Nom</string>
     <string name="create_kind_static">Fixe</string>
@@ -250,7 +250,7 @@
     <string name="create_show">Afficher sur la Glyph Matrix</string>
     <string name="create_shown">Affiché sur la Glyph Matrix.</string>
     <string name="create_shown_on_close">Affiché sur la Glyph Matrix — il démarre quand tu quittes l’éditeur.</string>
-    <string name="create_shown_needs_capture">Choisi comme jouet de la Glyph Matrix. Active « Capturer la touche Essential » dans les paramètres pour le voir.</string>
+    <string name="create_shown_needs_capture">Choisi comme jouet de la Glyph Matrix. Active « Piloter les jouets » dans Paramètres → Touche Essential pour le voir.</string>
     <string name="create_show_no_art">Ce dessin n’a pas encore de version pour la Glyph Matrix de ce téléphone.</string>
     <string name="create_show_no_art_for">Rien à afficher pour l’instant — dessine d’abord la version %1$s.</string>
     <string name="editor_close">Enregistrer et fermer</string>

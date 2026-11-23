@@ -118,7 +118,6 @@ internal fun NotificationsSettings() {
             Core.prefs.putString(NotificationPrefs.STYLE, value)
         }
     }
-    InformationExplanation(stringResource(R.string.information_notification_style_hint))
     if (style == NotificationPrefs.BELL) {
         InformationExplanation(stringResource(R.string.information_notification_bell_hint))
     }
@@ -199,7 +198,6 @@ internal fun WeatherSettings() {
         ChoiceRow(stringResource(R.string.information_weather_icon_nothing_inspired), iconStyle == WeatherPrefs.NOTHING_INSPIRED) {
             Core.prefs.putString(WeatherPrefs.ICON_STYLE, WeatherPrefs.NOTHING_INSPIRED)
         }
-        InformationExplanation(stringResource(R.string.information_weather_icon_design_hint))
         InformationExplanation(stringResource(weatherStatusText(snapshot.status)))
         TextButton(onClick = { Core.weather.refresh() }, enabled = coarse) {
             Text(stringResource(R.string.information_weather_refresh))

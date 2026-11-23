@@ -4,7 +4,7 @@
 
     <!-- Accessibility service -->
     <string name="accessibility_service_label">GlyphWorks perso</string>
-    <string name="accessibility_service_description">Enables GlyphWorks to detect presses of the Essential Key so you can control Glyph Toys: press once for a toy action, including changing the Ambient background, twice to switch to the next toy, three times to return to the first toy. With Custom controls and menus enabled, your selected pipeline defines these actions. The service observes hardware key events and consumes recognised Essential Key presses; it also watches Essential Space window events to dismiss it when the system still reacts to a captured press. It cannot retrieve screen content. Local Android diagnostic logs include key codes and toy actions; accessibility data is never transmitted.</string>
+    <string name="accessibility_service_description">Lets GlyphWorks perso detect presses of the Essential Key while the screen is off, so you can control the Glyph toys: press once for the toy’s action, twice for the next toy, three times for the first toy. With the screen on, the key keeps its normal job. The service observes hardware key events and consumes recognised Essential Key presses; it also watches Essential Space window events to dismiss it when the system still reacts to a captured press. It cannot retrieve screen content. Local Android diagnostic logs include key codes and toy actions; accessibility data is never transmitted.</string>
 
     <!-- Glyph toy registration -->
     <string name="toy_name">GlyphWorks perso</string>
@@ -87,7 +87,7 @@
          Pro. Not a warning that anything is broken — it says what is and is not
          known, and asks for the report that would change that. -->
     <string name="untested_title">Untested on this phone</string>
-    <string name="untested_body">GlyphWorks has only been tested on the Nothing Phone (4a) Pro. Your phone (%1$s) has a %2$d×%2$d Glyph Matrix, and everything here is drawn for it — but nobody has watched it run on this hardware, so your experience may vary.\n\nIf something looks wrong or does not work, please report it: github.com/linuxct/glyphworks\n\nThis message will not appear again.</string>
+    <string name="untested_body">GlyphWorks has only been tested on the Nothing Phone (4a) Pro. Your phone (%1$s) has a %2$d×%2$d Glyph Matrix, and everything here is drawn for it — but nobody has watched it run on this hardware, so your experience may vary.\n\nThis message will not appear again.</string>
     <string name="untested_dismiss">Got it</string>
 
     <!-- Setup checklist -->
@@ -196,7 +196,7 @@
          everything inside its spotlight, and the step acts out only the gestures
          that cannot be guessed by looking at the thing. The README carries the
          detail. -->
-    <string name="demo_cap_fab">Every design starts with the + beside the navigation bar. It is there on the Create tab and nowhere else.</string>
+    <string name="demo_cap_fab">Every design starts with the + at the top of the Designs tab.</string>
     <string name="demo_cap_new">A name is suggested for you and the drawing starts on the phone you are holding — each Glyph Matrix size is a separate drawing, and the other one can be added later. This is the answer you cannot change afterwards: static is a single still picture, dynamic adds a timeline of frames. The demo picks dynamic.</string>
     <string name="demo_cap_draw">The black disc is the Glyph Matrix, drawn where it sits on the back of the phone. Pick one of the three shades under it — “off” is the eraser — then drag across the disc to paint every cell your finger crosses; pinch with two fingers to zoom in. Undo takes back a whole stroke rather than one pixel, and beside it sit redo, clear and fill.</string>
     <string name="demo_cap_shade">The three shades are not fixed ones. Press and hold any of them and a slider opens for that swatch alone, anywhere from off to full brightness, so you can keep three shades of your own choosing to hand. Whatever you have already drawn keeps the shade you drew it in — re-shading a swatch changes what you paint next, never what is already on the canvas.</string>
@@ -217,11 +217,11 @@
     <string name="tut_handover_note">This stops the system from reacting to the key directly. If a pop-up still slips through on some firmware, GlyphWorks dismisses it automatically.</string>
 
     <string name="tut_c1_title">Single press — Glyph Touch</string>
-    <string name="tut_c1_body">Fires the current toy’s action: change to the next enabled Ambient background, roll the dice, flip the coin, +1 the counter, or start the timer. Toys without an action simply ignore it.</string>
+    <string name="tut_c1_body">Fires the current toy’s action: roll the dice, flip the coin, +1 the counter, or start the timer. Toys without an action simply ignore it.</string>
     <string name="tut_c2_title">Double press — next toy</string>
     <string name="tut_c2_body">Switches to the next enabled toy in your configured order, wrapping around at the end of the list.</string>
     <string name="tut_c3_title">Triple press — background toy</string>
-    <string name="tut_c3_body">Jumps straight back to the first toy in your list — the Ambient background — from anywhere.</string>
+    <string name="tut_c3_body">Jumps straight back to the first active toy in your list, from anywhere.</string>
 
     <string name="tut_m1_title">Double press — open the selector</string>
     <string name="tut_m1_body">The current toy starts blinking on the matrix: you are now choosing a toy, not switching yet.</string>
@@ -232,7 +232,7 @@
     <string name="tut_m4_title">Or just wait — auto-set</string>
     <string name="tut_m4_body">Five seconds without a press and the blinking toy is set automatically. Every press restarts the countdown.</string>
     <string name="tut_m5_title">Triple press — background toy</string>
-    <string name="tut_m5_body">Leaves the selector and returns to the Ambient background, exactly like in regular mode.</string>
+    <string name="tut_m5_body">Leaves the selector and returns to your first active toy, exactly like in regular mode.</string>
 
     <!-- Quick Settings tile -->
     <string name="tile_label">Capture Essential Key</string>
@@ -291,7 +291,7 @@
 
     <string name="create_new">New design</string>
     <string name="create_empty_title">Nothing drawn yet</string>
-    <string name="create_empty_body">Your designs live here — a single still image, or an animation that plays on the Glyph Matrix. Start one with the + button beside the navigation bar.</string>
+    <string name="create_empty_body">Your designs live here — a single still image, or an animation that plays on the Glyph Matrix. Start one with the + at the top right.</string>
     <string name="create_empty_action">Start your first design</string>
     <string name="create_name_label">Name</string>
     <string name="create_kind_static">Static</string>
@@ -362,7 +362,7 @@
     <string name="create_show">Show on Glyph Matrix</string>
     <string name="create_shown">Now showing on the Glyph Matrix.</string>
     <string name="create_shown_on_close">Now showing on the Glyph Matrix — it starts playing when you leave the editor.</string>
-    <string name="create_shown_needs_capture">Set as your Glyph Matrix toy. Turn on “Capture Essential Key” in Settings to see it.</string>
+    <string name="create_shown_needs_capture">Set as your Glyph Matrix toy. Turn on “Drive the toys” in Settings → Essential Key to see it.</string>
     <string name="create_show_no_art">This design has no artwork for this phone\'s Glyph Matrix yet.</string>
     <string name="create_show_no_art_for">Nothing to show yet — draw the %1$s artwork first.</string>
 

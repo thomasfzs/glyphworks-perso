@@ -448,7 +448,7 @@ private val CLASSIC_STEPS = listOf(
         )
     },
     TutorialStep(R.string.tut_c3_title, R.string.tut_c3_body, 4400, listOf(600, 960, 1320)) { t ->
-        MatrixFrame(if (t < 1800) COMPASS_NORTH else AMBIENT_ANALOG_1008, true)
+        MatrixFrame(if (t < 1800) COMPASS_NORTH else CLOCK_1234, true)
     },
 )
 
@@ -473,7 +473,7 @@ private val MENU_STEPS = listOf(
         if (t < 5800) MatrixFrame(DICE_5, blinkOn(t)) else MatrixFrame(DICE_5, true)
     },
     TutorialStep(R.string.tut_m5_title, R.string.tut_m5_body, 5400, listOf(1400, 1760, 2120)) { t ->
-        if (t < 2600) MatrixFrame(DICE_5, blinkOn(t)) else MatrixFrame(AMBIENT_ANALOG_1008, true)
+        if (t < 2600) MatrixFrame(DICE_5, blinkOn(t)) else MatrixFrame(CLOCK_1234, true)
     },
 )
 
@@ -739,20 +739,3 @@ private val CLOCK_1234 = charsetFrame(
     ),
 )
 
-private val AMBIENT_ANALOG_1008 = charsetFrame(
-    listOf(
-        "....:::::....",
-        "..::.....::..",
-        ".:........+:.",
-        ".:#......+.:.",
-        ":..##...+...:",
-        ":....#.+....:",
-        ":.....#.....:",
-        ":...........:",
-        ":...........:",
-        ".:.........:.",
-        ".:.........:.",
-        "..::.....::..",
-        "....:::::....",
-    ),
-)
