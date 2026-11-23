@@ -145,14 +145,17 @@ object SimpleRuleCompiler {
         if (rule.trigger.isState) {
             // The night filter is part of the watched condition so the rule also reacts when night starts or ends.
             val condition = and(listOf(Expression.input(rule.trigger.input)) + filters)
+            // Flipping and plugging in also start Nothing's own Glyph animation: wait for it to finish
+            // before taking the Matrix. RESTART cancels the wait if the condition ends meanwhile.
+            val settled = if (rule.trigger in SETTLE_TRIGGERS) listOf(Block(op = "flow.wait", arguments = mapOf("duration" to Expression.ms(SETTLE_MS)))) + show else show
             return if (rule.holdsWhileActive) Script(
                 name = "Simple rule", reentry = Reentry.RESTART,
                 trigger = Trigger("tick", condition, TriggerEdge.CHANGE, initially = true),
-                blocks = listOf(branch(condition, show, listOf(Block(op = "display.release", arguments = mapOf("slot" to Expression.str(SLOT)))))),
+                blocks = listOf(branch(condition, settled, listOf(Block(op = "display.release", arguments = mapOf("slot" to Expression.str(SLOT)))))),
             ) else Script(
                 name = "Simple rule", reentry = Reentry.RESTART,
                 trigger = Trigger("tick", condition, TriggerEdge.RISING),
-                blocks = show,
+                blocks = settled,
             )
         }
         val trigger = if (rule.trigger == SimpleTrigger.DAILY) Trigger("calendar.daily", calendar = CalendarTrigger(rule.hour, rule.minute)) else Trigger(rule.trigger.event)
@@ -185,6 +188,9 @@ object SimpleRuleCompiler {
     }
 
     private const val SLOT = "main"
+    /** How long a rule waits after the phone is flipped or plugged in. */
+    const val SETTLE_MS = 5_000L
+    private val SETTLE_TRIGGERS = setOf(SimpleTrigger.FACE_DOWN, SimpleTrigger.CHARGING)
     private fun op(name: String, vararg args: Expression) = Expression.operation(name, *args)
     private fun and(items: List<Expression>): Expression = items.reduce { acc, next -> op("and", acc, next) }
     private fun branch(condition: Expression, yes: List<Block>, no: List<Block> = emptyList()) =
