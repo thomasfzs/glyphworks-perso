@@ -13,3 +13,5 @@ keystore.properties
 keystore.jks
 *.jks
 *.keystore
+# Clé de debug perso partagée entre machines (mots de passe publics : android)
+!keystore/perso-debug.keystore
