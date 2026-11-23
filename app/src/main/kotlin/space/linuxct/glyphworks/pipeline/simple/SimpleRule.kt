@@ -98,7 +98,9 @@ enum class SimpleTrigger(val isState: Boolean, val input: String = "", val event
     NOTIFICATION_ANY(false, event = "notification.posted"),
     NOTIFICATION_APP(false, event = "notification.posted"),
     DAILY(false, event = "calendar.daily"),
-    CHARGING(true, input = "battery.charging"),
+    // "Plugged in", not "charging": the battery stops charging at 100 % or under charge protection
+    // while the phone is still on the charger.
+    CHARGING(true, input = "battery.plugged"),
     MUSIC(true, input = "music.app"),
 }
 
@@ -115,7 +117,11 @@ object SimpleRuleCompiler {
     fun compile(source: SimpleRule, name: String, now: String = "", design: JsonObject? = null, priority: Int = 10): PipelineDocument {
         val rule = source.normalized()
         require(rule.show != SimpleShow.DESIGN || design != null) { "The design for this rule is missing." }
-        val program = Program(id = rule.projectId, name = name, scripts = listOf(script(rule, priority)), description = name)
+        val scripts = listOfNotNull(script(rule, priority), keyScript(rule))
+            // Stable ids: the same rule always compiles to the same document, so saving or moving
+            // another rule doesn't make this one look changed (which restarted it).
+            .mapIndexed { i, script -> withStableIds(script, "${rule.id}_s$i") }
+        val program = Program(id = rule.projectId, name = name, scripts = scripts, description = name)
         return PipelineDocument(
             id = rule.projectId, name = name, author = "GlyphWorks", createdAt = now, modifiedAt = now,
             createdWith = CREATED_WITH, entryPoint = program.id, programs = listOf(program),
@@ -148,7 +154,13 @@ object SimpleRuleCompiler {
             val condition = and(listOf(Expression.input(rule.trigger.input)) + filters)
             // Flipping and plugging in also start Nothing's own Glyph animation: wait for it to finish
             // before taking the Matrix. RESTART cancels the wait if the condition ends meanwhile.
-            val settled = if (rule.trigger in SETTLE_TRIGGERS) listOf(Block(op = "flow.wait", arguments = mapOf("duration" to Expression.ms(SETTLE_MS)))) + show else show
+            val wait = Block(op = "flow.wait", arguments = mapOf("duration" to Expression.ms(SETTLE_MS)))
+            val settled = when {
+                rule.trigger !in SETTLE_TRIGGERS -> show
+                rule.holdsWhileActive -> listOf(wait) + show
+                // A RISING trigger is not restarted when the condition ends: check it again after the wait.
+                else -> listOf(wait, branch(condition, show))
+            }
             return if (rule.holdsWhileActive) Script(
                 name = "Simple rule", reentry = Reentry.RESTART,
                 trigger = Trigger("tick", condition, TriggerEdge.CHANGE, initially = true),
@@ -165,12 +177,15 @@ object SimpleRuleCompiler {
     }
 
     private fun showBlocks(rule: SimpleRule, priority: Int): List<Block> {
+        // The toy goes up with no duration of its own, so its action (roll, flip…) runs while it is
+        // on the Matrix; a timed rule then waits and releases. (With the duration on the display
+        // block, the action ran after the lease had already been released and did nothing.)
         val output = mapOf(
             "slot" to Expression.str(SLOT),
             "priority" to Expression.num(priority),
-            "duration" to Expression.ms(if (rule.holdsWhileActive) 0 else rule.durationMs),
+            "duration" to Expression.ms(0),
         )
-        return when (rule.show) {
+        val display = when (rule.show) {
             SimpleShow.OFF -> listOf(Block(op = "display.off", arguments = output))
             SimpleShow.DESIGN -> listOf(Block(op = "display.animation", arguments = output + mapOf("asset" to Expression.str(rule.designId), "loop" to Expression.bool(true))))
             else -> listOfNotNull(
@@ -178,6 +193,32 @@ object SimpleRuleCompiler {
                 rule.action?.let { Block(op = "native.command", arguments = mapOf("slot" to Expression.str(SLOT), "command" to Expression.str(it))) },
             )
         }
+        if (rule.holdsWhileActive || rule.durationMs <= 0) return display
+        return display + listOf(
+            Block(op = "flow.wait", arguments = mapOf("duration" to Expression.ms(rule.durationMs))),
+            Block(op = "display.release", arguments = mapOf("slot" to Expression.str(SLOT))),
+        )
+    }
+
+    /**
+     * A press of the Essential Key while the rule shows a game runs the game's action again (roll
+     * the die again…). The controller only routes keys to a rule while it holds the Matrix.
+     */
+    private fun keyScript(rule: SimpleRule): Script? {
+        val action = SimpleShow.ACTIONS[rule.show] ?: return null
+        return Script(name = "Key on the shown toy", trigger = Trigger("key.action"), blocks = listOf(
+            Block(op = "native.command", arguments = mapOf("slot" to Expression.str(SLOT), "command" to Expression.str(action))),
+            Block(op = "input.consume"),
+        ))
+    }
+
+    private fun withStableIds(script: Script, prefix: String): Script {
+        var n = 0
+        fun stable(blocks: List<Block>): List<Block> = blocks.map { block ->
+            val id = "${prefix}_b${n++}"
+            block.copy(id = id, body = stable(block.body), otherwise = stable(block.otherwise))
+        }
+        return script.copy(id = prefix, blocks = stable(script.blocks))
     }
 
     /** True inside the quiet range; a range such as 23:00–06:00 wraps past midnight. */

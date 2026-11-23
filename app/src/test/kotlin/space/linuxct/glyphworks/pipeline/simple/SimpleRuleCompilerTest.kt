@@ -130,9 +130,19 @@ class SimpleRuleCompilerTest {
 
     @Test fun `a game rule also runs the game's action`() {
         val rule = SimpleRule(id = "g", trigger = SimpleTrigger.SHAKE, show = "dice", withAction = true)
-        val blocks = SimpleRuleCompiler.compile(rule, "Dice").programs.single().scripts.single().blocks
-        assertEquals(listOf("display.toy", "native.command"), blocks.map { it.op })
+        val scripts = SimpleRuleCompiler.compile(rule, "Dice").programs.single().scripts
+        val blocks = scripts.first().blocks
+        // The action runs while the toy is up; then the rule waits and releases.
+        assertEquals(listOf("display.toy", "native.command", "flow.wait", "display.release"), blocks.map { it.op })
         assertEquals("roll", blocks[1].arguments["command"]?.value?.text())
+        // A key press while the dice are shown rolls them again.
+        assertEquals("key.action", scripts[1].trigger.event)
+        assertEquals(listOf("native.command", "input.consume"), scripts[1].blocks.map { it.op })
+    }
+
+    @Test fun `compiling the same rule twice gives the same document`() {
+        val rule = SimpleRule(id = "s", trigger = SimpleTrigger.FACE_DOWN, show = "clock")
+        assertEquals(SimpleRuleCompiler.compile(rule, "R", now = "x"), SimpleRuleCompiler.compile(rule, "R", now = "x"))
     }
 
     @Test fun `quiet hours wrap past midnight`() {

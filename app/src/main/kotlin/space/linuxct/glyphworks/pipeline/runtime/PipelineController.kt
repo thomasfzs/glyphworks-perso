@@ -87,11 +87,17 @@ class PipelineController(
     init {
         val interrupted = prefs.getString(PipelinePrefs.STARTUP, "")
         if (interrupted.isNotBlank()) {
-            prefs.putBoolean(PipelinePrefs.STOPPED, true)
-            fail("A pipeline was interrupted while starting. Review '$interrupted' before resuming.")
+            // Personal build: there is no screen to resume a stopped engine, so a project that was
+            // interrupted while starting is reported but never stops everything.
+            fail("A pipeline was interrupted while starting: '$interrupted'.")
             prefs.putStringDurable(PipelinePrefs.STARTUP, "")
         }
+        if (prefs.getBoolean(PipelinePrefs.STOPPED, false)) prefs.putBoolean(PipelinePrefs.STOPPED, false)
         migrate()
+        // Advanced features and custom controls were removed from this build: never leave them on
+        // (custom controls would replace the Toys tab with no way back).
+        if (prefs.getBoolean(PipelinePrefs.ADVANCED_ENABLED, false)) prefs.putBoolean(PipelinePrefs.ADVANCED_ENABLED, false)
+        if (prefs.getBoolean(PipelinePrefs.CONTROLLER_ENABLED, false)) prefs.putBoolean(PipelinePrefs.CONTROLLER_ENABLED, false)
         loadDocuments()
         store.addListener { reload(null) }
     }
@@ -155,12 +161,12 @@ class PipelineController(
         scheduler.run { manager?.setControllerScreen(if (enabled) advancedScreen() else null); restartRules() }
     }
     fun setPocketProtection(enabled: Boolean) { prefs.putBoolean(PipelinePrefs.POCKET_PROTECTION, enabled); scheduler.run { updateDemand() } }
-    fun setTrigger(toyId: String, projectId: String?) {
+    @Synchronized fun setTrigger(toyId: String, projectId: String?) {
         require(advancedFeaturesEnabled || toyId.startsWith(SimpleRule.TRIGGER_PREFIX)) { "Enable Advanced features in App settings before adding toy rules." }
         val mapping = triggers().toMutableMap()
         if (projectId == null) mapping.remove(toyId) else {
             require(selectableDocument(projectId) != null)
-            if (toyId !in mapping && mapping.size >= MAX_STANDARD_RULES) { fail("At most $MAX_STANDARD_RULES Standard trigger projects can run together."); return }
+            if (toyId !in mapping && mapping.size >= MAX_STANDARD_RULES) throw IllegalStateException(TOO_MANY_RULES)
             mapping[toyId] = projectId
         }
         val encoded = mapping.entries.joinToString(",") { "${it.key}=${it.value}" }
@@ -275,13 +281,23 @@ class PipelineController(
         return dispatch(PipelineEvent(name, atMillis = ports.clock.elapsedMillis(), consumable = true))
     }
     fun event(event: PipelineEvent) { scheduler.run { dispatch(event) } }
-    private fun dispatch(event: PipelineEvent): Boolean {
+    private fun dispatch(event: PipelineEvent, recompose: Boolean = true): Boolean {
         if (stopped || context == null) return false
         var consumed = false
-        if (!controllerMode) for (rule in rules.values.sortedByDescending { it.order }) if (rule.runtime.dispatch(event)) { consumed = true; break }
+        if (!controllerMode) {
+            if (event.name.startsWith("key.")) {
+                // A key press belongs to what the user sees: the rule holding the Matrix, if any.
+                showingRule()?.let { consumed = it.runtime.dispatch(event) }
+            } else {
+                for (rule in rules.values.sortedByDescending { it.order }) if (rule.runtime.dispatch(event)) { consumed = true; break }
+            }
+        }
         if (!consumed) consumed = selected?.runtime?.dispatch(event) == true
-        compose(); return consumed
+        if (recompose) compose()
+        return consumed
     }
+    private fun showingRule(): Running? = rules.values.filter { it.runtime.hasDisplay() }
+        .maxWithOrNull(compareBy<Running> { it.runtime.presentationPriority() ?: 0 }.thenBy { it.order })
     private fun create(document: PipelineDocument, name: String, assets: PipelineAssets): Running {
         val stateDocument = if (name == "selected") document.id else "${document.id}@$name"
         var holder: Running? = null
@@ -317,15 +333,24 @@ class PipelineController(
             override fun diagnostic(diagnostic: Diagnostic) {
                 if (diagnostic.fatal) {
                     fail(diagnostic.message)
-                    prefs.putBoolean(PipelinePrefs.STOPPED, true)
-                    scheduler.postDelayed(0) { stop() }
+                    DebugLog.w("Rules", "'$name' stopped: ${diagnostic.message}")
+                    scheduler.postDelayed(0) { holder?.let(::dropFailed) }
                 }
             }
         }
         return Running(document, PipelineRuntime(document, host, preparedAssets = assets), IntArray(size * size), ++sequence, emptySet()).also { holder = it }
     }
+    /** One project failed: stop that one only, so a broken rule can't take the others down. */
+    private fun dropFailed(running: Running) {
+        running.runtime.close()
+        rules.entries.removeAll { it.value === running }
+        if (selected === running) selected = null
+        updateDemand(); compose()
+    }
     private fun startSafely(running: Running) {
-        val guarded = builtins.values.none { it === running.document }
+        // Builtins and generated simple rules are trusted: no durable startup marker (2 fsyncs per
+        // rule on every restart) for them.
+        val guarded = builtins.values.none { it === running.document } && !SimpleRuleCompiler.isGenerated(running.document)
         if (guarded && !prefs.putStringDurable(PipelinePrefs.STARTUP, running.document.id)) {
             fail("The pipeline startup state could not be saved. Free storage before trying again.")
             stop(); return
@@ -336,7 +361,7 @@ class PipelineController(
             if (guarded) prefs.putStringDurable(PipelinePrefs.STARTUP, "")
         } catch (failure: RuntimeException) {
             fail("Pipeline startup failed: ${failure.message ?: failure.javaClass.simpleName}")
-            stop()
+            dropFailed(running)
             if (guarded) prefs.putStringDurable(PipelinePrefs.STARTUP, "")
         }
     }
@@ -346,7 +371,7 @@ class PipelineController(
         fun step() {
             if (!clockRunning || context == null || stopped) return
             val changes = inputs.poll()
-            changes.forEach(::dispatch)
+            changes.forEach { dispatch(it, recompose = false) }
             selected?.runtime?.advance(); rules.values.toList().forEach { it.runtime.advance() }
             compose()
             tick = scheduler.postDelayed(25, ::step)
@@ -356,7 +381,7 @@ class PipelineController(
     private fun compose() {
         val ctx = context ?: return
         if (stopped || previewSuspended) return
-        val rule = if (controllerMode) null else rules.values.filter { it.runtime.hasDisplay() }.maxWithOrNull(compareBy<Running> { it.runtime.presentationPriority() ?: 0 }.thenBy { it.order })
+        val rule = if (controllerMode) null else showingRule()
         selected?.runtime?.externallyCovered(rule != null)
         rules.values.forEach { it.runtime.externallyCovered(it !== rule) }
         val pocket = controllerMode && prefs.getBoolean(PipelinePrefs.POCKET_PROTECTION, true) && inputs.snapshot["sensor.proximity"]?.boolean() == true
@@ -367,7 +392,7 @@ class PipelineController(
             val name = rule?.let { r -> rules.entries.firstOrNull { it.value === r }?.key } ?: "base:${activeId ?: "none"}"
             DebugLog.i("Rules", "matrix -> $name (priority ${rule?.runtime?.presentationPriority() ?: "-"})")
             introRule = rule
-            introStartedAt = if (rule != null && prefs.getBoolean(PipelinePrefs.RULE_INTRO, true)) now else -1L
+            introStartedAt = if (rule != null && rule.frame.any { it > 0 } && prefs.getBoolean(PipelinePrefs.RULE_INTRO, true)) now else -1L
         }
         val elapsed = now - introStartedAt
         val frame = if (introStartedAt >= 0 && elapsed < RuleIntro.DURATION_MS) RuleIntro.frame(base, size, elapsed.toFloat() / RuleIntro.DURATION_MS) else base
@@ -375,13 +400,23 @@ class PipelineController(
     }
     private var introRule: Running? = null
     private var introStartedAt = -1L
-    private fun restartRules() {
-        val generation = ++ruleGeneration
-        rules.values.forEach { it.runtime.close() }; rules.clear()
+    /**
+     * Brings the running rules in line with the trigger list. Only rules that were removed,
+     * reassigned or whose document is in [changed] are restarted (null: restart all), so editing
+     * one rule doesn't reset the others — a face-down rule that is showing stays up.
+     */
+    private fun restartRules(changed: Set<String>? = null) {
+        val generation = ruleGeneration
         activeTriggerAssignments = triggers()
-        if (!controllerMode && context != null && !stopped) for ((toy, id) in triggers().entries.take(MAX_STANDARD_RULES)) projectDocument(id)?.let { document ->
+        val wanted = if (!controllerMode && context != null && !stopped) triggers().entries.take(MAX_STANDARD_RULES).associate { it.key to it.value } else emptyMap()
+        for ((toy, running) in rules.toList()) {
+            if (changed == null || wanted[toy] != running.document.id || running.document.id in changed) {
+                running.runtime.close(); rules.remove(toy)
+            }
+        }
+        for ((toy, id) in wanted) if (toy !in rules) projectDocument(id)?.let { document ->
             fun start(assets: PipelineAssets) {
-                if (generation != ruleGeneration || controllerMode || context == null || stopped) return
+                if (generation != ruleGeneration || toy in rules || triggers()[toy] != id || controllerMode || context == null || stopped) return
                 val running = create(document, "trigger_$toy", assets)
                 rules[toy] = running
                 startSafely(running)
@@ -434,7 +469,7 @@ class PipelineController(
             if (context != null && !stopped && (expected != selected?.document || selected?.document?.id in changed)) {
                 if (controllerMode) manager?.setControllerScreen(advancedScreen()) else manager?.refreshCurrentScreen()
             }
-            if (triggers() != activeTriggerAssignments || activeTriggerAssignments.values.any { it in changed }) restartRules()
+            if (triggers() != activeTriggerAssignments || activeTriggerAssignments.values.any { it in changed }) restartRules(changed)
             prefs.putLong(PipelinePrefs.LIBRARY_REVISION, prefs.getLong(PipelinePrefs.LIBRARY_REVISION, 0) + 1)
         }
     } }
@@ -490,6 +525,7 @@ class PipelineController(
     fun onAlarm(key: String, deadline: Long) { alarms.fire(key, deadline); scheduler.run { selected?.runtime?.advance(); rules.values.forEach { it.runtime.advance() }; compose() } }
     companion object {
         const val MAX_STANDARD_RULES = 32
+        const val TOO_MANY_RULES = "too_many_rules"
         const val ADVANCED_ID = "pipeline_controller"
         const val BLANK_ID = "blank"
         const val STANDARD_AMBIENT_ID = "standard_ambient"

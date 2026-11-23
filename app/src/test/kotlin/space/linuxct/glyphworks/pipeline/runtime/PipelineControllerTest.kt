@@ -47,9 +47,10 @@ class PipelineControllerTest {
         assertEquals("controller_example", controller.document(PipelineController.ADVANCED_ID)!!.id)
         controller.setTrigger("clock", "face_down_clock")
         assertEquals("face_down_clock", controller.triggerFor("clock"))
+        // Personal build: Advanced features and custom controls are switched off on every start.
         val restarted = controller(h, store)
-        assertEquals("builtin_ambient", restarted.document("ambient")!!.id)
-        assertEquals("controller_example", restarted.document(PipelineController.ADVANCED_ID)!!.id)
+        assertFalse(restarted.advancedFeaturesEnabled)
+        assertFalse(restarted.controllerMode)
         assertEquals(savedDraft, store.loadDraft(originalSelection))
     }
 
@@ -177,7 +178,9 @@ class PipelineControllerTest {
         assertTrue(store.apply(document) is PipelineStore.SaveResult.Saved)
         h.prefs.putBoolean(PrefKeys.screenEnabled("pipeline_dynamic_demand"), true)
         h.prefs.putString(PrefKeys.CURRENT_SCREEN, "pipeline_dynamic_demand")
-        val controller = controller(h, store); val manager = h.manager(controller.screens()); controller.attachManager(manager)
+        val controller = controller(h, store)
+        controller.setAdvancedFeaturesEnabled(true) // hand-made pipeline toys need it (off on every start)
+        val manager = h.manager(controller.screens()); controller.attachManager(manager)
         manager.startSession()
         assertTrue(h.weather.demands.isEmpty())
         assertEquals("", h.prefs.getString(PipelinePrefs.STARTUP, ""))
@@ -191,11 +194,12 @@ class PipelineControllerTest {
     @Test fun interruptedStartupRecoversWithoutRerunningTheProject() {
         val h = TestHarness(); h.prefs.putString(PipelinePrefs.STARTUP, "interrupted_project")
         val controller = controller(h)
-        assertTrue(controller.stopped)
+        // Reported, but it no longer stops the whole engine (there is no screen to resume it).
+        assertFalse(controller.stopped)
         assertEquals("", h.prefs.getString(PipelinePrefs.STARTUP, "missing"))
         assertTrue(h.prefs.getString(PipelinePrefs.DIAGNOSTIC, "").contains("interrupted_project"))
         val manager = h.manager(controller.screens()); controller.attachManager(manager); manager.startSession()
-        assertTrue(h.output.last().all { it == 0 })
+        assertTrue("the base toy keeps running", h.output.isNotEmpty())
         manager.stopSession(); controller.onSessionChanged(false)
     }
 
