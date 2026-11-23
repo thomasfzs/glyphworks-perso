@@ -11,7 +11,8 @@ import kotlinx.serialization.json.JsonObject
 import space.linuxct.pipeline.*
 
 import android.animation.ValueAnimator
-import androidx.activity.compose.BackHandler
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -257,7 +258,8 @@ private fun ToyTileRow(
         ids.forEach { id ->
             ToyTile(
                 name = names[id].orEmpty(),
-                subtitle = if (id in custom) "" else stringResource(toyDescription(id)),
+                // First sentence only: one short line, like Nothing's own tiles.
+                subtitle = if (id in custom) "" else stringResource(toyDescription(id)).let { d -> d.substringBefore(". ").let { if (it.length < d.length) "$it." else d } },
                 thumbnail = thumbnails[id],
                 panelSize = panelSize,
                 checked = if (id == BLANK_TOY) null else enabled[id] == true,
@@ -324,7 +326,8 @@ private fun ToyPage(
     onShow: () -> Unit,
     onClose: () -> Unit,
 ) {
-    BackHandler(onBack = onClose)
+    // Its own full-screen window, so it covers the whole app (tabs and navigation bar included).
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
     var optionsRevision by remember { mutableIntStateOf(0) }
     val player = rememberToyPlayer(id, panelSize, optionsRevision, design, true, motion)
     // Options write straight to prefs; refresh the preview a moment after any of them changes.
@@ -374,6 +377,7 @@ private fun ToyPage(
             }
             ToyRulesSection(id)
         }
+    }
     }
 }
 

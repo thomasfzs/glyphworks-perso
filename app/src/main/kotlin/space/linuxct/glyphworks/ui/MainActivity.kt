@@ -603,6 +603,8 @@ private fun MainScreen(startTab: Int = 0, startSettings: Boolean = false) {
 private fun SettingsScreen(scrollState: ScrollState, setup: SetupStatus, refreshTick: Int, onRefresh: () -> Unit, onClose: () -> Unit) {
     var page by rememberSaveable { mutableStateOf(SettingsPage.MAIN) }
     BackHandler(enabled = page != SettingsPage.MAIN) { page = SettingsPage.MAIN }
+    // Settings always open at the top, where Permissions is.
+    LaunchedEffect(Unit) { scrollState.scrollTo(0) }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -1365,13 +1367,6 @@ internal fun ColumnScope.TutorialSection() {
                     subtitle = stringResource(R.string.tut_button_subtitle),
                     good = null,
                 ) { topic = TutorialTopic.KEY }
-            }
-            item {
-                SetupRow(
-                    title = stringResource(R.string.tut_ambient_title),
-                    subtitle = stringResource(R.string.tut_ambient_subtitle),
-                    good = null,
-                ) { topic = TutorialTopic.AMBIENT }
             }
             item {
                 SetupRow(
