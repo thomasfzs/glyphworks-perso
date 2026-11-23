@@ -71,6 +71,7 @@ class SimpleRuleRepository(
     @Synchronized
     fun setEnabled(id: String, enabled: Boolean): Result {
         if (list().none { it.id == id }) return Result.Failed("Rule not found.")
+        pausedByToy(pausedByToy() - id)
         write(list().map { if (it.id == id) it.copy(enabled = enabled) else it })
         return controller.batch { activate(list().first { it.id == id }) }
     }
@@ -99,14 +100,32 @@ class SimpleRuleRepository(
         }
     }
 
-    /** The toy was switched off in the Toys tab: its rules go off too. */
+    /**
+     * The toy was switched off in the Toys tab: its rules go off too, and are remembered so that
+     * switching the toy back on brings them back (see [enableForToy]).
+     */
     @Synchronized
     fun disableForToy(toyId: String) {
         val affected = list().filter { it.show == toyId && it.enabled }
         if (affected.isEmpty()) return
+        pausedByToy(pausedByToy() + affected.map { it.id })
         write(list().map { if (it.show == toyId) it.copy(enabled = false) else it })
         controller.batch { affected.forEach { rule -> runCatching { controller.setTrigger(rule.triggerKey, null) } } }
     }
+
+    /** The toy was switched back on: the rules its switch-off paused come back. */
+    @Synchronized
+    fun enableForToy(toyId: String) {
+        val paused = pausedByToy()
+        val back = list().filter { it.show == toyId && !it.enabled && it.id in paused }
+        if (back.isEmpty()) return
+        pausedByToy(paused - back.map { it.id }.toSet())
+        write(list().map { if (it in back) it.copy(enabled = true) else it })
+        controller.batch { back.forEach { activate(it.copy(enabled = true)) } }
+    }
+
+    private fun pausedByToy(): Set<String> = prefs.getString(PAUSED_KEY, "").split(',').filter(String::isNotBlank).toSet()
+    private fun pausedByToy(ids: Set<String>) = prefs.putString(PAUSED_KEY, ids.joinToString(","))
 
     /** Rules that use a design, so the design can't be deleted from under them. */
     fun usingDesign(designId: String): List<SimpleRule> = list().filter { it.show == SimpleShow.DESIGN && it.designId == designId }
@@ -172,5 +191,6 @@ class SimpleRuleRepository(
         const val KEY = "simpleRules"
         private const val DEFAULTS_KEY = "simpleRulesDefaultsInstalled"
         private const val ORDERED_KEY = "simpleRulesOrdered"
+        private const val PAUSED_KEY = "simpleRulesPausedByToy"
     }
 }

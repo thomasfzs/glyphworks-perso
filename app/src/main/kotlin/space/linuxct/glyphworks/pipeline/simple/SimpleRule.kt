@@ -139,7 +139,8 @@ object SimpleRuleCompiler {
         val show = showBlocks(rule, priority)
         val filters = buildList {
             if (rule.trigger == SimpleTrigger.NOTIFICATION_APP) add(op("equal", Expression.event("package"), Expression.str(rule.appPackage)))
-            if (rule.trigger == SimpleTrigger.DOUBLE_TAP && rule.onlyFaceDown) add(Expression.input("orientation.faceDown"))
+            // Checked on the tap itself (the event carries the orientation of that exact sample).
+            if (rule.trigger == SimpleTrigger.DOUBLE_TAP && rule.onlyFaceDown) add(Expression.event("faceDown"))
             if (rule.notAtNight) add(op("not", quietHours(rule.nightFrom, rule.nightTo)))
         }
         if (rule.trigger.isState) {

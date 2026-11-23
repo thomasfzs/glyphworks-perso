@@ -172,6 +172,8 @@ internal fun ToysTab(
         if (checked) { selectToy(id); askPermission(id) }
         // A toy and its rules are one thing: switching the toy off switches its rules off.
         if (!checked) scope.launch(Dispatchers.IO) { simpleRuleRepository().disableForToy(id) }
+        // Switching it back on brings back the rules its switch-off paused.
+        if (checked) scope.launch(Dispatchers.IO) { simpleRuleRepository().enableForToy(id) }
         // Keep the active indicator and the hardware selection in agreement when its toy
         // leaves the rotation. With nothing else on, the Matrix goes back to "off".
         if (!checked && currentToy == id) {

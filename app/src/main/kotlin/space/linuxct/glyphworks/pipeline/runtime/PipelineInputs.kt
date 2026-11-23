@@ -37,13 +37,18 @@ class PipelineInputs(private val app: Context, private val ports: Ports) : Senso
         private set
     private val tapDetector = TapDetector()
     private var tapListening = false
-    @Volatile private var pendingTaps = 0
+    /** One entry per detected tap: was the phone face down (screen down) at that very sample? */
+    private val pendingTaps = java.util.concurrent.ConcurrentLinkedQueue<Boolean>()
+    private var smoothZ = Float.NaN
     private var musicAppAt = 0L
     private var musicApp = false
     /** A dedicated fast listener: knocks last a few milliseconds, too short for the UI rate. */
     private val tapListener = object : SensorEventListener {
         override fun onSensorChanged(event: SensorEvent) {
-            if (tapDetector.onSample(event.values[0], event.values[1], event.values[2], event.timestamp)) pendingTaps++
+            // Gravity on z, smoothed over ~0.1 s: a knock is a spike of a few ms and barely moves it,
+            // while turning the phone over does.
+            smoothZ = if (smoothZ.isNaN()) event.values[2] else smoothZ + Z_SMOOTHING * (event.values[2] - smoothZ)
+            if (tapDetector.onSample(event.values[0], event.values[1], event.values[2], event.timestamp)) pendingTaps.add(smoothZ < FACE_DOWN_Z)
         }
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
     }
@@ -79,7 +84,7 @@ class PipelineInputs(private val app: Context, private val ports: Ports) : Senso
             main.post {
                 synchronized(this) {
                     sensors?.unregisterListener(tapListener)
-                    tapDetector.reset(); pendingTaps = 0
+                    tapDetector.reset(); pendingTaps.clear(); smoothZ = Float.NaN
                     if (tapListening) sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sensors.registerListener(tapListener, it, TAP_SAMPLING_US, main) }
                 }
             }
@@ -170,8 +175,9 @@ class PipelineInputs(private val app: Context, private val ports: Ports) : Senso
             space.linuxct.glyphworks.core.DebugLog.i("Inputs", "$key = ${values[key]}")
         }
         val old = previous; previous = values.toMap()
-        val taps = pendingTaps.also { pendingTaps = 0 }
-        val tapEvents = List(taps.coerceAtMost(3)) { PipelineEvent("tap.double", atMillis = now) }
+        val taps = generateSequence { pendingTaps.poll() }.toList().takeLast(3)
+        // The orientation at the tap itself: the polled orientation lags a few hundred ms behind.
+        val tapEvents = taps.map { faceDown -> PipelineEvent("tap.double", mapOf("faceDown" to boolean(faceDown)), atMillis = now) }
         if (old.isEmpty()) return tapEvents
         val events = tapEvents.toMutableList()
         for ((prefix, event) in listOf("battery." to "battery.changed", "music." to "music.changed", "screen." to "screen.changed", "device." to "screen.changed", "orientation." to "orientation.changed", "sensor." to "sensor.changed", "weather." to "weather.changed", "connection." to "connection.changed")) {
@@ -184,6 +190,9 @@ class PipelineInputs(private val app: Context, private val ports: Ports) : Senso
     }
 
     private companion object {
+        /** Same threshold as orientation.faceDown: gravity below this on z means screen down. */
+        const val FACE_DOWN_Z = -7.5f
+        const val Z_SMOOTHING = 0.05f
         val WATCHED = listOf("orientation.faceDown", "battery.charging", "music.app", "screen.on", "device.locked")
         const val TAP_SAMPLING_US = 5_000
     }

@@ -18,3 +18,4 @@ keystore.jks
 
 # Sessions de diagnostic (journaux du téléphone : données personnelles, jamais commitées)
 diagnostic-*/
+__pycache__/
