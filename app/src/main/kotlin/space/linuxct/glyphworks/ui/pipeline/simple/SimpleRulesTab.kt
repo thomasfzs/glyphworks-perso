@@ -96,7 +96,7 @@ internal fun SimpleRulesTab(contentPadding: PaddingValues, listState: LazyListSt
     }
     LifecycleResumeEffect(Unit) { scope.launch { refresh() }; onPauseOrDispose {} }
     var reordering by rememberSaveable { mutableStateOf(false) }
-    val askPermission = space.linuxct.glyphworks.ui.rememberToyPermissionPrompt()
+    val askPermission = space.linuxct.glyphworks.ui.rememberRulePermissionPrompt()
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = contentPadding.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding() + 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (rules.isEmpty()) item { Text(stringResource(R.string.simple_rules_empty), Modifier.padding(vertical = 8.dp, horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (rules.size > 1) item {
@@ -113,7 +113,7 @@ internal fun SimpleRulesTab(contentPadding: PaddingValues, listState: LazyListSt
                 onToggle = { enabled -> scope.launch {
                     val result = withContext(Dispatchers.IO) { repository.setEnabled(rule.id, enabled) }
                     if (result is SimpleRuleRepository.Result.Failed) android.widget.Toast.makeText(context, failureText(context.resources, result), android.widget.Toast.LENGTH_LONG).show()
-                    else if (enabled) askPermission(rule.show)
+                    else if (enabled) askPermission(rule)
                     refresh()
                 } })
         }

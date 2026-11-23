@@ -392,14 +392,17 @@ class PipelineController(
             val name = rule?.let { r -> rules.entries.firstOrNull { it.value === r }?.key } ?: "base:${activeId ?: "none"}"
             DebugLog.i("Rules", "matrix -> $name (priority ${rule?.runtime?.presentationPriority() ?: "-"})")
             introRule = rule
-            introStartedAt = if (rule != null && rule.frame.any { it > 0 } && prefs.getBoolean(PipelinePrefs.RULE_INTRO, true)) now else -1L
+            introStyle = rule?.let { RuleIntro.Style.parse(prefs.getString(PipelinePrefs.ruleIntro(name), "")) } ?: RuleIntro.Style.NONE
+            introStartedAt = if (rule != null && introStyle != RuleIntro.Style.NONE && rule.frame.any { it > 0 }) now else -1L
+            if (rule != null) DebugLog.i("Rules", "intro ${introStyle.name.lowercase()}")
         }
         val elapsed = now - introStartedAt
-        val frame = if (introStartedAt >= 0 && elapsed < RuleIntro.DURATION_MS) RuleIntro.frame(base, size, elapsed.toFloat() / RuleIntro.DURATION_MS) else base
+        val frame = if (introStartedAt >= 0 && elapsed < RuleIntro.DURATION_MS) RuleIntro.frame(base, size, elapsed.toFloat() / RuleIntro.DURATION_MS, introStyle) else base
         ctx.pushFrame(frame)
     }
     private var introRule: Running? = null
     private var introStartedAt = -1L
+    private var introStyle = RuleIntro.Style.NONE
     /**
      * Brings the running rules in line with the trigger list. Only rules that were removed,
      * reassigned or whose document is in [changed] are restarted (null: restart all), so editing

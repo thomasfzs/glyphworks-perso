@@ -3,9 +3,10 @@ package space.linuxct.glyphworks.pipeline.simple
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import space.linuxct.glyphworks.core.PrefKeys
 import space.linuxct.glyphworks.core.Prefs
 import space.linuxct.glyphworks.pipeline.runtime.PipelineController
+import space.linuxct.glyphworks.pipeline.runtime.PipelinePrefs
+import space.linuxct.glyphworks.pipeline.runtime.RuleIntro
 import space.linuxct.glyphworks.pipeline.store.PipelineStore
 import java.time.Instant
 
@@ -14,8 +15,8 @@ import java.time.Instant
  * registered as a Standard trigger project, exactly like a hand-made "toy rule".
  *
  * The list order is the priority: the first rule wins when several want the Matrix at once.
- * A toy and its rules are one thing for the user: an enabled rule marks its toy as active, and
- * switching a toy off in the Toys tab switches its rules off ([disableForToy]).
+ * Rules are the only thing that decides what the Matrix shows: there is no toy switch that could
+ * contradict them.
  */
 class SimpleRuleRepository(
     private val prefs: Prefs,
@@ -70,16 +71,15 @@ class SimpleRuleRepository(
         write(next)
         return controller.batch {
             val result = applyAll()
-            if (result is Result.Saved && rule.enabled) activate(rule, markToy = true) else result
+            if (result is Result.Saved) activate(rule) else result
         }
     }
 
     @Synchronized
     fun setEnabled(id: String, enabled: Boolean): Result {
         if (list().none { it.id == id }) return Result.Failed(Reason.NOT_FOUND)
-        pausedByToy(pausedByToy() - id)
         write(list().map { if (it.id == id) it.copy(enabled = enabled) else it })
-        return controller.batch { activate(list().first { it.id == id }, markToy = enabled) }
+        return controller.batch { activate(list().first { it.id == id }) }
     }
 
     /** Moves a rule up (negative) or down (positive) in the priority list. */
@@ -100,6 +100,7 @@ class SimpleRuleRepository(
         val rule = list().find { it.id == id } ?: return
         controller.batch {
             runCatching { controller.setTrigger(rule.triggerKey, null) }
+            prefs.remove(PipelinePrefs.ruleIntro(rule.triggerKey))
             controller.deleteProject(rule.projectId)
             // The rule's own state (counters, timers…) goes with it.
             prefs.keysStartingWith("pipelineState:${rule.projectId}").forEach(prefs::remove)
@@ -107,33 +108,6 @@ class SimpleRuleRepository(
             applyAll()
         }
     }
-
-    /**
-     * The toy was switched off in the Toys tab: its rules go off too, and are remembered so that
-     * switching the toy back on brings them back (see [enableForToy]).
-     */
-    @Synchronized
-    fun disableForToy(toyId: String) {
-        val affected = list().filter { it.show == toyId && it.enabled }
-        if (affected.isEmpty()) return
-        pausedByToy(pausedByToy() + affected.map { it.id })
-        write(list().map { if (it.show == toyId) it.copy(enabled = false) else it })
-        controller.batch { affected.forEach { rule -> runCatching { controller.setTrigger(rule.triggerKey, null) } } }
-    }
-
-    /** The toy was switched back on: the rules its switch-off paused come back. */
-    @Synchronized
-    fun enableForToy(toyId: String) {
-        val paused = pausedByToy()
-        val back = list().filter { it.show == toyId && !it.enabled && it.id in paused }
-        if (back.isEmpty()) return
-        pausedByToy(paused - back.map { it.id }.toSet())
-        write(list().map { if (it in back) it.copy(enabled = true) else it })
-        controller.batch { back.forEach { activate(it.copy(enabled = true)) } }
-    }
-
-    private fun pausedByToy(): Set<String> = prefs.getString(PAUSED_KEY, "").split(',').filter(String::isNotBlank).toSet()
-    private fun pausedByToy(ids: Set<String>) = prefs.putString(PAUSED_KEY, ids.joinToString(","))
 
     /** A design was saved: the rules showing it carry a copy of it, so they are rebuilt. */
     @Synchronized
@@ -183,14 +157,10 @@ class SimpleRuleRepository(
         return activate(rule)
     }
 
-    /**
-     * Registers (or unregisters) the rule. [markToy]: the user just switched this rule on, so its
-     * toy becomes active too — only then, not on every recompile, so a toy switched off in the
-     * Toys tab isn't silently turned back on.
-     */
-    private fun activate(rule: SimpleRule, markToy: Boolean = false): Result = runCatching {
+    /** Registers (or unregisters) the rule, with the intro it plays when it takes the Matrix. */
+    private fun activate(rule: SimpleRule): Result = runCatching {
+        prefs.putString(PipelinePrefs.ruleIntro(rule.triggerKey), rule.intro.name)
         controller.setTrigger(rule.triggerKey, if (rule.enabled) rule.projectId else null)
-        if (markToy && rule.enabled && rule.show in SimpleShow.TOYS) prefs.putBoolean(PrefKeys.screenEnabled(rule.show), true)
         Result.Saved
     }.getOrElse { if (it.message == PipelineController.TOO_MANY_RULES) Result.Failed(Reason.TOO_MANY) else Result.Failed(Reason.SWITCH_FAILED, it.message.orEmpty()) }
 
@@ -207,6 +177,7 @@ class SimpleRuleRepository(
                 if (r.durationMs > 0) add("${r.durationMs / 1000}s")
                 if (r.trigger == SimpleTrigger.DOUBLE_TAP && r.onlyFaceDown) add("faceDownOnly")
                 if (r.trigger == SimpleTrigger.DAILY) add("%02d:%02d".format(r.hour, r.minute))
+                add("intro=${r.intro.name.lowercase()}")
             }.joinToString(",")
             "${i + 1}:${if (r.enabled) "ON" else "off"}:${r.trigger}->$what${if (extra.isNotEmpty()) "($extra)" else ""}:id=${r.id}"
         }.joinToString(" | ")
@@ -217,6 +188,5 @@ class SimpleRuleRepository(
         const val KEY = "simpleRules"
         private const val DEFAULTS_KEY = "simpleRulesDefaultsInstalled"
         private const val ORDERED_KEY = "simpleRulesOrdered"
-        private const val PAUSED_KEY = "simpleRulesPausedByToy"
     }
 }

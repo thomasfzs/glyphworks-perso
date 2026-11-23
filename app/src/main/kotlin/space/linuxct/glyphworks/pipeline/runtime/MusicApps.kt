@@ -1,6 +1,7 @@
 package space.linuxct.glyphworks.pipeline.runtime
 
 import android.content.Context
+import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
@@ -9,8 +10,8 @@ import space.linuxct.glyphworks.notifications.NotificationAccess
 /**
  * "Music is playing" for simple rules: a music app is playing, not just any sound.
  * Videos, games and calls make the system's music stream active too, so this looks at which app
- * owns the playing media session instead. It needs notification access, which the app already
- * asks for; without it the answer is simply "no".
+ * owns the playing media session instead. That needs notification access; until it is granted,
+ * any sound on the music stream counts, so the rule still works (less precisely).
  */
 object MusicApps {
     /** Well-known music players; any other app counts only if it reports an artist and an album. */
@@ -29,7 +30,7 @@ object MusicApps {
     )
 
     fun isPlaying(context: Context): Boolean = runCatching {
-        if (!NotificationAccess.isGranted(context)) return false
+        if (!NotificationAccess.isGranted(context)) return context.getSystemService(AudioManager::class.java)?.isMusicActive == true
         val manager = context.getSystemService(MediaSessionManager::class.java) ?: return false
         manager.getActiveSessions(NotificationAccess.component(context)).any { controller ->
             val pkg = controller.packageName

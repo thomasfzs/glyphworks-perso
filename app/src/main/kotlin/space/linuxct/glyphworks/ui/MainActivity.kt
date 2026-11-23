@@ -294,6 +294,14 @@ class MainActivity : ComponentActivity() {
                 selectToy(first ?: BLANK_TOY)
             }
         }
+        // v4: only rules decide what shows. No toy is "always on" any more: the Matrix stays off
+        // until a rule takes it, and the old Toys switches are cleared.
+        if (!prefs.getBoolean(SIMPLE_DEFAULTS_V4_KEY, false)) {
+            prefs.putBoolean(SIMPLE_DEFAULTS_V4_KEY, true)
+            SCREEN_DISPLAY_NAMES.keys.forEach { id -> prefs.putBoolean(PrefKeys.screenEnabled(id), false) }
+            prefs.remove("simpleRulesPausedByToy")
+            selectToy(BLANK_TOY)
+        }
         val resources = resources
         lifecycleScope.launch(Dispatchers.IO) {
             runCatching { simpleRuleRepository().ensureDefaults { SimpleRuleWording.sentence(resources, it) } }
@@ -309,6 +317,7 @@ class MainActivity : ComponentActivity() {
         private const val SIMPLE_DEFAULTS_KEY = "simpleDefaultsApplied"
         private const val SIMPLE_DEFAULTS_V2_KEY = "simpleDefaultsApplied2"
         private const val SIMPLE_DEFAULTS_V3_KEY = "simpleDefaultsApplied3"
+        private const val SIMPLE_DEFAULTS_V4_KEY = "simpleDefaultsApplied4"
 
         fun createTabIntent(context: Context): Intent =
             Intent(context, MainActivity::class.java).putExtra(EXTRA_TAB, Tab.CREATE.ordinal)
@@ -362,9 +371,9 @@ private enum class Tab(
     val caption: Int,
     val title: Int,
 ) {
-    TOYS(Icons.Outlined.Casino, ThinDice, R.string.nav_toys, R.string.nav_toys),
-    CREATE(Icons.Outlined.Brush, ThinBrush, R.string.nav_designs, R.string.nav_designs),
+    // Only rules decide what the Matrix shows: there is no separate Toys tab any more.
     RULES(Icons.Outlined.Bolt, ThinBolt, R.string.nav_rules, R.string.nav_rules),
+    CREATE(Icons.Outlined.Brush, ThinBrush, R.string.nav_designs, R.string.nav_designs),
 }
 
 internal val CREATE_TAB_INDEX: Int = Tab.CREATE.ordinal
@@ -395,7 +404,6 @@ private const val PAGE_STIFFNESS = 800f
 private fun MainScreen(startTab: Int = 0, startSettings: Boolean = false, startNewDesign: Boolean = false) {
     val pagerState = rememberPagerState(initialPage = startTab, pageCount = { Tab.entries.size })
     val scope = rememberCoroutineScope()
-    var toyDeckGesture by remember { mutableStateOf(false) }
     val advancedFeatures by rememberPref(PipelinePrefs.ADVANCED_ENABLED) { it.getBoolean(PipelinePrefs.ADVANCED_ENABLED, false) }
     val customControlsPreference by rememberPref(PipelinePrefs.CONTROLLER_ENABLED) { it.getBoolean(PipelinePrefs.CONTROLLER_ENABLED, false) }
     val customControls = advancedFeatures && customControlsPreference
@@ -418,7 +426,6 @@ private fun MainScreen(startTab: Int = 0, startSettings: Boolean = false, startN
     val fling = PagerDefaults.flingBehavior(state = pagerState, snapAnimationSpec = pageSpec)
     val headerExpansion = remember { HeaderExpansion() }
 
-    val toysListState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     val createListState = rememberLazyListState()
     val settingsScrollState = rememberScrollState()
     val rulesListState = rememberLazyListState()
@@ -449,9 +456,6 @@ private fun MainScreen(startTab: Int = 0, startSettings: Boolean = false, startN
     )
 
     fun atTopOf(tab: Tab): Boolean = when (tab) {
-        Tab.TOYS ->
-            toysListState.firstVisibleItemIndex == 0 &&
-                toysListState.firstVisibleItemScrollOffset == 0
         Tab.CREATE ->
             createState.gridState.firstVisibleItemIndex == 0 &&
                 createState.gridState.firstVisibleItemScrollOffset == 0
@@ -459,7 +463,6 @@ private fun MainScreen(startTab: Int = 0, startSettings: Boolean = false, startN
     }
 
     fun busy(tab: Tab): Boolean = when (tab) {
-        Tab.TOYS -> toysListState.isScrollInProgress
         Tab.CREATE -> createState.gridState.isScrollInProgress
         Tab.RULES -> rulesListState.isScrollInProgress
     }
@@ -573,19 +576,12 @@ private fun MainScreen(startTab: Int = 0, startSettings: Boolean = false, startN
             }
             HorizontalPager(
                 state = pagerState,
-                userScrollEnabled = !toyDeckGesture,
                 modifier = Modifier.fillMaxSize(),
                 flingBehavior = fling,
                 beyondViewportPageCount = Tab.entries.size - 1,
                 overscrollEffect = null,
             ) { page ->
                 when (Tab.entries[page]) {
-                    Tab.TOYS -> ToysTab(
-                        pagePadding,
-                        toysListState,
-                        visible = pagerState.settledPage == Tab.TOYS.ordinal && !pagerState.isScrollInProgress && !showSettings,
-                        onDeckGesture = { toyDeckGesture = it },
-                    )
                     Tab.CREATE -> CreateTab(pagePadding, createListState, createState)
                     Tab.RULES -> SimpleRulesTab(pagePadding, rulesListState)
                 }
@@ -1244,11 +1240,6 @@ private fun AppSettingsSection(refreshTick: Int, onHelp: () -> Unit) {
         item {
             PrefSwitchRow(refreshTick = refreshTick, title = stringResource(R.string.pref_use12h), subtitle = null,
                 key = PrefKeys.USE_12H, def = false, leading = Icons.Outlined.Schedule)
-        }
-        item {
-            PrefSwitchRow(refreshTick = refreshTick, title = stringResource(R.string.v7_settings_intro),
-                subtitle = stringResource(R.string.v7_settings_intro_summary),
-                key = PipelinePrefs.RULE_INTRO, def = true, leading = Icons.Outlined.Animation)
         }
     }
     SectionHeader(stringResource(R.string.v7_settings_key))

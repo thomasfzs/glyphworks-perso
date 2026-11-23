@@ -2,6 +2,7 @@ package space.linuxct.glyphworks.pipeline.simple
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
+import space.linuxct.glyphworks.pipeline.runtime.RuleIntro
 import space.linuxct.pipeline.*
 
 /**
@@ -34,6 +35,8 @@ data class SimpleRule(
     /** Kept for old saved rules; the list order now decides which rule wins. */
     val important: Boolean = false,
     val enabled: Boolean = true,
+    /** The short animation played when the rule takes the Matrix. */
+    val intro: RuleIntro.Style = RuleIntro.Style.RING,
     /** The sentence shown for the rule, also used as its project name. */
     val title: String = "",
 ) {

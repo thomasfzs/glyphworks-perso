@@ -94,7 +94,8 @@ internal object SimpleRuleWording {
     fun whatLabel(res: Resources, rule: SimpleRule, includeShow: Boolean = true): String {
         val time = if (rule.holdsWhileActive) hold(res, rule.trigger).orEmpty() else duration(res, rule.normalized().durationMs)
         val night = if (rule.notAtNight) " · " + res.getString(R.string.simple_rules_not_range, quietRange(res, rule)) else ""
-        return (if (includeShow) showLabel(res, rule) + " · " else "") + time + night
+        val intro = if (rule.intro == space.linuxct.glyphworks.pipeline.runtime.RuleIntro.Style.NONE) "" else " · " + res.getString(introLabel(rule.intro))
+        return (if (includeShow) showLabel(res, rule) + " · " else "") + time + intro + night
     }
 
     private val TILES = mapOf("clock" to R.string.simple_rules_tile_clock, "weather" to R.string.simple_rules_tile_weather, "battery" to R.string.simple_rules_tile_battery, "notifications" to R.string.simple_rules_tile_notifications, "moon" to R.string.simple_rules_tile_moon, "solar" to R.string.simple_rules_tile_solar, "speed" to R.string.simple_rules_tile_speed, "compass" to R.string.simple_rules_tile_compass, "level" to R.string.simple_rules_tile_level, "visualizer" to R.string.simple_rules_tile_visualizer, "eyes" to R.string.simple_rules_tile_eyes, "ambient" to R.string.simple_rules_tile_ambient, "dice" to R.string.simple_rules_tile_dice, "coin" to R.string.simple_rules_tile_coin, "bottle" to R.string.simple_rules_tile_bottle, "dino" to R.string.simple_rules_tile_dino, "counter" to R.string.simple_rules_tile_counter, "breathing" to R.string.simple_rules_tile_breathing, "timer" to R.string.simple_rules_tile_timer)

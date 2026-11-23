@@ -19,6 +19,8 @@ import space.linuxct.glyphworks.Core
 import space.linuxct.glyphworks.R
 import space.linuxct.glyphworks.core.WeatherPrefs
 import space.linuxct.glyphworks.notifications.NotificationAccess
+import space.linuxct.glyphworks.pipeline.simple.SimpleRule
+import space.linuxct.glyphworks.pipeline.simple.SimpleTrigger
 import space.linuxct.glyphworks.ui.theme.dialogSurface
 
 /** What a toy needs from Android before it can show anything useful. */
@@ -49,25 +51,46 @@ internal fun ToyNeed.isMet(context: Context): Boolean = when (this) {
     ToyNeed.POST_NOTIFICATIONS -> context.has(Manifest.permission.POST_NOTIFICATIONS)
 }
 
+/** What a rule needs: its trigger's (music and notifications read the notification list), then its toy's. */
+internal fun ruleNeeds(rule: SimpleRule): List<ToyNeed> = listOfNotNull(
+    ToyNeed.NOTIFICATION_ACCESS.takeIf { rule.trigger in NOTIFICATION_TRIGGERS },
+    toyNeed(rule.show),
+).distinct()
+
+private val NOTIFICATION_TRIGGERS = setOf(SimpleTrigger.MUSIC, SimpleTrigger.NOTIFICATION_ANY, SimpleTrigger.NOTIFICATION_APP)
+
 /**
  * Returns a function to call when a toy is switched on: if the toy needs a permission the app
  * doesn't have yet, it asks for it right there. The toy stays on either way.
  */
 @Composable
 internal fun rememberToyPermissionPrompt(onChanged: () -> Unit = {}): (String) -> Unit {
+    val ask = rememberNeedsPrompt(onChanged)
+    return { id -> ask(listOfNotNull(toyNeed(id))) }
+}
+
+/** Same, for a rule being switched on or saved: asks, one after the other, for what is missing. */
+@Composable
+internal fun rememberRulePermissionPrompt(onChanged: () -> Unit = {}): (SimpleRule) -> Unit {
+    val ask = rememberNeedsPrompt(onChanged)
+    return { rule -> ask(ruleNeeds(rule)) }
+}
+
+@Composable
+private fun rememberNeedsPrompt(onChanged: () -> Unit): (List<ToyNeed>) -> Unit {
     val context = LocalContext.current
-    var pending by remember { mutableStateOf<ToyNeed?>(null) }
+    var queue by remember { mutableStateOf<List<ToyNeed>>(emptyList()) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onChanged() }
 
-    pending?.let { need ->
+    queue.firstOrNull()?.let { need ->
         AlertDialog(
             containerColor = dialogSurface(),
-            onDismissRequest = { pending = null },
+            onDismissRequest = { queue = queue.drop(1) },
             title = { Text(stringResource(R.string.v7_perm_title)) },
             text = { Text(stringResource(need.body)) },
             confirmButton = {
                 TextButton(onClick = {
-                    pending = null
+                    queue = queue.drop(1)
                     when (need) {
                         ToyNeed.MICROPHONE -> launcher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
                         ToyNeed.LOCATION -> launcher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION))
@@ -76,13 +99,13 @@ internal fun rememberToyPermissionPrompt(onChanged: () -> Unit = {}): (String) -
                             if (!context.has(Manifest.permission.ACCESS_COARSE_LOCATION)) launcher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION))
                             onChanged()
                         }
-                        ToyNeed.NOTIFICATION_ACCESS -> context.startActivity(NotificationAccess.settingsIntent(context))
+                        ToyNeed.NOTIFICATION_ACCESS -> runCatching { context.startActivity(NotificationAccess.settingsIntent(context)) }
                         ToyNeed.POST_NOTIFICATIONS -> launcher.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
                     }
                 }) { Text(stringResource(R.string.v7_perm_allow)) }
             },
-            dismissButton = { TextButton(onClick = { pending = null }) { Text(stringResource(R.string.v7_perm_later)) } },
+            dismissButton = { TextButton(onClick = { queue = queue.drop(1) }) { Text(stringResource(R.string.v7_perm_later)) } },
         )
     }
-    return { id -> toyNeed(id)?.takeUnless { it.isMet(context) }?.let { pending = it } }
+    return { needs -> queue = (queue + needs.filterNot { it.isMet(context) }).distinct() }
 }

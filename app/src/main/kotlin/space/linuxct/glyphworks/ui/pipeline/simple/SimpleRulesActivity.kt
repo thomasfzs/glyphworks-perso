@@ -45,6 +45,7 @@ import kotlinx.coroutines.withContext
 import space.linuxct.glyphworks.Core
 import space.linuxct.glyphworks.R
 import space.linuxct.glyphworks.notifications.NotificationAccess
+import space.linuxct.glyphworks.pipeline.runtime.RuleIntro
 import space.linuxct.glyphworks.pipeline.simple.SimpleRule
 import space.linuxct.glyphworks.pipeline.simple.SimpleRuleRepository
 import space.linuxct.glyphworks.pipeline.simple.SimpleShow
@@ -91,7 +92,7 @@ private fun RuleEditorScreen(ruleId: String?, presetToy: String?, onClose: () ->
     var rule by androidx.compose.runtime.saveable.rememberSaveable(stateSaver = RULE_SAVER) { mutableStateOf<SimpleRule?>(null) }
     var found by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(ruleId != null) }
     val isNew = ruleId == null || !found
-    val askPermission = space.linuxct.glyphworks.ui.rememberToyPermissionPrompt()
+    val askPermission = space.linuxct.glyphworks.ui.rememberRulePermissionPrompt()
     var message by remember { mutableStateOf<String?>(null) }
     var appPicker by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -132,7 +133,8 @@ private fun RuleEditorScreen(ruleId: String?, presetToy: String?, onClose: () ->
     ) { padding ->
         val current = rule ?: return@Scaffold
         fun update(next: SimpleRule) {
-            if (next.show != current.show) askPermission(next.show)
+            // Asks right away for what the new trigger or toy needs (music → notification access…).
+            if (next.show != current.show || next.trigger != current.trigger) askPermission(next)
             rule = next
         }
         fun pickTrigger(trigger: SimpleTrigger) {
@@ -205,6 +207,17 @@ private fun RuleEditorScreen(ruleId: String?, presetToy: String?, onClose: () ->
                 }
             }
 
+            Step(4, stringResource(R.string.v7_rules_step_intro)) {
+                val target = if (current.show == SimpleShow.DESIGN) designs.find { it.id == current.designId }?.frame else toyThumbs[current.show]
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    IntroPreview(target, size, current.intro)
+                    FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        RuleIntro.Style.entries.forEach { style -> Choice(stringResource(introLabel(style)), current.intro == style) { update(current.copy(intro = style)) } }
+                    }
+                }
+                Hint(stringResource(R.string.v7_intro_hint))
+            }
+
             Column {
                 TextButton(onClick = { more = !more }) { Text(stringResource(R.string.simple_rules_more)); Icon(if (more) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null) }
                 if (more) SoftCard {
@@ -253,6 +266,34 @@ private fun RuleEditorScreen(ruleId: String?, presetToy: String?, onClose: () ->
         AlertDialog(containerColor = dialogSurface(), onDismissRequest = { message = null }, text = { Text(text) },
             confirmButton = { TextButton(onClick = { message = null }) { Text(stringResource(R.string.simple_rules_ok)) } })
     }
+}
+
+internal fun introLabel(style: RuleIntro.Style): Int = when (style) {
+    RuleIntro.Style.NONE -> R.string.v7_intro_none
+    RuleIntro.Style.RING -> R.string.v7_intro_ring
+    RuleIntro.Style.FADE -> R.string.v7_intro_fade
+    RuleIntro.Style.WIPE -> R.string.v7_intro_wipe
+    RuleIntro.Style.SPARKLE -> R.string.v7_intro_sparkle
+}
+
+/** The chosen intro playing on loop over the rule's toy, as it will on the Matrix. */
+@Composable
+private fun IntroPreview(target: IntArray?, size: Int, style: RuleIntro.Style) {
+    var progress by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(style, target) {
+        while (true) {
+            val start = withFrameMillis { it }
+            var elapsed = 0L
+            while (elapsed < RuleIntro.DURATION_MS) {
+                elapsed = withFrameMillis { it } - start
+                progress = elapsed.toFloat() / RuleIntro.DURATION_MS
+            }
+            progress = 1f
+            kotlinx.coroutines.delay(1200)
+        }
+    }
+    val base = target ?: IntArray(size * size)
+    MatrixThumb(RuleIntro.frame(base, size, progress, style), size, side = 72.dp)
 }
 
 @Composable
