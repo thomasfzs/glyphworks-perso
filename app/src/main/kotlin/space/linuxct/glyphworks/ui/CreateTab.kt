@@ -569,6 +569,11 @@ internal class CreateState {
 
     suspend fun delete(store: DesignStore, design: Design) {
         withContext(Dispatchers.IO) { store.delete(design.id) }
+        // The "custom" toy was showing it: forget it and redraw, instead of keeping the deleted art.
+        if (Core.prefs.getString(PrefKeys.CUSTOM_DESIGN_ID, PrefKeys.CUSTOM_DESIGN_ID_DEF) == design.id) {
+            Core.prefs.putString(PrefKeys.CUSTOM_DESIGN_ID, PrefKeys.CUSTOM_DESIGN_ID_DEF)
+            Core.scheduler.run { Core.screenManager.refreshCurrentScreen() }
+        }
         reload(store)
     }
 

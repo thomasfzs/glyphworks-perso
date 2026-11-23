@@ -84,8 +84,10 @@
 
         <activity android:name=".ui.pipeline.PipelineEditorActivity" android:exported="false" />
         <activity android:name=".ui.pipeline.tutorial.PipelineTutorialActivity" android:exported="false" />
-        <activity android:name=".ui.pipeline.simple.SimpleRulesActivity" android:exported="false" />
-        <activity android:name=".ui.design.MediaToDesignActivity" android:exported="false" />
+        <activity android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:name=".ui.pipeline.simple.SimpleRulesActivity" android:exported="false" />
+        <activity android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:name=".ui.design.MediaToDesignActivity" android:exported="false" />
 
         <service
             android:name=".notifications.GlyphNotificationListenerService"

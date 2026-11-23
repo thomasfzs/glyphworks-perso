@@ -1478,6 +1478,7 @@ internal class EditorState(design: Design, codename: PokemonCodename) {
     }
 
     private companion object {
-        const val MAX_SWATCHES = 3
+        // 5: photos, GIFs and videos are converted with up to 5 shades, all of them paintable.
+        const val MAX_SWATCHES = 5
     }
 }

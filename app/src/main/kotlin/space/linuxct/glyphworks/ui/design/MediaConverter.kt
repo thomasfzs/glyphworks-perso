@@ -109,7 +109,7 @@ internal object MediaConverter {
         val frames = MediaMetadataRetriever().useRetriever(context, uri) { retriever ->
             val out = mutableListOf<Bitmap>()
             var t = start
-            while (t < end && out.size < MAX_FRAMES) {
+            while (t < end && out.size < MAX_FRAMES && !Thread.currentThread().isInterrupted) {
                 retriever.getScaledFrameAtTime(t * 1000, MediaMetadataRetriever.OPTION_CLOSEST, SOURCE_MAX_PX, SOURCE_MAX_PX)?.let { out += it }
                 t += step
             }

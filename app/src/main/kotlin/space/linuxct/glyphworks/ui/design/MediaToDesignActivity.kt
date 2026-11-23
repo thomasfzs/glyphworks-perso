@@ -83,6 +83,7 @@ private fun MediaToDesignScreen(onClose: () -> Unit) {
     var frames by remember { mutableStateOf<List<MediaConverter.Frame>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     var playhead by remember { mutableIntStateOf(0) }
+    var builtFor by remember { mutableStateOf<ConvertOptions?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri != null) scope.launch {
@@ -90,8 +91,9 @@ private fun MediaToDesignScreen(onClose: () -> Unit) {
             val loaded = withContext(Dispatchers.IO) { runCatching { MediaConverter.load(context, uri) }.getOrNull() }
             if (loaded == null) Toast.makeText(context, R.string.media_unreadable, Toast.LENGTH_SHORT).show()
             else {
-                source = loaded; sampled = null
-                name = uri.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.')?.take(40).orEmpty()
+                // A new file: nothing of the previous one may be saved under its name.
+                source = loaded; sampled = null; frames = emptyList(); builtFor = null
+                name = displayName(context, uri)
                 if (loaded.kind == MediaSource.Kind.VIDEO) options = options.copy(videoStartMs = 0, videoEndMs = minOf(loaded.videoLengthMs, 3_000))
             }
             busy = false
@@ -105,12 +107,15 @@ private fun MediaToDesignScreen(onClose: () -> Unit) {
     LaunchedEffect(current, options.videoStartMs, options.videoEndMs, options.videoFps) {
         if (current?.kind != MediaSource.Kind.VIDEO) { sampled = current; return@LaunchedEffect }
         delay(250); busy = true
-        sampled = withContext(Dispatchers.IO) { runCatching { MediaConverter.sampleVideo(context, current, options) }.getOrNull() }
+        // Interruptible: moving the trim again cancels this sampling instead of piling up decoders.
+        val result = runCatching { kotlinx.coroutines.runInterruptible(Dispatchers.IO) { MediaConverter.sampleVideo(context, current, options) } }
+        if (result.exceptionOrNull() is kotlinx.coroutines.CancellationException) throw result.exceptionOrNull()!!
+        sampled = result.getOrNull()
+        if (sampled == null || sampled?.frames.isNullOrEmpty()) { frames = emptyList(); builtFor = null; Toast.makeText(context, R.string.media_unreadable, Toast.LENGTH_SHORT).show() }
         busy = false
     }
     // The first frame follows every slider movement; the full animation is built once you pause.
     val quick = remember(sampled, options) { sampled?.let { runCatching { MediaConverter.convertFirst(it, options, size) }.getOrNull() } }
-    var builtFor by remember { mutableStateOf<ConvertOptions?>(null) }
     LaunchedEffect(sampled, options) {
         val input = sampled ?: return@LaunchedEffect
         delay(300)
@@ -207,7 +212,7 @@ private fun MediaToDesignScreen(onClose: () -> Unit) {
                     val saved = withContext(Dispatchers.IO) { saveRespectingAuthor(store, design) }
                     if (saved) { context.startActivity(DesignEditorActivity.intent(context, design.id)); onClose() }
                     else Toast.makeText(context, R.string.create_save_failed, Toast.LENGTH_SHORT).show()
-                } }, enabled = frames.isNotEmpty() && !busy, colors = filledButtonColors(), modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.media_create)) }
+                } }, enabled = frames.isNotEmpty() && !busy && builtFor == options, colors = filledButtonColors(), modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.media_create)) }
                 Text(stringResource(R.string.media_after), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -275,3 +280,10 @@ private fun SourceWithCrop(source: MediaSource, options: ConvertOptions, modifie
         }
     }
 }
+
+/** The file's own name (picker URIs end in a numeric id), without its extension. */
+private fun displayName(context: android.content.Context, uri: Uri): String = runCatching {
+    context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) cursor.getString(0) else null
+    }
+}.getOrNull()?.substringBeforeLast('.')?.take(40).orEmpty()
