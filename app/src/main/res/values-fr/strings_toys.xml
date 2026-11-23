@@ -1,21 +1,12 @@
 <resources>
-    <string name="toys_play">Lancer sur la matrice</string>
-    <string name="toys_active">Actif sur la matrice</string>
-    <string name="toys_settings">Réglages du jouet</string>
     <string name="toys_request_title">Demander un jouet</string>
     <string name="toys_request_description">Envoie tes idées de jouets interactifs au développeur.</string>
-    <string name="toys_request_send">Envoyer la demande</string>
-    <string name="toys_request_hint">Envoyer la demande ouvre ton appli mail.\nRemplis le formulaire avec ton idée de jouet.</string>
-    <string name="toys_request_no_email">Aucune appli mail disponible.</string>
     <string name="toys_enabled">Dans ta rotation</string>
     <string name="toys_disabled">Pas dans ta rotation</string>
     <string name="toys_enable">Activer %1$s</string>
     <string name="toys_disable">Désactiver %1$s</string>
     <string name="toys_move_earlier">Avancer dans la rotation</string>
     <string name="toys_move_later">Reculer dans la rotation</string>
-    <string name="toys_keep_one">Garde au moins un jouet activé.</string>
-    <string name="toys_deck_hint">Fais défiler pour explorer. Touche la coche pour activer.\nMaintiens la carte du milieu et fais-la glisser pour changer l’ordre.</string>
-    <string name="toys_drag_hint">Fais glisser à gauche ou à droite. Maintiens sur un bord pour continuer.</string>
     <string name="toys_desc_ambient">L’essentiel, toujours sous les yeux.</string>
     <string name="toys_desc_clock">L’heure d’un coup d’œil. Numérique ou analogique.</string>
     <string name="toys_desc_eyes">Une paire d’yeux animés et joueurs.</string>

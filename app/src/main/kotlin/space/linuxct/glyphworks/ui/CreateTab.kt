@@ -379,92 +379,6 @@ internal fun CreateTab(
     // v7: no tour offered on arrival; the editor demo lives in Settings → Help.
 }
 
-@Composable
-private fun CreateTourOffer(state: CreateState) {
-    val context = LocalContext.current
-    val inDemo = LocalDemoTargets.current != null
-    var offering by rememberSaveable { mutableStateOf(false) }
-    var declined by rememberSaveable { mutableStateOf(false) }
-
-    LaunchedEffect(state.visited, inDemo) {
-        val prompted = Core.prefs.getBoolean(
-            PrefKeys.CREATE_TOUR_PROMPTED,
-            PrefKeys.CREATE_TOUR_PROMPTED_DEF,
-        )
-        if (!shouldOfferCreateTour(visited = state.visited, prompted = prompted, inDemo = inDemo)) {
-            return@LaunchedEffect
-        }
-        Core.prefs.putBoolean(PrefKeys.CREATE_TOUR_PROMPTED, true)
-        offering = true
-    }
-
-    if (offering) {
-        MotionDialog(onDismiss = { offering = false }) { dismiss ->
-            TourOfferCard(
-                title = stringResource(R.string.create_tour_title),
-                body = stringResource(R.string.create_tour_body),
-                confirmLabel = stringResource(R.string.create_tour_watch),
-                onConfirm = {
-                    offering = false
-                    context.startActivity(DesignDemoActivity.intent(context))
-                },
-                dismissLabel = stringResource(R.string.create_tour_skip),
-                onDismiss = {
-                    declined = true
-                    dismiss()
-                },
-            )
-        }
-    } else if (declined) {
-        MotionDialog(onDismiss = { declined = false }) { dismiss ->
-            TourOfferCard(
-                title = stringResource(R.string.create_tour_later_title),
-                body = stringResource(R.string.create_tour_later_body),
-                confirmLabel = null,
-                onConfirm = {},
-                dismissLabel = stringResource(R.string.create_tour_later_dismiss),
-                onDismiss = dismiss,
-            )
-        }
-    }
-}
-
-internal fun shouldOfferCreateTour(visited: Boolean, prompted: Boolean, inDemo: Boolean): Boolean =
-    visited && !prompted && !inDemo
-
-@Composable
-private fun TourOfferCard(
-    title: String,
-    body: String,
-    confirmLabel: String?,
-    onConfirm: () -> Unit,
-    dismissLabel: String,
-    onDismiss: () -> Unit,
-) {
-    Surface(shape = glyphCorner(28.dp, 36.dp), color = dialogSurface()) {
-        Column(
-            Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 18.dp),
-        ) {
-            Text(title, style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(12.dp))
-            Text(
-                body,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) { Text(dismissLabel) }
-                if (confirmLabel != null) {
-                    TextButton(onClick = onConfirm) { Text(confirmLabel) }
-                }
-            }
-        }
-    }
-}
-
 internal fun homeCodename(): PokemonCodename =
     PokemonCodename.ofSize(Core.glyphLink.size) ?: PokemonCodename.BELLSPROUT
 
@@ -1213,7 +1127,7 @@ private fun ImportFailedDialog(reason: String, onDismiss: () -> Unit) {
         modifier = Modifier.padding(vertical = DIALOG_VERTICAL_MARGIN),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.create_import_failed_title)) },
-        text = { Text(reason) },
+        text = { Text(translatedImportReason(reason)) },
         confirmButton = {
             DialogBackdropBlur()
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.create_import_dismiss)) }
@@ -1238,3 +1152,32 @@ private val NAME_NOUNS = listOf(
     "Ember", "Comet", "Signal", "Drift", "Echo", "Beacon", "Cinder", "Pulse", "Halo", "Orbit",
     "Spark", "Lantern", "Tide", "Vapour", "Marker", "Lattice", "Current", "Flare", "Shutter", "Relay",
 )
+
+/** The format checker's reasons are English constants: show them in the app's language. */
+private val IMPORT_REASONS = listOf(
+    DesignCodec.REASON_TOO_LARGE to R.string.v7_import_too_large,
+    DesignCodec.REASON_NOT_JSON to R.string.v7_import_not_json,
+    DesignCodec.REASON_NOT_A_DESIGN to R.string.v7_import_not_a_design,
+    DesignCodec.REASON_NEWER_VERSION to R.string.v7_import_newer_version,
+    DesignCodec.REASON_OLDER_VERSION to R.string.v7_import_older_version,
+    DesignCodec.REASON_BAD_ID to R.string.v7_import_bad_id,
+    DesignCodec.REASON_NAME_TOO_LONG to R.string.v7_import_name_too_long,
+    DesignCodec.REASON_AUTHOR_TOO_LONG to R.string.v7_import_author_too_long,
+    DesignCodec.REASON_CREATED_WITH_TOO_LONG to R.string.v7_import_created_with_too_long,
+    DesignCodec.REASON_BAD_TIMESTAMP to R.string.v7_import_bad_timestamp,
+    DesignCodec.REASON_EMPTY_PALETTE to R.string.v7_import_empty_palette,
+    DesignCodec.REASON_PALETTE_TOO_LONG to R.string.v7_import_palette_too_long,
+    DesignCodec.REASON_NO_VARIANTS to R.string.v7_import_no_variants,
+    DesignCodec.REASON_WRONG_PANEL to R.string.v7_import_wrong_panel,
+    DesignCodec.REASON_TOO_MANY_FRAMES to R.string.v7_import_too_many_frames,
+    DesignCodec.REASON_BAD_DURATION to R.string.v7_import_bad_duration,
+    DesignCodec.REASON_BAD_FRAME_SIZE to R.string.v7_import_bad_frame_size,
+    DesignCodec.REASON_BAD_FRAME_CELL to R.string.v7_import_bad_frame_cell,
+    DesignCodec.REASON_UNREADABLE to R.string.v7_import_unreadable,
+)
+
+@Composable
+private fun translatedImportReason(reason: String): String {
+    val match = IMPORT_REASONS.firstOrNull { reason.startsWith(it.first) } ?: return reason
+    return stringResource(match.second) + reason.removePrefix(match.first)
+}

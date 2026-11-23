@@ -1,11 +1,8 @@
 <resources>
-    <string name="simple_rules_title">Règles simples</string>
-    <string name="simple_rules_intro">Ce que la matrice affiche toute seule, selon ce qui se passe : un jouet ou un de tes dessins.</string>
     <string name="simple_rules_new">Nouvelle règle</string>
     <string name="simple_rules_edit">Modifier la règle</string>
     <string name="simple_rules_back">Retour</string>
     <string name="simple_rules_empty">Aucune règle pour l\'instant. Ajoutes-en une, par exemple : afficher l\'heure quand le téléphone est retourné.</string>
-    <string name="simple_rules_runs_note">Les règles fonctionnent pendant qu\'un jouet Glyph est sur la matrice (en veille, écran éteint).</string>
     <string name="simple_rules_toggle">Règle active</string>
 
     <string name="simple_rules_step_when">Quand…</string>
@@ -43,7 +40,6 @@
     <string name="simple_rules_seconds">%1$d s</string>
     <string name="simple_rules_minutes">%1$d min</string>
     <string name="simple_rules_sentence">Quand %1$s, %2$s %3$s.</string>
-    <string name="simple_rules_sentence_night">Quand %1$s, %2$s %3$s, sauf la nuit.</string>
 
     <string name="simple_rules_app_label">Appli :</string>
     <string name="simple_rules_app_choose">Choisir une appli</string>
@@ -54,8 +50,6 @@
 
     <string name="simple_rules_more">Plus d\'options</string>
     <string name="simple_rules_night">Pas la nuit</string>
-    <string name="simple_rules_important">Passe devant les autres</string>
-    <string name="simple_rules_important_detail">Si deux règles veulent la matrice en même temps</string>
 
     <string name="simple_rules_save">Enregistrer</string>
     <string name="simple_rules_delete">Supprimer</string>
@@ -89,7 +83,6 @@
     <string name="nav_designs">Dessins</string>
     <string name="nav_rules">Règles</string>
     <string name="settings_open">Paramètres</string>
-    <string name="settings_tutorials">Tutoriels</string>
     <string name="simple_rules_tile_clock">L\'heure</string>
     <string name="simple_rules_tile_weather">La météo</string>
     <string name="simple_rules_tile_battery">La batterie</string>
@@ -141,7 +134,6 @@
     <string name="vis_style_bottom">Depuis le bas</string>
     <string name="vis_style_center">Depuis le centre, vers le haut et le bas</string>
     <string name="vis_style_palette">Palette (la luminosité change)</string>
-    <string name="simple_rules_order_hint">La règle du haut passe devant quand plusieurs veulent la matrice en même temps. Utilise les flèches pour changer l’ordre.</string>
     <string name="simple_rules_move_up">Monter</string>
     <string name="simple_rules_move_down">Descendre</string>
 </resources>

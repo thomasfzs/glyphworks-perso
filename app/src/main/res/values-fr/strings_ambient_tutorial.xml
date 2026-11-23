@@ -1,6 +1,5 @@
 <resources>
     <string name="tut_ambient_title">Personnaliser Ambiant</string>
-    <string name="tut_ambient_subtitle">Choisir les fonds, les faire défiler, ajouter notifications et météo</string>
     <string name="tut_ambient_intro">Ambiant garde des infos utiles sur ta Glyph Matrix et s’adapte quand de la musique joue ou que le téléphone charge.</string>
     <string name="tut_ambient_step1">Dans Jouets, fais défiler jusqu’à Ambiant, touche la coche sur sa carte pour l’activer, puis touche Lancer sur la matrice. Maintiens la carte du milieu et fais-la glisser en première position pour en faire ton jouet principal. Pour l’utiliser téléphone verrouillé, ouvre Paramètres → Configuration initiale → Jouet Glyph toujours actif et choisis « GlyphWorks » dans Nothing OS.</string>
     <string name="tut_ambient_step2">Ouvre les réglages d’Ambiant et coche les fonds que tu veux. Ils défilent dans l’ordre affiché, indépendamment de la liste des jouets. Un seul choix reste fixe ; aucun choix laisse le fond vide.</string>

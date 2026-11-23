@@ -7,14 +7,11 @@
     <string name="pipeline_library_share_failed">"Could not prepare this pipeline for sharing."</string>
     <string name="pipeline_library_share_title">"Share pipeline"</string>
     <string name="pipeline_library_no_share_app">"No app can share this file."</string>
-    <string name="pipeline_library_heading">"Pipeline Builder"</string>
-    <string name="pipeline_library_intro">"Build your own toys, backgrounds and controls."</string>
     <string name="pipeline_library_tutorial">"Interactive Pipeline Builder tutorial"</string>
     <string name="pipeline_library_new_button">" New pipeline"</string>
     <string name="pipeline_library_import">"Import"</string>
     <string name="pipeline_library_find">"Find a pipeline"</string>
     <string name="pipeline_library_all">"All"</string>
-    <string name="pipeline_library_empty">"Start from a blank canvas or copy a toy in Originals. Your pipelines stay on this device until you share them."</string>
     <string name="pipeline_library_no_match">"No matching pipelines."</string>
     <string name="pipeline_library_draft">"Draft"</string>
     <string name="pipeline_library_open">"Open"</string>

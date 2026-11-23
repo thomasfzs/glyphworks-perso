@@ -104,7 +104,6 @@ import space.linuxct.glyphworks.core.PrefKeys
 import space.linuxct.glyphworks.core.design.Design
 import space.linuxct.glyphworks.core.preview.ToyPreview
 import space.linuxct.glyphworks.screens.ScreenRegistry
-import space.linuxct.glyphworks.review.reviewPromptWhenIdle
 
 private val INTERACTIVE_PREVIEWS = ScreenRegistry.create().filter { it.interactive }.map { it.id }.toSet()
 
@@ -431,50 +430,6 @@ private fun ToyPage(
 
 internal const val BLANK_TOY = space.linuxct.glyphworks.pipeline.runtime.PipelineController.BLANK_ID
 internal val HIDDEN_TOYS = setOf("ambient")
-
-/** "Matrix off" first, then the toys in use, then the rest, each group in the user's order. */
-private fun activeFirst(order: List<String>): List<String> {
-    val (on, off) = order.filter { it != BLANK_TOY }.partition { Core.prefs.getBoolean(PrefKeys.screenEnabled(it), true) }
-    return listOf(BLANK_TOY) + on + off
-}
-
-private fun openToyRequest(context: Context) {
-    val intent = Intent(Intent.ACTION_SENDTO, ToyRequest.mailtoUri.toUri()).apply {
-        putExtra(Intent.EXTRA_EMAIL, arrayOf(ToyRequest.EMAIL))
-        putExtra(Intent.EXTRA_SUBJECT, ToyRequest.SUBJECT)
-        putExtra(Intent.EXTRA_TEXT, ToyRequest.BODY)
-    }
-    try {
-        context.startActivity(intent)
-    } catch (_: ActivityNotFoundException) {
-        Toast.makeText(context, R.string.toys_request_no_email, Toast.LENGTH_SHORT).show()
-    }
-}
-
-/** Measure both actions even when Settings is absent. Unplaced actions have no hit target or semantics. */
-@Composable
-private fun ToyActions(hasSettings: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
-    Layout(content = content, modifier = modifier) { measurables, constraints ->
-        val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        val play = measurables[0].measure(loose)
-        val settings = measurables[1].measure(loose)
-        val gap = 10.dp.roundToPx()
-        val rowWidth = play.width + gap + settings.width
-        val horizontal = rowWidth <= constraints.maxWidth
-        val height = if (horizontal) maxOf(play.height, settings.height)
-            else play.height + 6.dp.roundToPx() + settings.height
-        layout(constraints.maxWidth, height) {
-            if (horizontal && hasSettings) {
-                val left = (constraints.maxWidth - rowWidth) / 2
-                play.placeRelative(left, (height - play.height) / 2)
-                settings.placeRelative(left + play.width + gap, (height - settings.height) / 2)
-            } else {
-                play.placeRelative((constraints.maxWidth - play.width) / 2, if (horizontal) (height - play.height) / 2 else 0)
-                if (hasSettings) settings.placeRelative((constraints.maxWidth - settings.width) / 2, play.height + 6.dp.roundToPx())
-            }
-        }
-    }
-}
 
 @Stable
 private class ToyPlayerState(size: Int) {

@@ -1,22 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="toys_play">Play on Glyph</string>
-    <string name="toys_active">Active on Glyph</string>
-    <string name="toys_settings">Toy settings</string>
     <string name="toys_request_title">Request a toy</string>
     <string name="toys_request_description">Send your interactive toy designs to the developer.</string>
-    <string name="toys_request_send">Send request</string>
-    <string name="toys_request_hint">Send request opens your email app.\nFill in the form with your toy design.</string>
-    <string name="toys_request_no_email">No email app is available.</string>
     <string name="toys_enabled">Enabled in your rotation</string>
     <string name="toys_disabled">Not in your rotation</string>
     <string name="toys_enable">Enable %1$s</string>
     <string name="toys_disable">Disable %1$s</string>
     <string name="toys_move_earlier">Move earlier in the rotation</string>
     <string name="toys_move_later">Move later in the rotation</string>
-    <string name="toys_keep_one">Keep at least one toy enabled.</string>
-    <string name="toys_deck_hint">Swipe to explore. Tap the check to enable.\nHold the center card and drag to reorder.</string>
-    <string name="toys_drag_hint">Drag left or right to move. Hold at either side to keep moving.</string>
     <string name="toys_desc_ambient">Your essentials, always in view.</string>
     <string name="toys_desc_clock">Time at a glance. Digital or analog.</string>
     <string name="toys_desc_eyes">A playful pair of animated eyes.</string>

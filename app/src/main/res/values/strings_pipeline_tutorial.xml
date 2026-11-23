@@ -1,6 +1,5 @@
 <resources>
     <string name="pipeline_tutorial_title">Pipeline Builder</string>
-    <string name="pipeline_tutorial_subtitle">Make a first behavior, then explore Ambient, toys and controls.</string>
     <string name="pipeline_default_choice">%1$s · built-in</string>
     <string name="pipeline_tutorial_intro">Start with one small behavior: when you press the key, optionally check a condition, show a toy, then see it work in Preview. Choose a chapter to explore more.</string>
     <string name="pipeline_tutorial_canvas">Make your first behavior</string>
@@ -11,7 +10,6 @@
     <string name="pipeline_tutorial_menu">Build your own controls and menus</string>
     <string name="pipeline_tutorial_safety">Use custom controls safely</string>
     <string name="pipeline_tutorial_inspect">Inspect and share</string>
-    <string name="pipeline_tutorial_project">Tutorial project</string>
     <string name="pipeline_tutorial_canvas_intro">Let’s make one working behavior in a temporary project. You can go back or retry; this sandbox is never saved or sent to your Glyph.</string>
     <string name="pipeline_tutorial_canvas_event">When is the trigger: this stack runs when you press the key. Events describe something that happens; they are different from conditions.</string>
     <string name="pipeline_tutorial_canvas_condition">If is optional. Add it when the action should depend on something being true. Here we check the sample value “Charging” so Preview can show the successful path.</string>

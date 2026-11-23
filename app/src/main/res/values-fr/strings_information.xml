@@ -27,14 +27,11 @@
     <string name="information_notification_text">« txt » en minuscules</string>
     <string name="information_notification_dot">Compteur avec point de notification</string>
     <string name="information_notification_bell">Cloche et compteur défilants</string>
-    <string name="information_notification_style_hint">Ce style s’applique aussi quand Notifications apparaît dans Ambiant.</string>
     <string name="information_notification_bell_hint">La cloche et le compteur en grand restent chacun 3 secondes, puis glissent vers la gauche.</string>
     <string name="information_notifications_display">Tous les styles affichent de 0 à 9, puis 9+ à partir de dix notifications. Un point d’interrogation signifie que l’accès ou le service n’est pas disponible. L’accès aux notifications est distinct de l’autorisation pour GlyphWorks de publier ses propres notifications.</string>
-    <string name="information_notification_onboarding">Facultatif : affiche les notifications en attente sur la Glyph Matrix. Les compteurs restent sur le téléphone ; le contenu des notifications n’est ni enregistré ni envoyé.</string>
     <string name="information_notification_optional">Facultatif · configurer le jouet Notifications</string>
     <string name="information_weather_enable">Activer la météo</string>
     <string name="information_weather_setup">Météo et position</string>
-    <string name="information_weather_setup_action">Configurer la météo</string>
     <string name="information_weather_optional">Facultatif · active la météo et l’accès à la position, y compris téléphone verrouillé.</string>
     <string name="information_weather_permissions_on">Météo activée. Position approximative et en arrière-plan accordées.</string>
     <string name="information_weather_consent">La météo envoie ta position approximative à Open-Meteo pour obtenir le temps et la température actuels. Elle se met à jour pendant que le jouet Météo est utilisé. Active-la ci-dessous pour utiliser ce service. La position et la météo sont gardées en privé sur ce téléphone.</string>
@@ -50,7 +47,6 @@
     <string name="information_weather_icon_design">Style des icônes</string>
     <string name="information_weather_icon_original">Original</string>
     <string name="information_weather_icon_nothing_inspired">Inspiré de Nothing</string>
-    <string name="information_weather_icon_design_hint">Ce style s’applique aussi quand Météo apparaît dans Ambiant.</string>
     <string name="information_weather_refresh">Actualiser la météo</string>
     <string name="information_weather_attribution">Données météo : Open-Meteo</string>
     <string name="information_weather_status_disabled">La météo est désactivée. Ouvre les réglages pour l’activer.</string>
@@ -60,5 +56,4 @@
     <string name="information_weather_status_unavailable">Météo indisponible. Vérifie ta connexion et réessaie.</string>
     <string name="information_weather_status_ready">La météo est disponible. Elle se met à jour environ toutes les 15 minutes pendant l’utilisation.</string>
     <string name="information_weather_status_stale">Météo en cache affichée faute de mise à jour. Un point pâle signale des données anciennes ; elles expirent au bout de deux heures.</string>
-    <string name="information_weather_onboarding">La météo est facultative et envoie une position approximative à Open-Meteo. Configure-la ci-dessous : active la météo, autorise la position approximative, puis choisis « Toujours autoriser » pour qu’elle te suive téléphone verrouillé. Ces réglages sont aussi dans Paramètres → Configuration initiale → Météo et position.</string>
 </resources>

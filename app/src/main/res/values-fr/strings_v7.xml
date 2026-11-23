@@ -5,8 +5,6 @@
     <string name="v7_toys_others">Autres jouets</string>
     <string name="v7_toys_none_active">Aucun jouet actif : la matrice reste éteinte.</string>
     <string name="v7_toy_enabled">Actif</string>
-    <string name="v7_toy_show_now">Afficher maintenant</string>
-    <string name="v7_toy_showing">Sur la matrice en ce moment</string>
     <string name="v7_toy_options">Réglages</string>
     <string name="v7_back">Retour</string>
     <string name="v7_clock_digits">Chiffres</string>
@@ -74,4 +72,23 @@
     </plurals>
     <string name="v7_rules_night_empty">Le début et la fin sont identiques : les heures de nuit n’ont aucun effet.</string>
     <string name="v7_rules_night_blocks_daily">Cette heure tombe pendant les heures de nuit : la règle ne se lancera jamais.</string>
+    <string name="v7_import_too_large">Ce fichier est trop gros pour être un dessin Glyph.</string>
+    <string name="v7_import_not_json">Ce fichier n’est pas du JSON valide.</string>
+    <string name="v7_import_not_a_design">Ce n’est pas un fichier de dessin Glyph.</string>
+    <string name="v7_import_newer_version">Ce dessin a été fait avec une version plus récente de l’appli.</string>
+    <string name="v7_import_older_version">Ce dessin utilise une version de format que l’appli ne sait pas lire.</string>
+    <string name="v7_import_bad_id">Ce dessin a un identifiant inutilisable.</string>
+    <string name="v7_import_name_too_long">Le nom de ce dessin est trop long.</string>
+    <string name="v7_import_author_too_long">Le nom de l’auteur de ce dessin est trop long.</string>
+    <string name="v7_import_created_with_too_long">Le nom de l’appli d’origine de ce dessin est trop long.</string>
+    <string name="v7_import_bad_timestamp">Ce dessin a une date illisible.</string>
+    <string name="v7_import_empty_palette">Ce dessin n’a aucun niveau de luminosité.</string>
+    <string name="v7_import_palette_too_long">Ce dessin a trop de niveaux de luminosité.</string>
+    <string name="v7_import_no_variants">Ce dessin ne contient d’image pour aucun téléphone connu.</string>
+    <string name="v7_import_wrong_panel">Ce dessin a été fait pour la Glyph Matrix d’un autre téléphone Nothing.</string>
+    <string name="v7_import_too_many_frames">Ce dessin a trop d’images.</string>
+    <string name="v7_import_bad_duration">Ce dessin a une image dont la durée sort de 20 ms à 60 s.</string>
+    <string name="v7_import_bad_frame_size">Ce dessin a une image qui n’a pas la bonne taille pour son téléphone.</string>
+    <string name="v7_import_bad_frame_cell">Ce dessin a une image qui utilise un niveau de luminosité non défini.</string>
+    <string name="v7_import_unreadable">Ce fichier de dessin n’a pas pu être lu.</string>
 </resources>

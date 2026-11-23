@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tut_ambient_title">Make Ambient your own</string>
-    <string name="tut_ambient_subtitle">Choose background displays, cycle them, and add notifications and weather</string>
     <string name="tut_ambient_intro">Ambient keeps useful information on your Glyph display and adapts when music plays or your phone charges.</string>
     <string name="tut_ambient_step1">In Glyph Toys, swipe to Ambient, tap the check on its card to enable it, then tap Play on Glyph. Hold the centered card and drag it to the first position to make it your home toy. For use while locked, open Settings → Initial setup → Always-on Glyph Toy and select “GlyphWorks” in Nothing OS.</string>
     <string name="tut_ambient_step2">Open Ambient settings and toggle the background displays you want. They cycle in the order shown, independently of the main Glyph Toys list. One selection stays fixed; no selections leave a blank background.</string>

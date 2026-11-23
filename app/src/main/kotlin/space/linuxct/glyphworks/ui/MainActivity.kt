@@ -237,7 +237,6 @@ class MainActivity : ComponentActivity() {
             finish()
             return
         }
-        scheduleUpdateCheck(this)
         enableEdgeToEdge()
         val startTab = requestedStartTab()
         val startSettings = intent?.getBooleanExtra(EXTRA_SETTINGS, false) == true
@@ -581,13 +580,7 @@ private fun MainScreen(startTab: Int = 0, startSettings: Boolean = false, startN
                 overscrollEffect = null,
             ) { page ->
                 when (Tab.entries[page]) {
-                    Tab.TOYS -> if (customControls) {
-                        CustomControlsLockedToys(
-                            onEdit = { setupContext.startActivity(PipelineEditorActivity.intent(setupContext, Core.pipeline.controllerId)) },
-                            onSettings = { showSettings = true },
-                            modifier = Modifier.padding(pagePadding),
-                        )
-                    } else ToysTab(
+                    Tab.TOYS -> ToysTab(
                         pagePadding,
                         toysListState,
                         visible = pagerState.settledPage == Tab.TOYS.ordinal && !pagerState.isScrollInProgress && !showSettings,
@@ -1384,13 +1377,12 @@ private fun CreatorNameRow() {
     }
 }
 
-private enum class TutorialTopic { KEY, AMBIENT, HANDOVER, PIPELINE }
+private enum class TutorialTopic { KEY, HANDOVER }
 
 @Composable
 internal fun ColumnScope.TutorialSection() {
     val context = LocalContext.current
     var topic by remember { mutableStateOf<TutorialTopic?>(null) }
-    var showAmbientSettings by remember { mutableStateOf(false) }
 
     Column {
         Spacer(Modifier.height(8.dp))
@@ -1422,22 +1414,8 @@ internal fun ColumnScope.TutorialSection() {
 
     when (topic) {
         TutorialTopic.KEY -> KeyTutorialDialog(onDismiss = { topic = null })
-        TutorialTopic.AMBIENT -> AmbientTutorialDialog(
-            onDismiss = { topic = null },
-            onOpenAmbientSettings = {
-                topic = null
-                showAmbientSettings = true
-            },
-        )
         TutorialTopic.HANDOVER -> HandoverTutorialDialog(onDismiss = { topic = null })
-        TutorialTopic.PIPELINE -> PipelineTutorialDialog(onDismiss = { topic = null }, onChoose = { chapter ->
-            topic = null
-            context.startActivity(PipelineTutorialActivity.intent(context, chapter))
-        })
         null -> {}
-    }
-    if (showAmbientSettings) {
-        ScreenSettingsDialog("ambient") { showAmbientSettings = false }
     }
 }
 

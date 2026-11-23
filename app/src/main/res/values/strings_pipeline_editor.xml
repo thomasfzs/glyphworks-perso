@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="create_designs_section">Designs</string>
-    <string name="create_pipelines_section">Pipelines</string>
     <string name="pipeline_editor_activation_rules">Activation rules</string>
     <string name="pipeline_editor_add_artwork">Add artwork</string>
     <string name="pipeline_editor_add_field">Add field</string>
@@ -12,12 +10,9 @@
     <string name="pipeline_editor_anchor_x">Anchor X</string>
     <string name="pipeline_editor_anchor_y">Anchor Y</string>
     <string name="pipeline_editor_animated_design">Animated design</string>
-    <string name="pipeline_editor_appearance_comes_from_each_toy_s_settings_unless_you_overr">Appearance comes from each toy’s settings unless you override it in a behavior block.</string>
     <string name="pipeline_editor_apply">Apply</string>
     <string name="pipeline_editor_apply_a_controller_in_the_builder_then_select_it_here_enab">Apply a controller in the builder, then select it here. Enabling this mode replaces the Toys selector and the standard key menu.</string>
-    <string name="pipeline_editor_apply_setting">Apply setting</string>
     <string name="pipeline_editor_arguments">Arguments</string>
-    <string name="pipeline_editor_arrange_backgrounds_and_define_what_happens_when_music_pla">Arrange backgrounds and define what happens when music plays, the phone charges, or you press the key.</string>
     <string name="pipeline_editor_artwork">Artwork</string>
     <string name="pipeline_editor_artwork_slots">Artwork slots</string>
     <string name="pipeline_editor_assets_and_artwork">Assets and artwork</string>
@@ -88,7 +83,6 @@
     <string name="pipeline_editor_editor_menu">Editor menu</string>
     <string name="pipeline_editor_enabled">Enabled</string>
     <string name="pipeline_editor_entry_program">Entry program</string>
-    <string name="pipeline_editor_event">+ Event</string>
     <string name="pipeline_editor_event_name">Event name</string>
     <string name="pipeline_editor_exact_alarms_keep_persistent_countdowns_timely_when_androi">Exact alarms keep persistent countdowns timely when Android suspends the app. Without access, delivery may be delayed. Animation waits do not require this permission.</string>
     <string name="pipeline_editor_field_name">Field name</string>
@@ -110,7 +104,6 @@
     <string name="pipeline_editor_inputs">Inputs</string>
     <string name="pipeline_editor_interactive_tutorial">Interactive tutorial</string>
     <string name="pipeline_editor_keep_editing">Keep editing</string>
-    <string name="pipeline_editor_learn_to_build_an_ambient_pipeline">Learn to build an Ambient pipeline</string>
     <string name="pipeline_editor_limit_range">Limit range</string>
     <string name="pipeline_editor_local_time">Local time</string>
     <string name="pipeline_editor_locals">Locals</string>
@@ -168,7 +161,6 @@
     <string name="pipeline_editor_replace_the_drawing_while_keeping_the_behavior_configure_c">Replace the drawing while keeping the behavior. Configure crop, anchor and collision bounds in Artwork.</string>
     <string name="pipeline_editor_reset_zoom">Reset zoom</string>
     <string name="pipeline_editor_respond_immediately_to_key_down">Respond immediately to key down</string>
-    <string name="pipeline_editor_resume">Resume</string>
     <string name="pipeline_editor_return_type">Return type</string>
     <string name="pipeline_editor_reuse_a_pipeline">Reuse a pipeline</string>
     <string name="pipeline_editor_routine_name">Routine name</string>
@@ -183,7 +175,6 @@
     <string name="pipeline_editor_show_in_toy_quick_settings">Show in toy quick settings</string>
     <string name="pipeline_editor_simulate">Simulate</string>
     <string name="pipeline_editor_source">Source</string>
-    <string name="pipeline_editor_stable_for_milliseconds">Stable for (milliseconds)</string>
     <string name="pipeline_editor_start_tutorial">Start tutorial</string>
     <string name="pipeline_editor_start_with_an_event">Start with an event</string>
     <string name="pipeline_editor_start_with_the_custom_menu_template_in_create_pipelines">Start with the Custom menu template in Create → Pipelines.</string>
@@ -196,7 +187,6 @@
     <string name="pipeline_editor_this_behavior_has_no_additional_settings">This behavior has no additional settings.</string>
     <string name="pipeline_editor_this_pipeline_needs_no_optional_data_sources">This pipeline needs no optional data sources.</string>
     <string name="pipeline_editor_this_project_changed_elsewhere">This project changed elsewhere</string>
-    <string name="pipeline_editor_true">True</string>
     <string name="pipeline_editor_type">Type</string>
     <string name="pipeline_editor_unavailable_inputs_remain_unavailable_use_is_available_or">Unavailable inputs remain unavailable. Use ‘Is available’ or a fallback.</string>
     <string name="pipeline_editor_undo">Undo</string>
@@ -208,7 +198,6 @@
     <string name="pipeline_editor_value_type">Value type</string>
     <string name="pipeline_editor_variable">Variable</string>
     <string name="pipeline_editor_variables">Variables</string>
-    <string name="pipeline_editor_view_original_pipeline_make_a_copy">View original pipeline / make a copy</string>
     <string name="pipeline_editor_weather">Weather</string>
     <string name="pipeline_editor_weather_and_location_settings">Weather and location settings</string>
     <string name="pipeline_editor_when">When</string>

@@ -6,8 +6,6 @@
     <string name="v7_toys_others">Other toys</string>
     <string name="v7_toys_none_active">No toy is active: the matrix stays off.</string>
     <string name="v7_toy_enabled">Active</string>
-    <string name="v7_toy_show_now">Show now</string>
-    <string name="v7_toy_showing">On the matrix now</string>
     <string name="v7_toy_options">Settings</string>
     <string name="v7_back">Back</string>
     <string name="v7_clock_digits">Digits</string>
@@ -74,4 +72,23 @@
     </plurals>
     <string name="v7_rules_night_empty">Start and end are the same: the night hours have no effect.</string>
     <string name="v7_rules_night_blocks_daily">This time is inside the night hours: the rule will never run.</string>
+    <string name="v7_import_too_large">This file is too large to be a Glyph design.</string>
+    <string name="v7_import_not_json">This file is not valid JSON.</string>
+    <string name="v7_import_not_a_design">This is not a Glyph design file.</string>
+    <string name="v7_import_newer_version">This design was made with a newer version of the app.</string>
+    <string name="v7_import_older_version">This design declares a format version this app cannot read.</string>
+    <string name="v7_import_bad_id">This design has an unusable id.</string>
+    <string name="v7_import_name_too_long">This design\'s name is too long.</string>
+    <string name="v7_import_author_too_long">This design\'s author name is too long.</string>
+    <string name="v7_import_created_with_too_long">This design\'s originating app name is too long.</string>
+    <string name="v7_import_bad_timestamp">This design has an unreadable timestamp.</string>
+    <string name="v7_import_empty_palette">This design has no brightness levels.</string>
+    <string name="v7_import_palette_too_long">This design has too many brightness levels.</string>
+    <string name="v7_import_no_variants">This design contains no artwork for any known device.</string>
+    <string name="v7_import_wrong_panel">This design was made for a different Nothing phone\'s Glyph Matrix.</string>
+    <string name="v7_import_too_many_frames">This design has too many frames.</string>
+    <string name="v7_import_bad_duration">This design has a frame duration outside 20 ms to 60 s.</string>
+    <string name="v7_import_bad_frame_size">This design has a frame that is the wrong size for its device.</string>
+    <string name="v7_import_bad_frame_cell">This design has a frame using a brightness level it does not define.</string>
+    <string name="v7_import_unreadable">This design file could not be read.</string>
 </resources>

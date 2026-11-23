@@ -1,5 +1,6 @@
 package space.linuxct.glyphworks.ui.design
 
+import androidx.compose.material.icons.outlined.Add
 import space.linuxct.glyphworks.ui.tutorial.GuidedTourOverlay
 import space.linuxct.glyphworks.ui.tutorial.swallowTourTouches
 import android.content.Context
@@ -182,17 +183,26 @@ private fun DemoCreateStage() {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                Text(
-                    stringResource(R.string.create_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.padding(start = 20.dp, top = 24.dp, bottom = 8.dp),
-                )
+                // Like the real Designs tab: the + sits at the top right, not beside the navigation bar.
+                androidx.compose.foundation.layout.Row(
+                    Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 24.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(R.string.nav_designs),
+                        style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    androidx.compose.material3.IconButton(onClick = {}, modifier = Modifier.demoTarget(DemoTarget.FAB)) {
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Add, stringResource(R.string.create_new))
+                    }
+                }
                 CreateEmptyState(onStart = {}, onImport = {})
             }
             FloatingNavBar(
                 selected = CREATE_TAB_INDEX,
                 position = { CREATE_TAB_INDEX.toFloat() },
-                fabVisible = true,
+                fabVisible = false,
                 onFabClick = {},
                 onSelect = {},
                 onPillHeight = {},

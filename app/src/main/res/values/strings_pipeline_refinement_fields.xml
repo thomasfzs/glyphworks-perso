@@ -60,8 +60,6 @@
     <string name="pipeline_field_disabled_summary">Disabled · skipped when the pipeline runs</string>
     <string name="pipeline_field_custom_event">Use a named signal or custom event</string>
     <string name="pipeline_field_stable_for">Must remain true for</string>
-    <string name="pipeline_field_event_behavior">While this event runs</string>
-    <string name="pipeline_field_event_behavior_summary">Repeat handling, priority and whether the event is enabled.</string>
     <string name="pipeline_field_use_toy_setting">Use the toy’s setting</string>
     <string name="pipeline_field_customize_setting">Customize a setting</string>
     <string name="pipeline_field_block_settings">Block settings</string>
