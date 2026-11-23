@@ -19,9 +19,6 @@
     <string name="v7_designs_empty">No designs yet.</string>
     <string name="v7_designs_new">New design</string>
     <string name="v7_designs_import">Import a photo, a GIF or a file</string>
-    <string name="v7_rules_first_wins">The first one wins</string>
-    <string name="v7_rules_reorder">Change order</string>
-    <string name="v7_rules_reorder_done">Done</string>
     <string name="v7_settings_permissions">Permissions</string>
     <string name="v7_settings_permissions_count">%1$d of %2$d granted</string>
     <string name="v7_settings_to_do">To do</string>
@@ -96,4 +93,11 @@
     <string name="v7_import_bad_frame_size">This design has a frame that is the wrong size for its device.</string>
     <string name="v7_import_bad_frame_cell">This design has a frame using a brightness level it does not define.</string>
     <string name="v7_import_unreadable">This design file could not be read.</string>
+    <string name="v7_trigger_always">Always</string>
+    <string name="v7_group_base">Background</string>
+    <string name="v7_hold_always">Always</string>
+    <string name="v7_sentence_always">Always %1$s.</string>
+    <string name="v7_sentence_except">except %1$s</string>
+    <string name="v7_always_hint">Shows whenever no rule above it wants the Matrix. Keep it at the bottom of the list.</string>
+    <string name="v7_rules_first_wins_drag">The first one wins. Long-press a rule to move it.</string>
 </resources>

@@ -60,14 +60,21 @@ class SimpleRuleRepository(
         }
     }
 
-    /** New rules go to the top: what you just made is usually what you want to see first. */
+    /**
+     * New rules go to the top: what you just made is usually what you want to see first. An
+     * "Always" rule goes to the bottom instead, or it would hide every rule under it.
+     */
     @Synchronized
     fun save(source: SimpleRule, name: String): Result {
         val rule = source.normalized().copy(title = name)
         if (!rule.isComplete) return Result.Failed(Reason.INCOMPLETE)
         if (rule.show == SimpleShow.DESIGN && designJson(rule.designId) == null) return Result.Failed(Reason.DESIGN_MISSING)
         val rules = list()
-        val next = if (rules.any { it.id == rule.id }) rules.map { if (it.id == rule.id) rule else it } else listOf(rule) + rules
+        val next = when {
+            rules.any { it.id == rule.id } -> rules.map { if (it.id == rule.id) rule else it }
+            rule.trigger == SimpleTrigger.ALWAYS -> rules + rule
+            else -> listOf(rule) + rules
+        }
         write(next)
         return controller.batch {
             val result = applyAll()

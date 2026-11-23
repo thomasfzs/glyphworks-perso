@@ -49,6 +49,7 @@ data class SimpleRule(
     fun normalized(): SimpleRule {
         var rule = this
         if (!trigger.isState && durationMs <= 0) rule = rule.copy(durationMs = DEFAULT_DURATION_MS)
+        if (trigger == SimpleTrigger.ALWAYS) rule = rule.copy(durationMs = 0)
         if (trigger != SimpleTrigger.NOTIFICATION_APP) rule = rule.copy(appPackage = "", appLabel = "")
         if (show != SimpleShow.DESIGN) rule = rule.copy(designId = "", designName = "")
         if (show !in SimpleShow.ACTIONS) rule = rule.copy(withAction = false)
@@ -106,6 +107,8 @@ enum class SimpleTrigger(val isState: Boolean, val input: String = "", val event
     // while the phone is still on the charger.
     CHARGING(true, input = "battery.plugged"),
     MUSIC(true, input = "music.app"),
+    /** Always wants the Matrix: what shows when no rule above it does (put it last). */
+    ALWAYS(true),
 }
 
 /** Pure translation from a rule to the engine's document format. */
@@ -155,7 +158,7 @@ object SimpleRuleCompiler {
         }
         if (rule.trigger.isState) {
             // The night filter is part of the watched condition so the rule also reacts when night starts or ends.
-            val condition = and(listOf(Expression.input(rule.trigger.input)) + filters)
+            val condition = and(listOf(if (rule.trigger == SimpleTrigger.ALWAYS) Expression.bool(true) else Expression.input(rule.trigger.input)) + filters)
             // Flipping and plugging in also start Nothing's own Glyph animation: wait for it to finish
             // before taking the Matrix. RESTART cancels the wait if the condition ends meanwhile.
             val wait = Block(op = "flow.wait", arguments = mapOf("duration" to Expression.ms(SETTLE_MS)))

@@ -1,6 +1,7 @@
 package space.linuxct.glyphworks.pipeline.runtime
 
 import android.app.KeyguardManager
+import space.linuxct.glyphworks.core.DebugLog
 import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -35,7 +36,9 @@ class PipelineInputs(private val app: Context, private val ports: Ports) : Senso
     private var orientation = 0
     var snapshot: Map<String, Value> = emptyMap()
         private set
-    private val tapDetector = TapDetector()
+    private val tapDetector = TapDetector(onKnock = { magnitude, calm, verdict ->
+        DebugLog.i("Tap", "knock %.1f m/s² (stillness %.2f, faceDown z=%.1f): %s".format(magnitude, calm, smoothZ, verdict))
+    })
     private var tapListening = false
     /** One entry per detected tap: was the phone face down (screen down) at that very sample? */
     private val pendingTaps = java.util.concurrent.ConcurrentLinkedQueue<Boolean>()
@@ -48,7 +51,10 @@ class PipelineInputs(private val app: Context, private val ports: Ports) : Senso
             // Gravity on z, smoothed over ~0.1 s: a knock is a spike of a few ms and barely moves it,
             // while turning the phone over does.
             smoothZ = if (smoothZ.isNaN()) event.values[2] else smoothZ + Z_SMOOTHING * (event.values[2] - smoothZ)
-            if (tapDetector.onSample(event.values[0], event.values[1], event.values[2], event.timestamp)) pendingTaps.add(smoothZ < FACE_DOWN_Z)
+            if (tapDetector.onSample(event.values[0], event.values[1], event.values[2], event.timestamp)) {
+                pendingTaps.add(smoothZ < FACE_DOWN_Z)
+                DebugLog.i("Tap", "double tap -> rules (faceDown=${smoothZ < FACE_DOWN_Z})")
+            }
         }
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
     }
@@ -104,6 +110,7 @@ class PipelineInputs(private val app: Context, private val ports: Ports) : Senso
         val needsTap = tapRequested && !screenInteractive
         if (needsTap == tapListening) return
         tapListening = needsTap
+        DebugLog.i("Tap", if (needsTap) "listening (screen off)" else "stopped (screen on or no tap rule)")
         main.post {
             synchronized(this) {
                 sensors?.unregisterListener(tapListener)

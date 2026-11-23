@@ -17,9 +17,11 @@ internal object SimpleRuleWording {
         SimpleTrigger.DAILY -> R.string.simple_rules_trigger_daily
         SimpleTrigger.CHARGING -> R.string.simple_rules_trigger_charging
         SimpleTrigger.MUSIC -> R.string.simple_rules_trigger_music
+        SimpleTrigger.ALWAYS -> R.string.v7_trigger_always
     }
 
     val triggerGroups = listOf(
+        R.string.v7_group_base to listOf(SimpleTrigger.ALWAYS),
         R.string.simple_rules_group_phone to listOf(SimpleTrigger.FACE_DOWN, SimpleTrigger.SHAKE, SimpleTrigger.DOUBLE_TAP),
         R.string.simple_rules_group_notifications to listOf(SimpleTrigger.NOTIFICATION_ANY, SimpleTrigger.NOTIFICATION_APP),
         R.string.simple_rules_group_time to listOf(SimpleTrigger.DAILY),
@@ -46,6 +48,7 @@ internal object SimpleRuleWording {
         SimpleTrigger.FACE_DOWN -> res.getString(R.string.simple_rules_hold_face_down)
         SimpleTrigger.CHARGING -> res.getString(R.string.simple_rules_hold_charging)
         SimpleTrigger.MUSIC -> res.getString(R.string.simple_rules_hold_music)
+        SimpleTrigger.ALWAYS -> res.getString(R.string.v7_hold_always)
         else -> null
     }
 
@@ -62,6 +65,7 @@ internal object SimpleRuleWording {
         SimpleTrigger.DAILY -> res.getString(R.string.simple_rules_phrase_daily, clock(rule.hour, rule.minute))
         SimpleTrigger.CHARGING -> res.getString(R.string.simple_rules_phrase_charging)
         SimpleTrigger.MUSIC -> res.getString(R.string.simple_rules_phrase_music)
+        SimpleTrigger.ALWAYS -> ""
     }
 
     private fun showPhrase(res: Resources, rule: SimpleRule): String {
@@ -79,7 +83,10 @@ internal object SimpleRuleWording {
 
     /** The sentence shown on top of the editor; also used as the generated project's name. */
     fun sentence(res: Resources, rule: SimpleRule): String =
-        if (rule.notAtNight) res.getString(R.string.simple_rules_sentence_quiet, triggerPhrase(res, rule), showPhrase(res, rule), forPhrase(res, rule), quietRange(res, rule))
+        if (rule.trigger == SimpleTrigger.ALWAYS) {
+            val base = res.getString(R.string.v7_sentence_always, showPhrase(res, rule))
+            if (rule.notAtNight) base.removeSuffix(".") + ", " + res.getString(R.string.v7_sentence_except, quietRange(res, rule)) + "." else base
+        } else if (rule.notAtNight) res.getString(R.string.simple_rules_sentence_quiet, triggerPhrase(res, rule), showPhrase(res, rule), forPhrase(res, rule), quietRange(res, rule))
         else res.getString(R.string.simple_rules_sentence, triggerPhrase(res, rule), showPhrase(res, rule), forPhrase(res, rule))
 
     fun whenLabel(res: Resources, rule: SimpleRule): String {

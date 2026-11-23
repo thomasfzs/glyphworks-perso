@@ -68,6 +68,17 @@ class SimpleRuleCompilerTest {
         }
     }
 
+    @Test fun `always shows its toy straight away and keeps it`() {
+        val host = Host()
+        val runtime = PipelineRuntime(SimpleRuleCompiler.compile(SimpleRule(id = "a", trigger = SimpleTrigger.ALWAYS, show = "clock", durationMs = 10_000), "Rule"), host)
+        runtime.start(); host.step(runtime, 100)
+        assertTrue(runtime.hasDisplay()); assertEquals(listOf("clock"), host.shown)
+        host.step(runtime, 60_000)
+        assertTrue("never times out", runtime.hasDisplay())
+        assertTrue(host.errors.toString(), host.errors.isEmpty())
+        runtime.close()
+    }
+
     @Test fun `face down shows the clock only while face down`() {
         val host = Host()
         val runtime = PipelineRuntime(SimpleRuleCompiler.compile(SimpleRule(id = "a", trigger = SimpleTrigger.FACE_DOWN, show = "clock"), "Rule"), host)

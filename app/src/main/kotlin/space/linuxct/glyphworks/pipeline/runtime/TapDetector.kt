@@ -14,6 +14,8 @@ class TapDetector(
     private val threshold: Float = 2.2f,
     private val tooStrong: Float = 14f,
     private val stillLimit: Float = 0.7f,
+    /** Diagnostics: every knock seen, with its strength, how still the phone was, and what it counted as. */
+    private val onKnock: ((magnitude: Float, calm: Float, verdict: String) -> Unit)? = null,
 ) {
     private var gx = 0f; private var gy = 0f; private var gz = 0f
     private var primed = 0
@@ -32,7 +34,7 @@ class TapDetector(
         val magnitude = sqrt(lx * lx + ly * ly + lz * lz)
         val wasCalm = calm
         calm += (magnitude - calm) * CALM_SMOOTHING
-        if (magnitude >= tooStrong) { firstKnockNs = 0; above = true; cooldownUntilNs = timestampNs + COOLDOWN_NS; return false }
+        if (magnitude >= tooStrong) { if (!above) onKnock?.invoke(magnitude, wasCalm, "too strong"); firstKnockNs = 0; above = true; cooldownUntilNs = timestampNs + COOLDOWN_NS; return false }
         if (timestampNs < cooldownUntilNs) { above = magnitude >= threshold; return false }
         val rising = magnitude >= threshold && !above
         above = magnitude >= threshold * 0.6f && (above || rising)
@@ -40,9 +42,11 @@ class TapDetector(
         lastKnockNs = timestampNs
         val sinceFirst = timestampNs - firstKnockNs
         return if (firstKnockNs != 0L && sinceFirst in MIN_PAIR_NS..MAX_PAIR_NS) {
+            onKnock?.invoke(magnitude, wasCalm, "second knock after ${sinceFirst / 1_000_000} ms: double tap")
             firstKnockNs = 0; cooldownUntilNs = timestampNs + COOLDOWN_NS; true
         } else {
             firstKnockNs = if (wasCalm <= stillLimit) timestampNs else 0L
+            onKnock?.invoke(magnitude, wasCalm, if (firstKnockNs != 0L) "first knock" else "ignored: phone was moving")
             false
         }
     }

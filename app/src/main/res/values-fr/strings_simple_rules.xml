@@ -134,6 +134,4 @@
     <string name="vis_style_bottom">Depuis le bas</string>
     <string name="vis_style_center">Depuis le centre, vers le haut et le bas</string>
     <string name="vis_style_palette">Palette (la luminosité change)</string>
-    <string name="simple_rules_move_up">Monter</string>
-    <string name="simple_rules_move_down">Descendre</string>
 </resources>

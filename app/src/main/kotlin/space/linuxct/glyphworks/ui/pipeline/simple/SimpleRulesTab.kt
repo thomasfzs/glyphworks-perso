@@ -28,6 +28,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -95,20 +101,72 @@ internal fun SimpleRulesTab(contentPadding: PaddingValues, listState: LazyListSt
         thumbs = withContext(Dispatchers.IO) { loaded.associate { it.id to RuleThumbnails.forRule(it, size) } }
     }
     LifecycleResumeEffect(Unit) { scope.launch { refresh() }; onPauseOrDispose {} }
-    var reordering by rememberSaveable { mutableStateOf(false) }
     val askPermission = space.linuxct.glyphworks.ui.rememberRulePermissionPrompt()
+    val haptics = LocalHapticFeedback.current
+    val spacingPx = with(androidx.compose.ui.platform.LocalDensity.current) { 8.dp.toPx() }
+    // Long-press drag: the list is reordered locally while the finger moves, and saved on release.
+    var dragging by remember { mutableStateOf<String?>(null) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+    var dragFrom by remember { mutableIntStateOf(-1) }
+    fun dragBy(delta: Float) {
+        val id = dragging ?: return
+        dragOffset += delta
+        val items = listState.layoutInfo.visibleItemsInfo
+        val me = items.firstOrNull { it.key == id } ?: return
+        val centre = me.offset + me.size / 2f + dragOffset
+        val index = rules.indexOfFirst { it.id == id }
+        val next = rules.getOrNull(index + 1)?.let { n -> items.firstOrNull { it.key == n.id } }
+        val previous = rules.getOrNull(index - 1)?.let { p -> items.firstOrNull { it.key == p.id } }
+        when {
+            next != null && centre > next.offset + next.size / 2f -> {
+                rules = rules.toMutableList().apply { add(index + 1, removeAt(index)) }
+                dragOffset -= next.size + spacingPx
+                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            }
+            previous != null && centre < previous.offset + previous.size / 2f -> {
+                rules = rules.toMutableList().apply { add(index - 1, removeAt(index)) }
+                dragOffset += previous.size + spacingPx
+                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            }
+        }
+    }
+    fun endDrag() {
+        val id = dragging ?: return
+        val to = rules.indexOfFirst { it.id == id }
+        val from = dragFrom
+        dragging = null; dragOffset = 0f; dragFrom = -1
+        if (from >= 0 && to != from) scope.launch { withContext(Dispatchers.IO) { repository.move(id, to - from) }; refresh() }
+    }
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = contentPadding.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding() + 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (rules.isEmpty()) item { Text(stringResource(R.string.simple_rules_empty), Modifier.padding(vertical = 8.dp, horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (rules.size > 1) item {
-            Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.v7_rules_first_wins), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                TextButton(onClick = { reordering = !reordering }) { Text(stringResource(if (reordering) R.string.v7_rules_reorder_done else R.string.v7_rules_reorder)) }
-            }
+            Text(stringResource(R.string.v7_rules_first_wins_drag), Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp, bottom = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         itemsIndexed(rules, key = { _, rule -> rule.id }) { index, rule ->
-            RuleRow(rule, index + 1, thumbs[rule.id], size, reordering = reordering && rules.size > 1,
-                canMoveUp = index > 0, canMoveDown = index < rules.lastIndex,
-                onMove = { delta -> scope.launch { withContext(Dispatchers.IO) { repository.move(rule.id, delta) }; refresh() } },
+            val isDragged = dragging == rule.id
+            val lift by animateFloatAsState(if (isDragged) 1f else 0f, label = "lift")
+            val dragModifier = Modifier
+                .then(if (isDragged) Modifier else Modifier.animateItem())
+                .zIndex(if (isDragged) 1f else 0f)
+                .graphicsLayer {
+                    translationY = if (isDragged) dragOffset else 0f
+                    val scale = 1f + 0.03f * lift
+                    scaleX = scale; scaleY = scale
+                    shadowElevation = 12.dp.toPx() * lift
+                    shape = RoundedCornerShape(22.dp); clip = true
+                }
+                .pointerInput(rule.id) {
+                    detectDragGesturesAfterLongPress(
+                        onDragStart = {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            dragging = rule.id; dragOffset = 0f; dragFrom = rules.indexOfFirst { it.id == rule.id }
+                        },
+                        onDrag = { change, amount -> change.consume(); dragBy(amount.y) },
+                        onDragEnd = { endDrag() },
+                        onDragCancel = { endDrag() },
+                    )
+                }
+            RuleRow(rule, index + 1, thumbs[rule.id], size, dragModifier,
                 onOpen = { context.startActivity(SimpleRulesActivity.editIntent(context, rule.id)) },
                 onToggle = { enabled -> scope.launch {
                     val result = withContext(Dispatchers.IO) { repository.setEnabled(rule.id, enabled) }
@@ -126,27 +184,21 @@ internal fun SimpleRulesTab(contentPadding: PaddingValues, listState: LazyListSt
 }
 
 @Composable
-private fun RuleRow(rule: SimpleRule, position: Int, thumb: IntArray?, size: Int, reordering: Boolean, canMoveUp: Boolean, canMoveDown: Boolean, onMove: (Int) -> Unit, onOpen: () -> Unit, onToggle: (Boolean) -> Unit) {
+private fun RuleRow(rule: SimpleRule, position: Int, thumb: IntArray?, size: Int, modifier: Modifier, onOpen: () -> Unit, onToggle: (Boolean) -> Unit) {
     val resources = LocalResources.current
     val shape = RoundedCornerShape(22.dp)
-    Card(Modifier.fillMaxWidth().clip(shape).clickable(enabled = !reordering, onClick = onOpen), shape = shape,
+    Card(modifier.fillMaxWidth().clip(shape).clickable(onClick = onOpen), shape = shape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), elevation = CardDefaults.cardElevation(0.dp)) {
-        Row(Modifier.padding(start = if (reordering) 4.dp else 14.dp, end = 14.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (reordering) Column {
-                IconButton(onClick = { onMove(-1) }, enabled = canMoveUp, modifier = Modifier.size(34.dp)) { Icon(Icons.Outlined.KeyboardArrowUp, stringResource(R.string.simple_rules_move_up)) }
-                IconButton(onClick = { onMove(1) }, enabled = canMoveDown, modifier = Modifier.size(34.dp)) { Icon(Icons.Outlined.KeyboardArrowDown, stringResource(R.string.simple_rules_move_down)) }
-            }
+        Row(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(position.toString(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             MatrixThumb(thumb, size, Modifier.graphicsLayer { alpha = if (rule.enabled) 1f else 0.45f })
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(SimpleRuleWording.whenLabel(resources, rule).uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(SimpleRuleWording.whatLabel(resources, rule), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                Text(SimpleRuleWording.whatLabel(resources, rule), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     color = if (rule.enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (!reordering) {
-                val label = stringResource(R.string.simple_rules_toggle)
-                GlyphSwitch(rule.enabled, onToggle, Modifier.semantics { contentDescription = label })
-            }
+            val label = stringResource(R.string.simple_rules_toggle)
+            GlyphSwitch(rule.enabled, onToggle, Modifier.semantics { contentDescription = label })
         }
     }
 }

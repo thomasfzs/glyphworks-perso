@@ -173,6 +173,7 @@ private fun RuleEditorScreen(ruleId: String?, presetToy: String?, onClose: () ->
                             label = { Text(SimpleRuleWording.clock(current.hour, current.minute)) }, leadingIcon = { Icon(Icons.Outlined.Schedule, null, Modifier.size(18.dp)) })
                     }
                     SimpleTrigger.MUSIC -> Hint(stringResource(R.string.simple_rules_music_hint))
+                    SimpleTrigger.ALWAYS -> Hint(stringResource(R.string.v7_always_hint))
                     SimpleTrigger.DOUBLE_TAP -> SoftCard {
                         OptionSwitch(stringResource(R.string.simple_rules_only_face_down), stringResource(R.string.simple_rules_only_face_down_detail), current.onlyFaceDown) { update(current.copy(onlyFaceDown = it)) }
                         Hint(stringResource(R.string.simple_rules_tap_hint))
@@ -203,7 +204,7 @@ private fun RuleEditorScreen(ruleId: String?, presetToy: String?, onClose: () ->
             Step(3, stringResource(R.string.simple_rules_step_for)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SimpleRuleWording.hold(resources, current.trigger)?.let { hold -> Choice(hold.replaceFirstChar(Char::uppercase), current.durationMs <= 0) { update(current.copy(durationMs = 0)) } }
-                    SimpleRule.DURATIONS.forEach { ms -> Choice(SimpleRuleWording.duration(resources, ms), current.durationMs == ms) { update(current.copy(durationMs = ms)) } }
+                    if (current.trigger != SimpleTrigger.ALWAYS) SimpleRule.DURATIONS.forEach { ms -> Choice(SimpleRuleWording.duration(resources, ms), current.durationMs == ms) { update(current.copy(durationMs = ms)) } }
                 }
             }
 

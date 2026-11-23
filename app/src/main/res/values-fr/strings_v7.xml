@@ -18,9 +18,6 @@
     <string name="v7_designs_empty">Aucun dessin pour l’instant.</string>
     <string name="v7_designs_new">Nouveau dessin</string>
     <string name="v7_designs_import">Importer une photo, un GIF ou un fichier</string>
-    <string name="v7_rules_first_wins">La première passe devant</string>
-    <string name="v7_rules_reorder">Modifier l’ordre</string>
-    <string name="v7_rules_reorder_done">Terminé</string>
     <string name="v7_settings_permissions">Autorisations</string>
     <string name="v7_settings_permissions_count">%1$d sur %2$d accordées</string>
     <string name="v7_settings_to_do">À faire</string>
@@ -96,4 +93,11 @@
     <string name="v7_import_bad_frame_size">Ce dessin a une image qui n’a pas la bonne taille pour son téléphone.</string>
     <string name="v7_import_bad_frame_cell">Ce dessin a une image qui utilise un niveau de luminosité non défini.</string>
     <string name="v7_import_unreadable">Ce fichier de dessin n’a pas pu être lu.</string>
+    <string name="v7_trigger_always">Toujours</string>
+    <string name="v7_group_base">En fond</string>
+    <string name="v7_hold_always">Tout le temps</string>
+    <string name="v7_sentence_always">Toujours %1$s.</string>
+    <string name="v7_sentence_except">sauf %1$s</string>
+    <string name="v7_always_hint">S’affiche dès qu’aucune règle au-dessus ne veut la matrice. Garde-la en bas de la liste.</string>
+    <string name="v7_rules_first_wins_drag">La première passe devant. Appui long sur une règle pour la déplacer.</string>
 </resources>

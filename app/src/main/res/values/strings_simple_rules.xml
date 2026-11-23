@@ -134,6 +134,4 @@
     <string name="vis_style_bottom">From the bottom</string>
     <string name="vis_style_center">From the centre, up and down</string>
     <string name="vis_style_palette">Palette (brightness changes)</string>
-    <string name="simple_rules_move_up">Move up</string>
-    <string name="simple_rules_move_down">Move down</string>
 </resources>
