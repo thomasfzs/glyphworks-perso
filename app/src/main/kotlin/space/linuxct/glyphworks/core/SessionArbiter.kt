@@ -66,7 +66,10 @@ class SessionArbiter(
                     "preview=$previewActive supported=${glyphLink.isSupported})",
             )
         }
+        val changed = newOwner != owner
         owner = newOwner
+        // Still running but under a new owner (Nothing rebound the toy): put our frame back now.
+        if (shouldRun && wasRunning && changed) scheduler.run { screenManager.repaint() }
         if (shouldRun && !wasRunning) {
             if (lease == null) lease = glyphLink.acquire("session")
             scheduler.run { screenManager.startSession() }

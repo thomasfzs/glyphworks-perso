@@ -260,7 +260,7 @@ class ScreenManagerTest {
 
         val n = output.size
         m.pushLivePreview(IntArray(13 * 13).also { it[3] = 2048 })
-        assertEquals(n, output.size)
+        assertSteadySince(n)
 
         prefs.putFloat(PrefKeys.BRIGHTNESS, 1.0f)
         m.reapplyBrightness()
@@ -293,7 +293,7 @@ class ScreenManagerTest {
         assertFalse(m.inMenu)
         val n = output.size
         scheduler.advanceTime(5000)
-        assertEquals(n, output.size)
+        assertSteadySince(n)
     }
 
     @Test
@@ -417,7 +417,7 @@ class ScreenManagerTest {
 
         val n = output.size
         scheduler.advanceTime(5000)
-        assertEquals(n, output.size)
+        assertSteadySince(n)
     }
 
     @Test
@@ -449,7 +449,7 @@ class ScreenManagerTest {
 
         val n = output.size
         scheduler.advanceTime(5000)
-        assertEquals(n, output.size)
+        assertSteadySince(n)
     }
 
     @Test
@@ -465,7 +465,7 @@ class ScreenManagerTest {
 
         val n = output.size
         scheduler.advanceTime(5000)
-        assertEquals(n, output.size)
+        assertSteadySince(n)
     }
 
     @Test
@@ -478,9 +478,15 @@ class ScreenManagerTest {
         assertFalse(m.inMenu)
         val n = output.size
         scheduler.advanceTime(5000)
-        assertEquals(n, output.size)
+        assertSteadySince(n)
     }
 
     private fun persistedScreen() =
         prefs.getString(PrefKeys.CURRENT_SCREEN, PrefKeys.CURRENT_SCREEN_DEF)
+
+    /** Nothing new on the Matrix since frame [n]: the keep-alive may re-send it, but never a different frame. */
+    private fun assertSteadySince(n: Int) {
+        val last = output[n - 1]
+        output.drop(n).forEach { assertTrue("the Matrix changed after it should have settled", it.contentEquals(last)) }
+    }
 }

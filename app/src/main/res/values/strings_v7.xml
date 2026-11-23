@@ -57,4 +57,6 @@
     <string name="v7_perm_weather">The weather uses your approximate location, sent to Open-Meteo to get the forecast.</string>
     <string name="v7_perm_notification_access">To count your notifications, allow notification access. Their content is never read.</string>
     <string name="v7_perm_post_notifications">The timer needs to post a notification when it ends.</string>
+    <string name="v7_settings_intro">Intro animation</string>
+    <string name="v7_settings_intro_summary">A ring from the centre before a rule shows its toy</string>
 </resources>

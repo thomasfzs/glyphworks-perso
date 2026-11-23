@@ -97,6 +97,7 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Animation
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Schedule
@@ -1222,6 +1223,11 @@ private fun AppSettingsSection(refreshTick: Int, onHelp: () -> Unit) {
         item {
             PrefSwitchRow(refreshTick = refreshTick, title = stringResource(R.string.pref_use12h), subtitle = null,
                 key = PrefKeys.USE_12H, def = false, leading = Icons.Outlined.Schedule)
+        }
+        item {
+            PrefSwitchRow(refreshTick = refreshTick, title = stringResource(R.string.v7_settings_intro),
+                subtitle = stringResource(R.string.v7_settings_intro_summary),
+                key = PipelinePrefs.RULE_INTRO, def = true, leading = Icons.Outlined.Animation)
         }
     }
     SectionHeader(stringResource(R.string.v7_settings_key))

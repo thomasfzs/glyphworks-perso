@@ -56,4 +56,6 @@
     <string name="v7_perm_weather">La météo utilise ta position approximative, envoyée à Open-Meteo pour obtenir les prévisions.</string>
     <string name="v7_perm_notification_access">Pour compter tes notifications, autorise l’accès aux notifications. Leur contenu n’est jamais lu.</string>
     <string name="v7_perm_post_notifications">Le minuteur doit pouvoir afficher une notification quand il se termine.</string>
+    <string name="v7_settings_intro">Animation d’entrée</string>
+    <string name="v7_settings_intro_summary">Un anneau part du centre avant qu’une règle affiche son jouet</string>
 </resources>

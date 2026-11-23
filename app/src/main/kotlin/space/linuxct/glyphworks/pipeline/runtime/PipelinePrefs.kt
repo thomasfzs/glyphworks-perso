@@ -3,6 +3,8 @@ package space.linuxct.glyphworks.pipeline.runtime
 object PipelinePrefs {
     const val MIGRATION_VERSION = "pipelineMigrationVersion"
     const val ADVANCED_ENABLED = "pipelineAdvancedFeaturesEnabled"
+    /** Play the ring animation when a rule takes the Matrix. */
+    const val RULE_INTRO = "ruleIntroAnimation"
     const val AMBIENT_ENABLED = "pipelineAmbientOverrideEnabled"
     const val AMBIENT_ID = "pipelineAmbientId"
     const val CONTROLLER_ID = "pipelineControllerId"

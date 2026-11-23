@@ -88,10 +88,35 @@ class ScreenManager(
         return screens.firstOrNull { it.id == id } ?: screens.first()
     }
 
+    /**
+     * Sends the last frame again. Nothing's own animations (Flip to Glyph, charging) and its
+     * rebinding of the toy service leave the Matrix showing a stale or empty frame, while
+     * [lastPushed] still believes ours is up — a clock would then stay dark until the minute
+     * changes.
+     */
+    fun repaint() {
+        if (!sessionLive || livePreviewActive) return
+        val frame = (if (inMenu && !blinkOn) blank else lastContentFrame) ?: return
+        lastPushed = frame.copyOf()
+        output(frame)
+    }
+
+    private var keepAlive: Cancelable? = null
+
+    private fun scheduleKeepAlive() {
+        keepAlive?.cancel()
+        keepAlive = scheduler.postDelayed(KEEP_ALIVE_MS) {
+            if (!sessionLive) return@postDelayed
+            repaint()
+            scheduleKeepAlive()
+        }
+    }
+
     fun startSession() {
         if (sessionLive) return
         sessionLive = true
         lastPushed = null
+        scheduleKeepAlive()
         val screen = currentScreen()
         DebugLog.i(C, "session START on '${screen.id}'")
         activate(screen)
@@ -105,6 +130,8 @@ class ScreenManager(
         deactivate()
         transientId = null
         sessionLive = false
+        keepAlive?.cancel()
+        keepAlive = null
         lastPushed = null
         lastContentFrame = null
         lastRawFrame = null
@@ -344,6 +371,8 @@ class ScreenManager(
         const val C = "Screens"
         const val MENU_TIMEOUT_MS = 5000L
         const val BLINK_ON_MS = 450L
+        /** How often the last frame is re-sent while a session runs. */
+        const val KEEP_ALIVE_MS = 3_000L
         const val BLINK_OFF_MS = 300L
     }
 }

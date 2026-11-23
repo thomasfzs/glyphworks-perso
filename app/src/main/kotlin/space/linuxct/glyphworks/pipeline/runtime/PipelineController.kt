@@ -334,9 +334,19 @@ class PipelineController(
         selected?.runtime?.externallyCovered(rule != null)
         rules.values.forEach { it.runtime.externallyCovered(it !== rule) }
         val pocket = controllerMode && prefs.getBoolean(PipelinePrefs.POCKET_PROTECTION, true) && inputs.snapshot["sensor.proximity"]?.boolean() == true
-        val frame = if (pocket) IntArray(size * size) else rule?.frame ?: selected?.frame ?: IntArray(size * size)
+        val base = if (pocket) IntArray(size * size) else rule?.frame ?: selected?.frame ?: IntArray(size * size)
+        // A rule taking the Matrix comes in with a short ring from the centre.
+        val now = ports.clock.elapsedMillis()
+        if (rule !== introRule) {
+            introRule = rule
+            introStartedAt = if (rule != null && prefs.getBoolean(PipelinePrefs.RULE_INTRO, true)) now else -1L
+        }
+        val elapsed = now - introStartedAt
+        val frame = if (introStartedAt >= 0 && elapsed < RuleIntro.DURATION_MS) RuleIntro.frame(base, size, elapsed.toFloat() / RuleIntro.DURATION_MS) else base
         ctx.pushFrame(frame)
     }
+    private var introRule: Running? = null
+    private var introStartedAt = -1L
     private fun restartRules() {
         val generation = ++ruleGeneration
         rules.values.forEach { it.runtime.close() }; rules.clear()
