@@ -1,11 +1,15 @@
 # Contexte du projet (reprise en local)
 
-Je suis Thomas. Réponds-moi toujours en français. On reprend un projet commencé dans une session Claude Code dans le cloud. On le continue maintenant **en local sur mon PC**, avec mon téléphone branché en débogage sans fil, pour tester la vraie appli directement sans réinstaller à la main.
+Je suis Thomas. Réponds-moi toujours en français. On reprend un projet commencé dans une session Claude Code dans le cloud. On le continue maintenant **en local sur mon PC**, avec mon téléphone branché en **débogage USB** (je le préfère au sans-fil), pour tester la vraie appli directement sans réinstaller à la main.
 
 ## Le projet
 - J'ai un **Nothing Phone (4a) Pro**, avec une matrice Glyph de **13×13**. Les jouets ne tournent que **sur l'écran de veille (AOD)**, écran éteint.
 - C'est une version perso simplifiée de **GlyphWorks** : une appli Android en Kotlin/Compose, upstream `linuxct/glyphworks`. **Ne jamais rien pousser sur l'upstream.**
-- Dépôt privé : `github.com/thomasfzs/glyphworks-perso`, branche **`regles-simples`**. Dernier commit de code : `a451c15`.
+- Dépôt : `github.com/thomasfzs/glyphworks-perso`, branche **`main`** (on a abandonné `regles-simples`, qui était au même point). Dernier commit de code : `a451c15`.
+- **Règles Git** :
+  - commit en local à chaque nouvelle version ;
+  - push seulement quand j'ai testé et dit que c'est bon ;
+  - avant chaque push, relire le diff comme si le dépôt était public (pas de secrets, données perso ou fichiers de debug).
 - Méthode de travail choisie :
   1. On fait une maquette.
   2. Je valide.
@@ -72,10 +76,14 @@ Je suis Thomas. Réponds-moi toujours en français. On reprend un projet commenc
   - Le double tap marche bien.
   - « Retourné » buguait quand deux règles se chevauchaient.
   - Impossible de tester la musique à cause de l'accès aux notifications.
-- La version suivante (commit `a451c15`) corrige ça, mais **je ne l'ai pas encore testée sur le téléphone**.
-- **Étape actuelle :** mettre en place la chaîne de test locale.
+- La version suivante (commit `a451c15`) corrige ça. Elle est installée en USB depuis le PC, mais **je ne l'ai pas encore testée**.
+- La chaîne de test locale est en place depuis le 23/11/2026.
+  - L'ancienne clé de debug n'avait jamais été commitée : une nouvelle clé a été créée.
+  - L'appli a été désinstallée puis réinstallée une fois.
+  - Les versions suivantes s'installent avec `adb install -r`.
+- Étapes suivies pour la mise en place :
   1. Vérifier ou installer JDK 17, le SDK Android (Android Studio ou cmdline-tools), adb et Git.
-  2. Cloner le dépôt sur la branche `regles-simples`.
+  2. Cloner le dépôt (branche `main`).
   3. Compiler `assemblePlayDebug`.
   4. M'aider à associer le téléphone en débogage sans fil (Options pour les développeurs → Débogage sans fil → « Associer avec un code », puis `adb pair IP:PORT CODE` et `adb connect IP:PORT`).
   5. Installer l'APK avec `adb install -r`.
