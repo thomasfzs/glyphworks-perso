@@ -339,10 +339,6 @@ internal fun CreateTab(
         )
     }
 
-    importError?.let { reason ->
-        ImportFailedDialog(reason) { importError = null }
-    }
-
     if (importSheet) DesignImportSheet(
         onDismiss = { importSheet = false },
         onFile = { importSheet = false; importLauncher.launch(arrayOf(DESIGN_MIME)) },
@@ -360,6 +356,10 @@ internal fun CreateTab(
             }
         },
     )
+    // After the sheet, so the error shows on top of it (the pasted text stays there to fix).
+    importError?.let { reason ->
+        ImportFailedDialog(reason) { importError = null }
+    }
 
     state.pendingDelete?.let { design ->
         DeleteDesignDialog(

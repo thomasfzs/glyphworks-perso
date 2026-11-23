@@ -96,6 +96,7 @@ internal fun SimpleRulesTab(contentPadding: PaddingValues, listState: LazyListSt
     }
     LifecycleResumeEffect(Unit) { scope.launch { refresh() }; onPauseOrDispose {} }
     var reordering by rememberSaveable { mutableStateOf(false) }
+    val askPermission = space.linuxct.glyphworks.ui.rememberToyPermissionPrompt()
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = contentPadding.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding() + 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (rules.isEmpty()) item { Text(stringResource(R.string.simple_rules_empty), Modifier.padding(vertical = 8.dp, horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (rules.size > 1) item {
@@ -109,7 +110,12 @@ internal fun SimpleRulesTab(contentPadding: PaddingValues, listState: LazyListSt
                 canMoveUp = index > 0, canMoveDown = index < rules.lastIndex,
                 onMove = { delta -> scope.launch { withContext(Dispatchers.IO) { repository.move(rule.id, delta) }; refresh() } },
                 onOpen = { context.startActivity(SimpleRulesActivity.editIntent(context, rule.id)) },
-                onToggle = { enabled -> scope.launch { withContext(Dispatchers.IO) { repository.setEnabled(rule.id, enabled) }; refresh() } })
+                onToggle = { enabled -> scope.launch {
+                    val result = withContext(Dispatchers.IO) { repository.setEnabled(rule.id, enabled) }
+                    if (result is SimpleRuleRepository.Result.Failed) android.widget.Toast.makeText(context, failureText(context.resources, result), android.widget.Toast.LENGTH_LONG).show()
+                    else if (enabled) askPermission(rule.show)
+                    refresh()
+                } })
         }
         item {
             OutlinedButton(onClick = { context.startActivity(SimpleRulesActivity.newIntent(context)) }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 52.dp)) {

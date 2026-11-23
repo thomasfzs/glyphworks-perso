@@ -66,4 +66,12 @@
     <string name="v7_err_conflict">The rule changed elsewhere. Try again.</string>
     <string name="v7_err_too_many">Too many rules are switched on at once. Switch one off first.</string>
     <string name="v7_err_switch_failed">The rule could not be switched on.</string>
+    <string name="v7_settings_unavailable">This settings page isn’t available on this phone.</string>
+    <string name="v7_last_activity_now"> (last activity just now)</string>
+    <plurals name="v7_last_activity_minutes">
+        <item quantity="one"> (last activity %d min ago)</item>
+        <item quantity="other"> (last activity %d min ago)</item>
+    </plurals>
+    <string name="v7_rules_night_empty">Start and end are the same: the night hours have no effect.</string>
+    <string name="v7_rules_night_blocks_daily">This time is inside the night hours: the rule will never run.</string>
 </resources>

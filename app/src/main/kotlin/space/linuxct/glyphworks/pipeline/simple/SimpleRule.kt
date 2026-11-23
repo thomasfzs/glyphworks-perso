@@ -71,8 +71,9 @@ data class SimpleRule(
         /** What a fresh install starts with. */
         /** In priority order: the first rule wins when several want the Matrix. */
         fun defaults(): List<SimpleRule> = listOf(
-            SimpleRule(id = "default_tap", trigger = SimpleTrigger.DOUBLE_TAP, show = "weather", durationMs = 10_000),
-            SimpleRule(id = "default_morning", trigger = SimpleTrigger.DAILY, show = "weather", durationMs = 30_000, hour = 8, minute = 0),
+            // Weather needs location and its own switch: these start off, and switching one on asks.
+            SimpleRule(id = "default_tap", trigger = SimpleTrigger.DOUBLE_TAP, show = "weather", durationMs = 10_000, enabled = false),
+            SimpleRule(id = "default_morning", trigger = SimpleTrigger.DAILY, show = "weather", durationMs = 30_000, hour = 8, minute = 0, enabled = false),
             SimpleRule(id = "default_charging", trigger = SimpleTrigger.CHARGING, show = "battery", enabled = false),
             SimpleRule(id = "default_facedown", trigger = SimpleTrigger.FACE_DOWN, show = "clock"),
         )

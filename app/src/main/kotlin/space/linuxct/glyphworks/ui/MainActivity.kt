@@ -244,7 +244,7 @@ class MainActivity : ComponentActivity() {
         installSimpleRuleDefaults()
         setContent {
             GlyphWorksTheme {
-                MainScreen(startTab, startSettings)
+                MainScreen(startTab, startSettings, startNewDesign = intent?.getBooleanExtra(EXTRA_NEW_DESIGN, false) == true)
             }
         }
     }
@@ -305,6 +305,7 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_RESTART_ONBOARDING = "restart_onboarding"
 
         private const val EXTRA_TAB = "tab"
+        private const val EXTRA_NEW_DESIGN = "newDesign"
         private const val EXTRA_SETTINGS = "settings"
         private const val SIMPLE_DEFAULTS_KEY = "simpleDefaultsApplied"
         private const val SIMPLE_DEFAULTS_V2_KEY = "simpleDefaultsApplied2"
@@ -312,6 +313,11 @@ class MainActivity : ComponentActivity() {
 
         fun createTabIntent(context: Context): Intent =
             Intent(context, MainActivity::class.java).putExtra(EXTRA_TAB, Tab.CREATE.ordinal)
+
+        /** Designs tab with the new-design dialog open, as the only copy of the app (no duplicate on top). */
+        fun newDesignIntent(context: Context): Intent = createTabIntent(context)
+            .putExtra(EXTRA_NEW_DESIGN, true)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
 
         fun settingsTabIntent(context: Context): Intent =
             Intent(context, MainActivity::class.java)
@@ -387,7 +393,7 @@ private const val PAGE_STIFFNESS = 800f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MainScreen(startTab: Int = 0, startSettings: Boolean = false) {
+private fun MainScreen(startTab: Int = 0, startSettings: Boolean = false, startNewDesign: Boolean = false) {
     val pagerState = rememberPagerState(initialPage = startTab, pageCount = { Tab.entries.size })
     val scope = rememberCoroutineScope()
     var toyDeckGesture by remember { mutableStateOf(false) }
@@ -418,7 +424,7 @@ private fun MainScreen(startTab: Int = 0, startSettings: Boolean = false) {
     val settingsScrollState = rememberScrollState()
     val rulesListState = rememberLazyListState()
 
-    val createState = remember { CreateState() }
+    val createState = remember { CreateState().apply { if (startNewDesign) newDesignRequested = true } }
 
     val setupContext = LocalContext.current
     var setupTick by remember { mutableIntStateOf(0) }
@@ -584,7 +590,7 @@ private fun MainScreen(startTab: Int = 0, startSettings: Boolean = false) {
                     } else ToysTab(
                         pagePadding,
                         toysListState,
-                        visible = pagerState.settledPage == Tab.TOYS.ordinal && !pagerState.isScrollInProgress,
+                        visible = pagerState.settledPage == Tab.TOYS.ordinal && !pagerState.isScrollInProgress && !showSettings,
                         onDeckGesture = { toyDeckGesture = it },
                     )
                     Tab.CREATE -> CreateTab(pagePadding, createListState, createState)
@@ -981,6 +987,8 @@ private fun pipelineRequiredCapabilities(): Set<String> {
 private fun probeSetup(context: Context): SetupStatus {
     fun anyGranted(permissions: Array<String>) =
         permissions.any { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+    val usedToys = toysInUse()
+    val inUse = usedToys.mapNotNull(::toyNeed).toSet()
     return SetupStatus(
         accessibility = isEssentialKeyServiceEnabled(context),
         alwaysOnToy = glyphToyEverBound(),
@@ -993,8 +1001,17 @@ private fun probeSetup(context: Context): SetupStatus {
         notificationAccessNeeded = "notifications" in pipelineRequiredCapabilities(),
         weatherEnabled = Core.prefs.getBoolean(WeatherPrefs.ENABLED, false),
         backgroundLocation = backgroundLocationGranted(context),
+        notificationsNeeded = ToyNeed.POST_NOTIFICATIONS in inUse,
+        microphoneNeeded = ToyNeed.MICROPHONE in inUse,
+        locationNeeded = ToyNeed.LOCATION in inUse || ToyNeed.WEATHER in inUse,
+        exactAlarmsNeeded = "timer" in usedToys || simpleRuleRepository().list().any { it.enabled && it.trigger == space.linuxct.glyphworks.pipeline.simple.SimpleTrigger.DAILY },
     )
 }
+
+/** Toys in use: switched on in the Toys tab, or shown by a rule that is on. */
+private fun toysInUse(): Set<String> =
+    SCREEN_DISPLAY_NAMES.keys.filter { it !in HIDDEN_TOYS && it != BLANK_TOY && Core.prefs.getBoolean(PrefKeys.screenEnabled(it), true) }.toSet() +
+        simpleRuleRepository().list().filter { it.enabled }.map { it.show }
 
 @Composable
 private fun SettingsTab(
@@ -1132,11 +1149,12 @@ private fun ColumnScope.InitialSetupSection(
 
 private const val MINUTE_MS = 60_000L
 
-private fun lastActivitySuffix(): String {
+private fun lastActivitySuffix(resources: android.content.res.Resources): String {
     val beat = Core.prefs.getLong(PrefKeys.SERVICE_HEARTBEAT, PrefKeys.SERVICE_HEARTBEAT_DEF)
     if (beat <= 0) return ""
-    val mins = (System.currentTimeMillis() - beat) / MINUTE_MS
-    return " (last activity ${if (mins < 1) "just now" else "$mins min ago"})"
+    val mins = ((System.currentTimeMillis() - beat) / MINUTE_MS).toInt()
+    return if (mins < 1) resources.getString(R.string.v7_last_activity_now)
+    else resources.getQuantityString(R.plurals.v7_last_activity_minutes, mins, mins)
 }
 
 @Composable
@@ -1144,8 +1162,9 @@ private fun AccessibilityChecklistRow(enabled: Boolean, refreshTick: Int) {
     val context = LocalContext.current
     val onText = stringResource(R.string.checklist_accessibility_on)
     val offText = stringResource(R.string.checklist_accessibility_off)
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val subtitle = remember(refreshTick, onText, offText) {
-        if (enabled) onText + lastActivitySuffix() else offText
+        if (enabled) onText + lastActivitySuffix(resources) else offText
     }
     ChecklistRow(
         title = stringResource(R.string.checklist_accessibility),
@@ -1194,12 +1213,9 @@ private fun ExactAlarmChecklistRow(granted: Boolean) {
         ),
         good = granted,
     ) {
-        context.startActivity(
-            Intent(
-                Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                Uri.parse("package:${context.packageName}"),
-            ),
-        )
+        runCatching {
+            context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")))
+        }.onFailure { Toast.makeText(context, R.string.v7_settings_unavailable, Toast.LENGTH_SHORT).show() }
     }
 }
 
@@ -1283,9 +1299,9 @@ private fun PrefSwitchRow(
     def: Boolean,
     leading: ImageVector,
 ) {
-    var checked by remember(refreshTick) { mutableStateOf(Core.prefs.getBoolean(key, def)) }
+    // Follows the pref itself, so a change made elsewhere (the Quick Settings tile) shows here.
+    val checked by rememberPref(key) { it.getBoolean(key, def) }
     SwitchRow(title = title, subtitle = subtitle, checked = checked, leading = leading) {
-        checked = it
         Core.prefs.putBoolean(key, it)
     }
 }
@@ -1775,11 +1791,23 @@ private fun PermissionRow(
     granted: Boolean,
     onRequest: (Array<String>) -> Unit,
 ) {
+    val context = LocalContext.current
     ChecklistRow(
         title = title,
         subtitle = stringResource(if (granted) R.string.checklist_granted else R.string.checklist_tap_to_grant),
         good = granted,
-    ) { onRequest(permissions) }
+    ) {
+        val activity = context as? android.app.Activity
+        // Already granted, or refused for good (Android shows no dialog then): open the app's page.
+        val askedBefore = Core.prefs.getBoolean("permissionAsked_${permissions.first()}", false)
+        val blocked = askedBefore && activity != null && permissions.none { activity.shouldShowRequestPermissionRationale(it) }
+        if (granted || blocked) {
+            runCatching { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) }
+        } else {
+            Core.prefs.putBoolean("permissionAsked_${permissions.first()}", true)
+            onRequest(permissions)
+        }
+    }
 }
 
 @Composable

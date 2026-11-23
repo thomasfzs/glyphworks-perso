@@ -13,14 +13,20 @@ internal data class SetupStatus(
     val notificationAccessNeeded: Boolean = false,
     val weatherEnabled: Boolean = false,
     val backgroundLocation: Boolean = false,
+    /** What the active toys and rules actually need (all true when unknown). */
+    val notificationsNeeded: Boolean = true,
+    val microphoneNeeded: Boolean = true,
+    val locationNeeded: Boolean = true,
+    val exactAlarmsNeeded: Boolean = true,
 ) {
+    /** Only what is really in use counts: a mic nobody needs is not "to do". */
     val needsAttention: Boolean
         get() = !accessibility ||
             toyNeedsAttention ||
-            !notifications ||
-            !microphone ||
-            !location ||
-            !exactAlarms ||
+            (notificationsNeeded && !notifications) ||
+            (microphoneNeeded && !microphone) ||
+            (locationNeeded && !location) ||
+            (exactAlarmsNeeded && !exactAlarms) ||
             (notificationAccessNeeded && !notificationAccess) ||
             (weatherEnabled && !backgroundLocation)
 

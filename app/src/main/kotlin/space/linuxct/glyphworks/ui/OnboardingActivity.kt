@@ -120,7 +120,8 @@ class OnboardingActivity : ComponentActivity() {
 
     private fun completeOnboarding(destination: Intent = Intent(this, MainActivity::class.java)) {
         Core.prefs.putBoolean(PrefKeys.ONBOARDING_DONE, true)
-        startActivity(destination)
+        // One copy of the app: opened again from Settings, the old screen must not stay underneath.
+        startActivity(destination.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         finish()
     }
 }

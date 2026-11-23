@@ -168,8 +168,8 @@ internal fun ToysTab(
         if (id !in toyNames || id == BLANK_TOY) return
         Core.prefs.putBoolean(PrefKeys.screenEnabled(id), checked)
         space.linuxct.glyphworks.core.DebugLog.i("Toys", "$id -> ${if (checked) "ON" else "off"}")
-        // Switching a toy on puts it on the Matrix, and asks for what it needs to work.
-        if (checked) { selectToy(id); askPermission(id) }
+        // Switching a toy on puts it on the Matrix (and ends any test), and asks for what it needs.
+        if (checked) { ToyTest.cancel(); selectToy(id); askPermission(id) }
         // A toy and its rules are one thing: switching the toy off switches its rules off.
         if (!checked) scope.launch(Dispatchers.IO) { simpleRuleRepository().disableForToy(id) }
         // Switching it back on brings back the rules its switch-off paused.
@@ -228,7 +228,6 @@ internal fun ToysTab(
         ToyPage(
             id = id,
             name = toyNames[id].orEmpty(),
-            enabled = enabled[id] == true,
             current = currentToy,
             panelSize = panelSize,
             design = design,
@@ -275,15 +274,43 @@ private fun ToyGridTile(
     )
 }
 
-/** Shows a toy on the Matrix for a few seconds, then gives the Matrix back to what was there. */
-private fun testToy(id: String, previous: String) {
-    space.linuxct.glyphworks.core.DebugLog.i("Toys", "test $id for ${TEST_MS / 1000}s (then back to $previous)")
-    selectToy(id)
-    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-        val now = Core.prefs.getString(PrefKeys.CURRENT_SCREEN, PrefKeys.CURRENT_SCREEN_DEF)
-        if (now == id && previous != id) selectToy(previous)
-    }, TEST_MS)
+/**
+ * Shows a toy on the Matrix for a few seconds, then gives the Matrix back to what was there.
+ * One test at a time: a new test keeps the original toy to return to, and choosing a toy by hand
+ * (switching one on) cancels the return.
+ */
+private object ToyTest {
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var restore: Runnable? = null
+    private var original: String? = null
+    var testing: String? = null
+        private set
+
+    fun start(id: String, current: String) {
+        val back = original ?: current
+        cancel()
+        original = back
+        testing = id
+        space.linuxct.glyphworks.core.DebugLog.i("Toys", "test $id for ${TEST_MS / 1000}s (then back to $back)")
+        selectToy(id)
+        restore = Runnable {
+            val now = Core.prefs.getString(PrefKeys.CURRENT_SCREEN, PrefKeys.CURRENT_SCREEN_DEF)
+            if (now == id && back != id) selectToy(back)
+            original = null; testing = null; restore = null
+        }.also { handler.postDelayed(it, TEST_MS) }
+    }
+
+    /** The user picked a toy: keep it, forget the pending return. */
+    fun cancel() {
+        restore?.let(handler::removeCallbacks)
+        restore = null; original = null; testing = null
+    }
 }
+
+private fun testToy(id: String, previous: String) = ToyTest.start(id, previous)
+
+/** Pref keys that change on their own and must not restart the preview. */
+private val PREVIEW_IGNORED_KEYS = setOf(PrefKeys.CURRENT_SCREEN, PrefKeys.SERVICE_HEARTBEAT, PrefKeys.TOY_LAST_BOUND)
 
 private const val TEST_MS = 15_000L
 
@@ -332,7 +359,6 @@ private val TILE_SHAPE = RoundedCornerShape(22.dp)
 private fun ToyPage(
     id: String,
     name: String,
-    enabled: Boolean,
     current: String,
     panelSize: Int,
     design: Design?,
@@ -347,8 +373,15 @@ private fun ToyPage(
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
     var optionsRevision by remember { mutableIntStateOf(0) }
     val player = rememberToyPlayer(id, panelSize, optionsRevision, design, true, motion)
-    // Options write straight to prefs; refresh the preview a moment after any of them changes.
-    LaunchedEffect(Unit) { while (true) { delay(700); optionsRevision++ } }
+    // Options write straight to prefs: rebuild the preview when a setting really changes (not on
+    // a timer, which restarted animations and wiped a tap on the preview).
+    DisposableEffect(id) {
+        val listener: (String) -> Unit = { key -> if (key !in PREVIEW_IGNORED_KEYS) optionsRevision++ }
+        Core.prefs.addChangeListener(listener)
+        onDispose { Core.prefs.removeChangeListener(listener) }
+    }
+    // The real state, so the switch follows a rule switched on from this very page.
+    val enabled by rememberPref(PrefKeys.screenEnabled(id)) { it.getBoolean(PrefKeys.screenEnabled(id), true) }
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,

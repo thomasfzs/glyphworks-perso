@@ -87,8 +87,11 @@ private fun RuleEditorScreen(ruleId: String?, presetToy: String?, onClose: () ->
     val scope = rememberCoroutineScope()
     val repository = remember { simpleRuleRepository() }
     val size = Core.glyphLink.size
-    var rule by remember { mutableStateOf<SimpleRule?>(null) }
-    val isNew = ruleId == null
+    // Saved across rotation (the activity is recreated): the rule as JSON.
+    var rule by androidx.compose.runtime.saveable.rememberSaveable(stateSaver = RULE_SAVER) { mutableStateOf<SimpleRule?>(null) }
+    var found by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(ruleId != null) }
+    val isNew = ruleId == null || !found
+    val askPermission = space.linuxct.glyphworks.ui.rememberToyPermissionPrompt()
     var message by remember { mutableStateOf<String?>(null) }
     var appPicker by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -98,7 +101,13 @@ private fun RuleEditorScreen(ruleId: String?, presetToy: String?, onClose: () ->
     var designs by remember { mutableStateOf<List<DesignChoice>>(emptyList()) }
 
     LaunchedEffect(Unit) {
+        if (rule != null) {
+            toyThumbs = withContext(Dispatchers.IO) { (SimpleShow.TOYS + SimpleShow.OFF).associateWith { RuleThumbnails.toy(it, size) } }
+            return@LaunchedEffect
+        }
         val loaded = withContext(Dispatchers.IO) { ruleId?.let { id -> repository.list().find { it.id == id } } }
+        // A rule deleted meanwhile opens as a new one, not as "Edit rule" saving a copy.
+        found = loaded != null
         rule = loaded ?: if (presetToy != null) SimpleRule(id = SimpleRule.newId(), trigger = SimpleTrigger.FACE_DOWN, show = presetToy)
             else SimpleRule(id = SimpleRule.newId(), trigger = SimpleTrigger.NOTIFICATION_APP, show = "clock", durationMs = SimpleRule.DEFAULT_DURATION_MS)
         more = rule?.notAtNight ?: false
@@ -106,7 +115,8 @@ private fun RuleEditorScreen(ruleId: String?, presetToy: String?, onClose: () ->
     }
     LifecycleResumeEffect(Unit) {
         notificationAccess = NotificationAccess.isGranted(context)
-        scope.launch { designs = withContext(Dispatchers.IO) { Core.designStore.list().map { DesignChoice(it.id, it.name, RuleThumbnails.design(it.id, size)) } } }
+        // Only designs with art for this phone's Matrix: the others would never show.
+        scope.launch { designs = withContext(Dispatchers.IO) { Core.designStore.list().filter { d -> Core.designStore.load(d.id)?.variantForSize(size)?.frames?.isNotEmpty() == true }.map { DesignChoice(it.id, it.name, RuleThumbnails.design(it.id, size)) } } }
         onPauseOrDispose {}
     }
 
@@ -121,7 +131,10 @@ private fun RuleEditorScreen(ruleId: String?, presetToy: String?, onClose: () ->
         },
     ) { padding ->
         val current = rule ?: return@Scaffold
-        fun update(next: SimpleRule) { rule = next }
+        fun update(next: SimpleRule) {
+            if (next.show != current.show) askPermission(next.show)
+            rule = next
+        }
         fun pickTrigger(trigger: SimpleTrigger) {
             val duration = when {
                 trigger.isState && !current.trigger.isState -> 0L
@@ -129,7 +142,8 @@ private fun RuleEditorScreen(ruleId: String?, presetToy: String?, onClose: () ->
                 else -> current.durationMs
             }
             // "Music is playing" shows the music visualizer unless the user picks something else.
-            val show = if (trigger == SimpleTrigger.MUSIC && current.trigger != SimpleTrigger.MUSIC) "visualizer" else current.show
+            // "Music is playing" suggests the visualizer, unless the rule was made for a given toy.
+            val show = if (trigger == SimpleTrigger.MUSIC && current.trigger != SimpleTrigger.MUSIC && presetToy == null) "visualizer" else current.show
             update(current.copy(trigger = trigger, durationMs = duration, show = show, withAction = if (show != current.show) false else current.withAction))
             if (trigger == SimpleTrigger.NOTIFICATION_APP && current.appPackage.isBlank()) appPicker = true
         }
@@ -180,7 +194,7 @@ private fun RuleEditorScreen(ruleId: String?, presetToy: String?, onClose: () ->
                 GroupLabel(stringResource(R.string.simple_rules_group_designs))
                 TileGrid(designs.map { Triple(it.id, it.name.ifBlank { stringResource(R.string.pref_custom_unnamed) }, it.frame) }, size,
                     selected = { id -> current.show == SimpleShow.DESIGN && current.designId == id },
-                    trailing = { modifier -> NewDesignTile(modifier) { context.startActivity(MainActivity.createTabIntent(context)) } },
+                    trailing = { modifier -> NewDesignTile(modifier) { context.startActivity(MainActivity.newDesignIntent(context)) } },
                 ) { id -> update(current.copy(show = SimpleShow.DESIGN, designId = id, designName = designs.find { it.id == id }?.name.orEmpty())) }
             }
 
@@ -200,6 +214,15 @@ private fun RuleEditorScreen(ruleId: String?, presetToy: String?, onClose: () ->
                         AssistChip(onClick = { pickTime(current.nightFrom) { update(current.copy(nightFrom = it)) } }, label = { Text(SimpleRuleWording.clock(current.nightFrom)) })
                         Text(stringResource(R.string.simple_rules_night_to), style = MaterialTheme.typography.bodyMedium)
                         AssistChip(onClick = { pickTime(current.nightTo) { update(current.copy(nightTo = it)) } }, label = { Text(SimpleRuleWording.clock(current.nightTo)) })
+                    }
+                    if (current.notAtNight) {
+                        val from = current.nightFrom; val to = current.nightTo
+                        val daily = current.hour * 60 + current.minute
+                        val inside = if (from <= to) daily in from until to else daily >= from || daily < to
+                        when {
+                            from == to -> Hint(stringResource(R.string.v7_rules_night_empty))
+                            current.trigger == SimpleTrigger.DAILY && inside -> Hint(stringResource(R.string.v7_rules_night_blocks_daily))
+                        }
                     }
                 }
             }
@@ -387,3 +410,9 @@ internal fun failureText(resources: android.content.res.Resources, failure: Simp
     })
     return if (failure.detail.isBlank()) text else "$text\n\n${failure.detail}"
 }
+
+/** Keeps the rule being edited across a rotation (as JSON; "" for none). */
+private val RULE_SAVER = androidx.compose.runtime.saveable.Saver<SimpleRule?, String>(
+    save = { rule -> rule?.let { kotlinx.serialization.json.Json.encodeToString(SimpleRule.serializer(), it) } ?: "" },
+    restore = { json -> if (json.isEmpty()) null else runCatching { kotlinx.serialization.json.Json.decodeFromString(SimpleRule.serializer(), json) }.getOrNull() },
+)

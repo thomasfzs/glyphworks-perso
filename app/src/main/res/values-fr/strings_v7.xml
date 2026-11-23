@@ -65,4 +65,13 @@
     <string name="v7_err_conflict">La règle a été modifiée ailleurs. Réessaie.</string>
     <string name="v7_err_too_many">Trop de règles sont activées en même temps. Désactives-en une d’abord.</string>
     <string name="v7_err_switch_failed">La règle n’a pas pu être activée.</string>
+    <string name="v7_settings_unavailable">Cette page de réglages n’existe pas sur ce téléphone.</string>
+    <string name="v7_last_activity_now"> (dernière activité à l’instant)</string>
+    <plurals name="v7_last_activity_minutes">
+        <item quantity="one"> (dernière activité il y a %d min)</item>
+        <item quantity="many"> (dernière activité il y a %d min)</item>
+        <item quantity="other"> (dernière activité il y a %d min)</item>
+    </plurals>
+    <string name="v7_rules_night_empty">Le début et la fin sont identiques : les heures de nuit n’ont aucun effet.</string>
+    <string name="v7_rules_night_blocks_daily">Cette heure tombe pendant les heures de nuit : la règle ne se lancera jamais.</string>
 </resources>
