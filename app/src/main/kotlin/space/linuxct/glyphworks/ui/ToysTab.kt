@@ -167,6 +167,7 @@ internal fun ToysTab(
     fun toggle(id: String, checked: Boolean) {
         if (id !in toyNames || id == BLANK_TOY) return
         Core.prefs.putBoolean(PrefKeys.screenEnabled(id), checked)
+        space.linuxct.glyphworks.core.DebugLog.i("Toys", "$id -> ${if (checked) "ON" else "off"}")
         // Switching a toy on puts it on the Matrix, and asks for what it needs to work.
         if (checked) { selectToy(id); askPermission(id) }
         // A toy and its rules are one thing: switching the toy off switches its rules off.
@@ -274,6 +275,7 @@ private fun ToyGridTile(
 
 /** Shows a toy on the Matrix for a few seconds, then gives the Matrix back to what was there. */
 private fun testToy(id: String, previous: String) {
+    space.linuxct.glyphworks.core.DebugLog.i("Toys", "test $id for ${TEST_MS / 1000}s (then back to $previous)")
     selectToy(id)
     android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
         val now = Core.prefs.getString(PrefKeys.CURRENT_SCREEN, PrefKeys.CURRENT_SCREEN_DEF)

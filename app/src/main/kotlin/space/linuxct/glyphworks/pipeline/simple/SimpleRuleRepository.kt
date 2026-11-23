@@ -149,7 +149,24 @@ class SimpleRuleRepository(
         Result.Saved
     }.getOrElse { Result.Failed(it.message ?: "The rule could not be switched on.") }
 
-    private fun write(rules: List<SimpleRule>) = prefs.putString(KEY, json.encodeToString(serializer, rules))
+    private fun write(rules: List<SimpleRule>) {
+        prefs.putString(KEY, json.encodeToString(serializer, rules))
+        logSnapshot(rules)
+    }
+
+    /** Diagnostics: the whole rule list, in priority order, each time it changes. */
+    private fun logSnapshot(rules: List<SimpleRule>) {
+        val text = rules.mapIndexed { i, r ->
+            val what = if (r.show == SimpleShow.DESIGN) "design:${r.designName.ifBlank { r.designId }}" else r.show
+            val extra = buildList {
+                if (r.durationMs > 0) add("${r.durationMs / 1000}s")
+                if (r.trigger == SimpleTrigger.DOUBLE_TAP && r.onlyFaceDown) add("faceDownOnly")
+                if (r.trigger == SimpleTrigger.DAILY) add("%02d:%02d".format(r.hour, r.minute))
+            }.joinToString(",")
+            "${i + 1}:${if (r.enabled) "ON" else "off"}:${r.trigger}->$what${if (extra.isNotEmpty()) "($extra)" else ""}:id=${r.id}"
+        }.joinToString(" | ")
+        space.linuxct.glyphworks.core.DebugLog.i("RuleList", text)
+    }
 
     companion object {
         const val KEY = "simpleRules"

@@ -15,3 +15,6 @@ keystore.jks
 *.keystore
 # Clé de debug perso partagée entre machines (mots de passe publics : android)
 !keystore/perso-debug.keystore
+
+# Sessions de diagnostic (journaux du téléphone : données personnelles, jamais commitées)
+diagnostic-*/
