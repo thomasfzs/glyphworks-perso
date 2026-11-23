@@ -17,6 +17,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -87,43 +90,52 @@ internal fun SimpleRulesTab(contentPadding: PaddingValues, listState: LazyListSt
         thumbs = withContext(Dispatchers.IO) { loaded.associate { it.id to RuleThumbnails.forRule(it, size) } }
     }
     LifecycleResumeEffect(Unit) { scope.launch { refresh() }; onPauseOrDispose {} }
-    LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = contentPadding.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding() + 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Text(stringResource(R.string.simple_rules_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        if (rules.isEmpty()) item { Text(stringResource(R.string.simple_rules_empty), Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodyMedium) }
-        if (rules.size > 1) item { Text(stringResource(R.string.simple_rules_order_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    var reordering by rememberSaveable { mutableStateOf(false) }
+    LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = contentPadding.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding() + 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (rules.isEmpty()) item { Text(stringResource(R.string.simple_rules_empty), Modifier.padding(vertical = 8.dp, horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (rules.size > 1) item {
+            Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.v7_rules_first_wins), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = { reordering = !reordering }) { Text(stringResource(if (reordering) R.string.v7_rules_reorder_done else R.string.v7_rules_reorder)) }
+            }
+        }
         itemsIndexed(rules, key = { _, rule -> rule.id }) { index, rule ->
-            RuleRow(rule, thumbs[rule.id], size,
+            RuleRow(rule, index + 1, thumbs[rule.id], size, reordering = reordering && rules.size > 1,
                 canMoveUp = index > 0, canMoveDown = index < rules.lastIndex,
                 onMove = { delta -> scope.launch { withContext(Dispatchers.IO) { repository.move(rule.id, delta) }; refresh() } },
                 onOpen = { context.startActivity(SimpleRulesActivity.editIntent(context, rule.id)) },
                 onToggle = { enabled -> scope.launch { withContext(Dispatchers.IO) { repository.setEnabled(rule.id, enabled) }; refresh() } })
         }
         item {
-            OutlinedButton(onClick = { context.startActivity(SimpleRulesActivity.newIntent(context)) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            OutlinedButton(onClick = { context.startActivity(SimpleRulesActivity.newIntent(context)) }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 52.dp)) {
                 Icon(Icons.Outlined.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.simple_rules_new))
             }
         }
-        item { Text(stringResource(R.string.simple_rules_runs_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
 @Composable
-private fun RuleRow(rule: SimpleRule, thumb: IntArray?, size: Int, canMoveUp: Boolean, canMoveDown: Boolean, onMove: (Int) -> Unit, onOpen: () -> Unit, onToggle: (Boolean) -> Unit) {
+private fun RuleRow(rule: SimpleRule, position: Int, thumb: IntArray?, size: Int, reordering: Boolean, canMoveUp: Boolean, canMoveDown: Boolean, onMove: (Int) -> Unit, onOpen: () -> Unit, onToggle: (Boolean) -> Unit) {
     val resources = LocalResources.current
-    Card(Modifier.fillMaxWidth().clip(glyphCorner(20.dp, 28.dp)).clickable(onClick = onOpen), shape = glyphCorner(20.dp, 28.dp), elevation = CardDefaults.cardElevation(0.dp)) {
-        Row(Modifier.padding(start = 4.dp, end = 14.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Column {
+    val shape = RoundedCornerShape(22.dp)
+    Card(Modifier.fillMaxWidth().clip(shape).clickable(enabled = !reordering, onClick = onOpen), shape = shape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), elevation = CardDefaults.cardElevation(0.dp)) {
+        Row(Modifier.padding(start = if (reordering) 4.dp else 14.dp, end = 14.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (reordering) Column {
                 IconButton(onClick = { onMove(-1) }, enabled = canMoveUp, modifier = Modifier.size(34.dp)) { Icon(Icons.Outlined.KeyboardArrowUp, stringResource(R.string.simple_rules_move_up)) }
                 IconButton(onClick = { onMove(1) }, enabled = canMoveDown, modifier = Modifier.size(34.dp)) { Icon(Icons.Outlined.KeyboardArrowDown, stringResource(R.string.simple_rules_move_down)) }
             }
-            MatrixThumb(thumb, size)
+            Text(position.toString(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            MatrixThumb(thumb, size, Modifier.graphicsLayer { alpha = if (rule.enabled) 1f else 0.45f })
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(SimpleRuleWording.whenLabel(resources, rule).uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(SimpleRuleWording.whatLabel(resources, rule), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                Text(SimpleRuleWording.whenLabel(resources, rule).uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(SimpleRuleWording.whatLabel(resources, rule), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     color = if (rule.enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            val label = stringResource(R.string.simple_rules_toggle)
-            GlyphSwitch(rule.enabled, onToggle, Modifier.semantics { contentDescription = label })
+            if (!reordering) {
+                val label = stringResource(R.string.simple_rules_toggle)
+                GlyphSwitch(rule.enabled, onToggle, Modifier.semantics { contentDescription = label })
+            }
         }
     }
 }

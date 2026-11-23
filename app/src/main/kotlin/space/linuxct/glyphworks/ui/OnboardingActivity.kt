@@ -48,6 +48,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -123,7 +125,7 @@ class OnboardingActivity : ComponentActivity() {
     }
 }
 
-private enum class Page { KEY, TOY, PERMS, MODE, CREATE, DONE }
+private enum class Page { WELCOME, KEY, TOY, PERMS, MODE, CREATE, DONE }
 
 @Composable
 private fun OnboardingFlow(onFinished: () -> Unit, onStartDrawing: () -> Unit) {
@@ -135,11 +137,8 @@ private fun OnboardingFlow(onFinished: () -> Unit, onStartDrawing: () -> Unit) {
     }
     val a11yOn = remember(refreshTick) { isEssentialKeyServiceEnabled(context) }
 
-    val pages = if (a11yOn) {
-        listOf(Page.KEY, Page.TOY, Page.PERMS, Page.MODE, Page.CREATE, Page.DONE)
-    } else {
-        listOf(Page.KEY, Page.TOY, Page.PERMS, Page.CREATE, Page.DONE)
-    }
+    // v7: one page. Everything else lives in Settings → Permissions and Settings → Help.
+    val pages = listOf(Page.WELCOME)
     val pagerState = rememberPagerState(pageCount = { pages.size })
     val scope = rememberCoroutineScope()
     var keyArtMorphed by rememberSaveable { mutableStateOf(false) }
@@ -185,6 +184,7 @@ private fun OnboardingFlow(onFinished: () -> Unit, onStartDrawing: () -> Unit) {
                     ),
                 ) { i ->
                     when (pages[i]) {
+                        Page.WELCOME -> WelcomePage(refreshTick, a11yOn, contentAlpha = { introAlpha.value }, onRefresh = { refreshTick++ })
                         Page.KEY -> KeyPage(
                             a11yOn = a11yOn,
                             morphed = keyArtMorphed,
@@ -221,7 +221,7 @@ private fun OnboardingFlow(onFinished: () -> Unit, onStartDrawing: () -> Unit) {
                             }
                         }
                     }
-                    PageDots(count = pages.size, current = pagerState.currentPage)
+                    if (pages.size > 1) PageDots(count = pages.size, current = pagerState.currentPage)
                     Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                         val last = pagerState.currentPage == pages.lastIndex
                         Button(onClick = {
@@ -298,6 +298,51 @@ private fun SkipIntroOnFirstTouchScrim(onTouch: () -> Unit) {
                 }
             },
     )
+}
+
+/** The only first-run page: one sentence and the three steps that matter. */
+@Composable
+private fun WelcomePage(refreshTick: Int, a11yOn: Boolean, contentAlpha: () -> Float, onRefresh: () -> Unit) {
+    val context = LocalContext.current
+    val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onRefresh() }
+    val toyBound = remember(refreshTick) { glyphToyEverBound() }
+    val notifications = remember(refreshTick) { hasAny(context, Manifest.permission.POST_NOTIFICATIONS) }
+    PageScaffold(ART_SMILE, stringResource(R.string.app_name), contentAlpha = contentAlpha) {
+        BodyText(stringResource(R.string.v7_onb_body))
+        Spacer(Modifier.height(20.dp))
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+            WelcomeStep(stringResource(R.string.v7_onb_toy), toyBound, stringResource(R.string.v7_onb_open)) {
+                if (!openGlyphToySettings(context)) Toast.makeText(context, R.string.glyph_settings_unavailable, Toast.LENGTH_SHORT).show()
+            }
+            WelcomeStep(stringResource(R.string.v7_onb_key), a11yOn, stringResource(R.string.v7_onb_enable)) {
+                context.startActivity(Intent(context, DisclosureActivity::class.java))
+            }
+            WelcomeStep(stringResource(R.string.v7_onb_notifications), notifications, stringResource(R.string.v7_onb_allow)) {
+                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Text(stringResource(R.string.v7_onb_more), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun WelcomeStep(title: String, done: Boolean, action: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(10.dp).background(
+                if (done) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
+                CircleShape,
+            ),
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        if (done) {
+            Text(stringResource(R.string.v7_onb_done), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            FilledTonalButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) { Text(action) }
+        }
+    }
 }
 
 @Composable

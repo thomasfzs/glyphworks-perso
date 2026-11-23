@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="v7_toys_now">Sur la matrice : %1$s</string>
+    <string name="v7_toys_active">Actifs</string>
+    <string name="v7_toys_others">Autres jouets</string>
+    <string name="v7_toys_none_active">Aucun jouet actif : la matrice reste éteinte.</string>
+    <string name="v7_toy_enabled">Actif</string>
+    <string name="v7_toy_show_now">Afficher maintenant</string>
+    <string name="v7_toy_showing">Sur la matrice en ce moment</string>
+    <string name="v7_toy_options">Réglages</string>
+    <string name="v7_back">Retour</string>
+    <string name="v7_clock_digits">Chiffres</string>
+    <string name="v7_clock_bar">Chiffres + barre de batterie</string>
+    <string name="v7_clock_ring">Chiffres + anneau de batterie</string>
+    <string name="v7_clock_analog">Aiguilles</string>
+    <string name="v7_coin_letters">Lettres (P/F)</string>
+    <string name="v7_coin_portrait">Portrait et chiffre</string>
+    <string name="v7_vis_calmest">1 — le plus calme</string>
+    <string name="v7_vis_snappiest">6 — le plus vif</string>
+    <string name="v7_designs_empty">Aucun dessin pour l’instant.</string>
+    <string name="v7_designs_new">Nouveau dessin</string>
+    <string name="v7_designs_import">Importer une photo, un GIF ou un fichier</string>
+    <string name="v7_rules_first_wins">La première passe devant</string>
+    <string name="v7_rules_reorder">Modifier l’ordre</string>
+    <string name="v7_rules_reorder_done">Terminé</string>
+    <string name="v7_settings_permissions">Autorisations</string>
+    <string name="v7_settings_permissions_count">%1$d sur %2$d accordées</string>
+    <string name="v7_settings_to_do">À faire</string>
+    <string name="v7_settings_help">Aide</string>
+    <string name="v7_settings_matrix">Matrice</string>
+    <string name="v7_settings_key">Touche Essential</string>
+    <string name="v7_settings_key_drive">Piloter les jouets</string>
+    <string name="v7_settings_key_drive_summary">1 appui : action · 2 appuis : jouet suivant</string>
+    <string name="v7_settings_key_menu">Mode menu</string>
+    <string name="v7_settings_key_toasts">Afficher chaque appui à l’écran</string>
+    <string name="v7_settings_more">Plus</string>
+    <string name="v7_settings_lucent">Style Nothing OS 5</string>
+    <string name="v7_onb_body">Des jouets pour la matrice Glyph, tes dessins, et des règles pour les afficher tout seuls.</string>
+    <string name="v7_onb_toy">Jouet Glyph actif</string>
+    <string name="v7_onb_key">Touche Essential</string>
+    <string name="v7_onb_notifications">Notifications</string>
+    <string name="v7_onb_open">Ouvrir</string>
+    <string name="v7_onb_enable">Activer</string>
+    <string name="v7_onb_allow">Autoriser</string>
+    <string name="v7_onb_done">Fait</string>
+    <string name="v7_onb_more">Les autres autorisations sont dans Paramètres → Autorisations.</string>
+</resources>

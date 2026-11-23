@@ -11,6 +11,32 @@ import kotlinx.serialization.json.JsonObject
 import space.linuxct.pipeline.*
 
 import android.animation.ValueAnimator
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import space.linuxct.glyphworks.ui.pipeline.simple.MatrixThumb
+import space.linuxct.glyphworks.ui.pipeline.simple.ToyRulesSection
+import space.linuxct.glyphworks.ui.theme.GlyphSwitch
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -82,52 +108,16 @@ internal fun ToysTab(
     innerPadding: PaddingValues,
     listState: LazyListState,
     visible: Boolean,
-    onDeckGesture: (Boolean) -> Unit,
+    @Suppress("UNUSED_PARAMETER") onDeckGesture: (Boolean) -> Unit,
 ) {
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val catalogRevision by rememberPref(PipelinePrefs.LIBRARY_REVISION) { it.getLong(PipelinePrefs.LIBRARY_REVISION, 0) }
     val customDocuments = remember(catalogRevision) { Core.pipeline.projects().filter { it.entry()?.kind == ProgramKind.TOY }.associateBy { "pipeline_${it.id}" } }
-    // "Matrix off" first; Ambient is hidden (it closes the app on the Phone (4a) Pro's always-on display).
+    // Ambient is hidden (it closes the app on the Phone (4a) Pro's always-on display).
     val toyNames = mapOf(BLANK_TOY to stringResource(R.string.toy_blank_name)) +
         SCREEN_DISPLAY_NAMES.filterKeys { it !in HIDDEN_TOYS }.mapValues { stringResource(it.value) } + customDocuments.mapValues { it.value.name }
-    val density = LocalDensity.current
-    val textMeasurer = rememberTextMeasurer()
-    val descriptionStyle = MaterialTheme.typography.bodyMedium
-    // Android's nonlinear font scaling and font metrics can exceed lineHeight * 2.
-    // Measure two actual lines so large text neither truncates early nor moves the deck.
-    val descriptionHeight = with(density) {
-        textMeasurer.measure("Ag\nAg", style = descriptionStyle, maxLines = 2).size.height.toDp()
-    }
-    val titleStyle = MaterialTheme.typography.headlineSmall
-    val titleHeight = with(density) { textMeasurer.measure("Ag", style = titleStyle).size.height.toDp() }
-    val actionStyle = MaterialTheme.typography.labelLarge
-    val playLabels = listOf(stringResource(R.string.toys_play), stringResource(R.string.toys_active),
-        stringResource(R.string.toys_request_send))
-    // All primary labels occupy the same action slot.
-    val playLabelWidth = with(density) {
-        playLabels.maxOf { label ->
-            textMeasurer.measure(label, style = actionStyle).size.width
-        }.toDp()
-    }
-    var savedFocus by rememberSaveable {
-        mutableStateOf(Core.prefs.getString(PrefKeys.CURRENT_SCREEN, PrefKeys.CURRENT_SCREEN_DEF))
-    }
-    val deck = remember(customDocuments.keys) {
-        ToyDeckState(
-            activeFirst(normalizeToyOrder(
-                Core.prefs.getString(PrefKeys.SCREEN_ORDER, PrefKeys.SCREEN_ORDER_DEF),
-                toyNames.keys.toList(),
-            )), savedFocus,
-        )
-    }
-    val requestSelected = deck.selectedId == ToyRequest.ID
-    LaunchedEffect(deck.selectedId) { savedFocus = deck.selectedId }
-    // A canceled gesture (including leaving the screen mid-drag) is never persisted.
-    DisposableEffect(deck) { onDispose { deck.stop(); onDeckGesture(false) } }
-    LaunchedEffect(visible) { if (!visible) { deck.stop(); onDeckGesture(false) } }
 
-    var dialogId by rememberSaveable { mutableStateOf<String?>(null) }
+    var openToy by rememberSaveable { mutableStateOf<String?>(null) }
     var revision by remember { mutableIntStateOf(0) }
     var resumed by remember { mutableStateOf(false) }
     var motion by remember { mutableStateOf(ValueAnimator.areAnimatorsEnabled()) }
@@ -135,18 +125,13 @@ internal fun ToysTab(
         resumed = true
         if (visible) revision++
         motion = ValueAnimator.areAnimatorsEnabled()
-        onPauseOrDispose { resumed = false; deck.stop(); onDeckGesture(false) }
+        onPauseOrDispose { resumed = false }
     }
     var design by remember { mutableStateOf<Design?>(null) }
     LaunchedEffect(revision) {
         design = withContext(Dispatchers.IO) { Core.ports.design.selected() }
     }
     val panelSize = Core.glyphLink.size
-    val requestFrame = remember(panelSize) { mutableStateOf(ToyRequest.previewFrame(panelSize)) }
-    val player = rememberToyPlayer(
-        deck.selectedId, panelSize, revision + catalogRevision.toInt(), design,
-        visible && resumed && dialogId == null && !requestSelected, motion,
-    )
     var thumbnails by remember { mutableStateOf<Map<String, IntArray>>(emptyMap()) }
     LaunchedEffect(panelSize, revision, design, catalogRevision) {
         thumbnails = withContext(Dispatchers.IO) {
@@ -160,21 +145,19 @@ internal fun ToysTab(
                     if (configured.preview.initialAction) it.dispatch(PipelineEvent("key.action", consumable = true))
                     it.advanceBy(configured.preview.elapsedMs); it.frame.copyOf()
                 }
-            } + (ToyRequest.ID to requestFrame.value)
+            }
         }
     }
     val currentToy by rememberPref(PrefKeys.CURRENT_SCREEN) {
         it.getString(PrefKeys.CURRENT_SCREEN, PrefKeys.CURRENT_SCREEN_DEF)
     }
-    val enabled = if (requestSelected) false else {
-        val checked by rememberPref(PrefKeys.screenEnabled(deck.selectedId)) {
-            it.getBoolean(PrefKeys.screenEnabled(deck.selectedId), true)
-        }
-        checked
+    // The user's order, toys in use first. Re-read whenever a switch moves or the tab comes back.
+    val order = remember(revision, toyNames.keys) {
+        normalizeToyOrder(Core.prefs.getString(PrefKeys.SCREEN_ORDER, PrefKeys.SCREEN_ORDER_DEF), toyNames.keys.toList())
+            .filter { it != BLANK_TOY }
     }
-    fun persistOrder(order: List<String>) {
-        Core.prefs.putString(PrefKeys.SCREEN_ORDER, order.joinToString(","))
-    }
+    val enabled = remember(revision, order) { order.associateWith { Core.prefs.getBoolean(PrefKeys.screenEnabled(it), true) } }
+
     fun toggle(id: String, checked: Boolean) {
         if (id !in toyNames || id == BLANK_TOY) return
         Core.prefs.putBoolean(PrefKeys.screenEnabled(id), checked)
@@ -183,107 +166,214 @@ internal fun ToysTab(
         // Keep the active indicator and the hardware selection in agreement when its toy
         // leaves the rotation. With nothing else on, the Matrix goes back to "off".
         if (!checked && currentToy == id) {
-            val next = deck.order.firstOrNull { it != id && it != BLANK_TOY && Core.prefs.getBoolean(PrefKeys.screenEnabled(it), true) } ?: BLANK_TOY
+            val next = order.firstOrNull { it != id && Core.prefs.getBoolean(PrefKeys.screenEnabled(it), true) } ?: BLANK_TOY
             Core.scheduler.run { Core.screenManager.selectScreen(next) }
         }
+        revision++
     }
-    val reviewIdle = Modifier.reviewPromptWhenIdle(
-        available = visible && resumed && dialogId == null && !listState.isScrollInProgress &&
-            deck.heldId == null && deck.releasedId == null,
-        activityKey = deck.position,
-    )
-    BoxWithConstraints(Modifier.fillMaxSize().then(reviewIdle)) {
-        val available = maxHeight - innerPadding.calculateTopPadding() - innerPadding.calculateBottomPadding()
-        val stageHeight = (available * 0.43f).coerceIn(190.dp, 310.dp)
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                top = innerPadding.calculateTopPadding() + 4.dp,
-                bottom = innerPadding.calculateBottomPadding() + 16.dp,
-            ),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            item("stage") {
-                ToyStage(
-                    if (requestSelected) requestFrame else player.frame, panelSize,
-                    Modifier.fillMaxWidth().height(stageHeight),
-                    onInteract = if (!requestSelected && (deck.selectedId in INTERACTIVE_PREVIEWS || deck.selectedId in customDocuments)) ({ player.interact() }) else null,
+
+    val shown = currentToy.takeIf { it in toyNames } ?: BLANK_TOY
+    val player = rememberToyPlayer(shown, panelSize, revision + catalogRevision.toInt(), design, visible && resumed && openToy == null, motion)
+    val on = order.filter { enabled[it] == true }
+    val off = order.filter { enabled[it] != true } + BLANK_TOY
+
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = 16.dp, end = 16.dp,
+            top = innerPadding.calculateTopPadding() + 4.dp,
+            bottom = innerPadding.calculateBottomPadding() + 16.dp,
+        ),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item("hero") {
+            Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                MatrixThumb(
+                    player.frame.value, panelSize, side = 184.dp,
+                    modifier = if (shown in INTERACTIVE_PREVIEWS || shown in customDocuments) Modifier.clip(CircleShape).clickable { player.interact() } else Modifier,
+                )
+                Text(
+                    stringResource(R.string.v7_toys_now, toyNames[shown].orEmpty()),
+                    Modifier.padding(top = 14.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            item("caption") {
-                Column(
-                    Modifier.fillMaxWidth().padding(start = 28.dp, end = 28.dp, top = 16.dp, bottom = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(Modifier.fillMaxWidth().height(titleHeight), contentAlignment = Alignment.Center) {
-                        Text(
-                            if (requestSelected) stringResource(R.string.toys_request_title) else toyNames[deck.selectedId].orEmpty(),
-                            style = titleStyle,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.semantics { heading() },
-                        )
-                    }
-                    Box(
-                        Modifier.fillMaxWidth().padding(top = 6.dp).height(descriptionHeight),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            customDocuments[deck.selectedId]?.entry()?.description?.ifBlank { "Your events. Your Glyph." } ?: stringResource(toyDescription(deck.selectedId)),
-                            style = descriptionStyle,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-            item("actions") {
-                ToyActions(
-                    hasSettings = !requestSelected && deck.selectedId != BLANK_TOY,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                ) {
-                    TextButton(
-                        onClick = {
-                            if (requestSelected) openToyRequest(context) else selectToy(deck.selectedId)
-                        },
-                        enabled = (requestSelected || enabled) && deck.heldId == null,
-                    ) {
-                        Icon(
-                            when {
-                                requestSelected -> Icons.Outlined.Email
-                                currentToy == deck.selectedId && enabled -> Icons.Outlined.Check
-                                else -> Icons.Outlined.PlayArrow
-                            },
-                            null, Modifier.size(18.dp),
-                        )
-                        Text(stringResource(
-                            when {
-                                requestSelected -> R.string.toys_request_send
-                                currentToy == deck.selectedId && enabled -> R.string.toys_active
-                                else -> R.string.toys_play
-                            },
-                        ), Modifier.padding(start = 8.dp).widthIn(min = playLabelWidth), textAlign = TextAlign.Center)
-                    }
-                    TextButton(
-                        onClick = { dialogId = deck.selectedId },
-                        enabled = !requestSelected && deck.selectedId != BLANK_TOY && deck.heldId == null,
-                    ) {
-                        Icon(Icons.Outlined.Settings, null, Modifier.size(18.dp))
-                        Text(stringResource(R.string.toys_settings), Modifier.padding(start = 8.dp))
-                    }
-                }
-            }
-            item("deck") {
-                ToyDeck(deck, panelSize, thumbnails, ::toggle, ::persistOrder, onDeckGesture, names = toyNames)
+        }
+        item("on-label") { ToySectionLabel(stringResource(R.string.v7_toys_active)) }
+        if (on.isEmpty()) item("none") {
+            Text(stringResource(R.string.v7_toys_none_active), Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        items(on.chunked(2), key = { "on-" + it.joinToString() }) { pair ->
+            ToyTileRow(pair, toyNames, thumbnails, panelSize, enabled, customDocuments.keys, ::toggle) { openToy = it }
+        }
+        item("off-label") { ToySectionLabel(stringResource(R.string.v7_toys_others)) }
+        items(off.chunked(2), key = { "off-" + it.joinToString() }) { pair ->
+            ToyTileRow(pair, toyNames, thumbnails, panelSize, enabled, customDocuments.keys, ::toggle) { id ->
+                if (id == BLANK_TOY) selectToy(BLANK_TOY) else openToy = id
             }
         }
     }
-    dialogId?.let { id ->
-        ScreenSettingsDialog(id) { dialogId = null; revision++ }
+
+    openToy?.let { id ->
+        ToyPage(
+            id = id,
+            name = toyNames[id].orEmpty(),
+            enabled = enabled[id] == true,
+            showing = currentToy == id,
+            panelSize = panelSize,
+            design = design,
+            motion = motion,
+            onToggle = { toggle(id, it) },
+            onShow = { selectToy(id); revision++ },
+            onClose = { openToy = null; revision++ },
+        )
+    }
+}
+
+@Composable
+private fun ToySectionLabel(text: String) {
+    Text(
+        text,
+        Modifier.padding(start = 4.dp, top = 14.dp, bottom = 2.dp).semantics { heading() },
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun ToyTileRow(
+    ids: List<String>,
+    names: Map<String, String>,
+    thumbnails: Map<String, IntArray>,
+    panelSize: Int,
+    enabled: Map<String, Boolean>,
+    custom: Set<String>,
+    onToggle: (String, Boolean) -> Unit,
+    onOpen: (String) -> Unit,
+) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ids.forEach { id ->
+            ToyTile(
+                name = names[id].orEmpty(),
+                subtitle = if (id in custom) "" else stringResource(toyDescription(id)),
+                thumbnail = thumbnails[id],
+                panelSize = panelSize,
+                checked = if (id == BLANK_TOY) null else enabled[id] == true,
+                onToggle = { onToggle(id, it) },
+                onOpen = { onOpen(id) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+        if (ids.size == 1) Spacer(Modifier.weight(1f))
+    }
+}
+
+/** A Nothing-style tile: matrix top left, switch top right, name and one line below. */
+@Composable
+private fun ToyTile(
+    name: String,
+    subtitle: String,
+    thumbnail: IntArray?,
+    panelSize: Int,
+    checked: Boolean?,
+    onToggle: (Boolean) -> Unit,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val dim = checked == false
+    Card(
+        modifier = modifier.heightIn(min = 128.dp).clip(TILE_SHAPE).clickable(onClick = onOpen),
+        shape = TILE_SHAPE,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        elevation = CardDefaults.cardElevation(0.dp),
+    ) {
+        Column(Modifier.fillMaxWidth().heightIn(min = 128.dp).padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+                MatrixThumb(thumbnail, panelSize, Modifier.graphicsLayer { alpha = if (dim) 0.45f else 1f }, side = 44.dp)
+                if (checked != null) {
+                    val label = name
+                    GlyphSwitch(checked, onToggle, Modifier.semantics { contentDescription = label })
+                }
+            }
+            Column(Modifier.padding(top = 12.dp)) {
+                Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    color = if (dim) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+                if (subtitle.isNotEmpty()) Text(subtitle, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+private val TILE_SHAPE = RoundedCornerShape(22.dp)
+
+/** One toy, full screen: live preview, on/off, show now, its options and the rules that use it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ToyPage(
+    id: String,
+    name: String,
+    enabled: Boolean,
+    showing: Boolean,
+    panelSize: Int,
+    design: Design?,
+    motion: Boolean,
+    onToggle: (Boolean) -> Unit,
+    onShow: () -> Unit,
+    onClose: () -> Unit,
+) {
+    BackHandler(onBack = onClose)
+    var optionsRevision by remember { mutableIntStateOf(0) }
+    val player = rememberToyPlayer(id, panelSize, optionsRevision, design, true, motion)
+    // Options write straight to prefs; refresh the preview a moment after any of them changes.
+    LaunchedEffect(Unit) { while (true) { delay(700); optionsRevision++ } }
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = { Text(name) },
+                navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.v7_back)) } },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 32.dp),
+        ) {
+            Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+                MatrixThumb(player.frame.value, panelSize, Modifier.clip(CircleShape).clickable { player.interact() }, side = 184.dp)
+            }
+            Card(shape = TILE_SHAPE, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), elevation = CardDefaults.cardElevation(0.dp)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.v7_toy_enabled), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    val label = stringResource(R.string.v7_toy_enabled)
+                    GlyphSwitch(enabled, onToggle, Modifier.semantics { contentDescription = label })
+                }
+                HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = .07f))
+                Row(
+                    Modifier.fillMaxWidth().clickable(enabled = enabled && !showing, onClick = onShow).padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(if (showing) R.string.v7_toy_showing else R.string.v7_toy_show_now),
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (enabled || showing) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Icon(if (showing) Icons.Outlined.Check else Icons.Outlined.PlayArrow, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (id in TOYS_WITH_SETTINGS) {
+                ToySectionLabel(stringResource(R.string.v7_toy_options))
+                Card(Modifier.padding(top = 6.dp), shape = TILE_SHAPE, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), elevation = CardDefaults.cardElevation(0.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) { ToySettingsContent(id) }
+                }
+            }
+            ToyRulesSection(id)
+        }
     }
 }
 

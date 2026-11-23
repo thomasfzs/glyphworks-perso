@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import space.linuxct.glyphworks.ui.pipeline.simple.SimpleRulesTab
 import space.linuxct.glyphworks.ui.pipeline.simple.SimpleRuleWording
 import space.linuxct.glyphworks.ui.pipeline.simple.simpleRuleRepository
+import space.linuxct.glyphworks.ui.theme.NothingRed
 import space.linuxct.glyphworks.ui.theme.ThinBolt
 import space.linuxct.glyphworks.pipeline.runtime.PipelinePrefs
 import space.linuxct.glyphworks.ui.pipeline.*
@@ -95,6 +96,7 @@ import androidx.compose.material.icons.outlined.Casino
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Schedule
@@ -342,9 +344,9 @@ private enum class Tab(
     val caption: Int,
     val title: Int,
 ) {
-    TOYS(Icons.Outlined.Casino, ThinDice, R.string.nav_toys, R.string.screens_title),
-    CREATE(Icons.Outlined.Brush, ThinBrush, R.string.nav_designs, R.string.create_title),
-    RULES(Icons.Outlined.Bolt, ThinBolt, R.string.nav_rules, R.string.simple_rules_title),
+    TOYS(Icons.Outlined.Casino, ThinDice, R.string.nav_toys, R.string.nav_toys),
+    CREATE(Icons.Outlined.Brush, ThinBrush, R.string.nav_designs, R.string.nav_designs),
+    RULES(Icons.Outlined.Bolt, ThinBolt, R.string.nav_rules, R.string.nav_rules),
 }
 
 internal val CREATE_TAB_INDEX: Int = Tab.CREATE.ordinal
@@ -528,6 +530,11 @@ private fun MainScreen(startTab: Int = 0, startSettings: Boolean = false) {
                         ) { title -> Text(stringResource(title)) }
                     },
                     actions = {
+                        if (pagerState.targetPage == Tab.CREATE.ordinal) {
+                            IconButton(onClick = { createState.newDesignRequested = true }) {
+                                Icon(Icons.Outlined.Add, stringResource(R.string.create_new))
+                            }
+                        }
                         IconButton(onClick = { showSettings = true }) {
                             BadgedBox(badge = { if (setup.needsAttention) Badge() }) {
                                 Icon(if (MaterialTheme.lucent) ThinCog else Icons.Outlined.Settings, stringResource(R.string.settings_open))
@@ -575,7 +582,7 @@ private fun MainScreen(startTab: Int = 0, startSettings: Boolean = false) {
         FloatingNavBar(
             selected = pagerState.targetPage,
             position = { pagerState.currentPage + pagerState.currentPageOffsetFraction },
-            fabVisible = pagerState.targetPage == Tab.CREATE.ordinal,
+            fabVisible = false,
             backdrop = backdrop,
             backdropVersion = { backdropTick },
             expanded = navExpanded,
@@ -594,18 +601,30 @@ private fun MainScreen(startTab: Int = 0, startSettings: Boolean = false) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingsScreen(scrollState: ScrollState, setup: SetupStatus, refreshTick: Int, onRefresh: () -> Unit, onClose: () -> Unit) {
+    var page by rememberSaveable { mutableStateOf(SettingsPage.MAIN) }
+    BackHandler(enabled = page != SettingsPage.MAIN) { page = SettingsPage.MAIN }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.settings_open)) },
-                navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, null) } },
+                title = { Text(stringResource(page.title)) },
+                navigationIcon = {
+                    IconButton(onClick = { if (page == SettingsPage.MAIN) onClose() else page = SettingsPage.MAIN }) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.v7_back))
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
     ) { padding ->
-        SettingsTab(padding, scrollState, setup, refreshTick, onRefresh)
+        SettingsTab(padding, if (page == SettingsPage.MAIN) scrollState else rememberScrollState(), setup, refreshTick, onRefresh, page) { page = it }
     }
+}
+
+private enum class SettingsPage(val title: Int) {
+    MAIN(R.string.settings_open),
+    PERMISSIONS(R.string.v7_settings_permissions),
+    HELP(R.string.v7_settings_help),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -725,8 +744,8 @@ internal fun FloatingNavBar(
                                 selected = i == selected,
                                 position = position,
                                 pad = chipPad,
-                                // Collapsed shows icons only; the label belongs to the open bar.
-                                labelWidth = { open },
+                                // v7: icons only, like Nothing's Glyph app.
+                                labelWidth = { 0f },
                                 badge = false,
                             ) { onSelect(i) }
                         }
@@ -934,7 +953,7 @@ private val SETUP_LOCATION_PERMISSIONS = arrayOf(
     Manifest.permission.ACCESS_COARSE_LOCATION,
 )
 
-private fun glyphToyEverBound(): Boolean =
+internal fun glyphToyEverBound(): Boolean =
     Core.arbiter.owner == SessionArbiter.Owner.TOY ||
         Core.prefs.getLong(PrefKeys.TOY_LAST_BOUND, PrefKeys.TOY_LAST_BOUND_DEF) > 0L
 
@@ -969,6 +988,8 @@ private fun SettingsTab(
     setup: SetupStatus,
     refreshTick: Int,
     onRefresh: () -> Unit,
+    page: SettingsPage,
+    onOpen: (SettingsPage) -> Unit,
 ) {
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
@@ -976,11 +997,43 @@ private fun SettingsTab(
 
     Column(Modifier.fillMaxSize().verticalScroll(scrollState)) {
         Spacer(Modifier.height(innerPadding.calculateTopPadding()))
-        InitialSetupSection(setup, refreshTick, onRefresh) { permissionLauncher.launch(it) }
-        AppSettingsSection(refreshTick)
-        AiSettingsSection()
-        TutorialSection()
+        when (page) {
+            SettingsPage.MAIN -> {
+                PermissionsSummary(setup) { onOpen(SettingsPage.PERMISSIONS) }
+                AppSettingsSection(refreshTick) { onOpen(SettingsPage.HELP) }
+            }
+            SettingsPage.PERMISSIONS -> InitialSetupSection(setup, refreshTick, onRefresh) { permissionLauncher.launch(it) }
+            SettingsPage.HELP -> TutorialSection()
+        }
         Spacer(Modifier.height(innerPadding.calculateBottomPadding() + 24.dp))
+    }
+}
+
+/** One line for every permission and setup step; the full list is a page of its own. */
+@Composable
+private fun PermissionsSummary(setup: SetupStatus, onOpen: () -> Unit) {
+    val steps = listOf(setup.accessibility, setup.alwaysOnToy, setup.notifications, setup.microphone,
+        setup.notificationAccess, setup.location, setup.exactAlarms)
+    val granted = steps.count { it }
+    Spacer(Modifier.height(8.dp))
+    SectionCard {
+        item {
+            PrefRow(lines = PrefRowLines.TWO, leading = { PrefIcon(Icons.Outlined.Lock) }, onClick = onOpen) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.v7_settings_permissions), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            stringResource(R.string.v7_settings_permissions_count, granted, steps.size),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (setup.needsAttention) {
+                        Text(stringResource(R.string.v7_settings_to_do), style = MaterialTheme.typography.labelMedium, color = NothingRed)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -991,21 +1044,9 @@ private fun ColumnScope.InitialSetupSection(
     onRefresh: () -> Unit,
     onRequestPermissions: (Array<String>) -> Unit,
 ) {
-    var expanded by rememberSaveable { mutableStateOf(setup.needsAttention) }
     var informationSettings by remember { mutableStateOf<String?>(null) }
-    CollapsibleSectionHeader(
-        text = stringResource(R.string.section_initial_setup),
-        expanded = expanded,
-        onToggle = { expanded = !expanded },
-    )
-    AnimatedVisibility(
-        visible = expanded,
-        enter = expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) +
-            fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
-        exit = shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) +
-            fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
-        label = "initialSetupSection",
-    ) {
+    Spacer(Modifier.height(8.dp))
+    run {
         Column {
             SectionCard {
                 item { AccessibilityChecklistRow(setup.accessibility, refreshTick) }
@@ -1064,7 +1105,6 @@ private fun ColumnScope.InitialSetupSection(
                 item { ExactAlarmChecklistRow(setup.exactAlarms) }
                 item { WalkthroughRow() }
             }
-            HintText(stringResource(R.string.checklist_hint_guides))
         }
     }
     informationSettings?.let { id ->
@@ -1173,63 +1213,43 @@ private fun WalkthroughRow() {
 }
 
 @Composable
-private fun AppSettingsSection(refreshTick: Int) {
-    SectionHeader(stringResource(R.string.section_app_settings))
+private fun AppSettingsSection(refreshTick: Int, onHelp: () -> Unit) {
+    SectionHeader(stringResource(R.string.v7_settings_matrix))
+    SectionCard {
+        item { BrightnessRow() }
+        item {
+            PrefSwitchRow(refreshTick = refreshTick, title = stringResource(R.string.pref_use12h), subtitle = null,
+                key = PrefKeys.USE_12H, def = false, leading = Icons.Outlined.Schedule)
+        }
+    }
+    SectionHeader(stringResource(R.string.v7_settings_key))
     SectionCard {
         item {
-            PrefSwitchRow(
-                refreshTick = refreshTick,
-                title = stringResource(R.string.master_toggle),
-                subtitle = stringResource(R.string.master_toggle_summary),
-                key = PrefKeys.MASTER_TOGGLE,
-                def = PrefKeys.MASTER_TOGGLE_DEF,
-                leading = Icons.Outlined.Key,
-            )
+            PrefSwitchRow(refreshTick = refreshTick, title = stringResource(R.string.v7_settings_key_drive),
+                subtitle = stringResource(R.string.v7_settings_key_drive_summary),
+                key = PrefKeys.MASTER_TOGGLE, def = PrefKeys.MASTER_TOGGLE_DEF, leading = Icons.Outlined.Key)
         }
         item {
-            PrefSwitchRow(
-                refreshTick = refreshTick,
-                title = stringResource(R.string.pref_menu_mode),
-                subtitle = stringResource(R.string.pref_menu_mode_summary),
-                key = PrefKeys.MENU_MODE_ENABLED,
-                def = PrefKeys.MENU_MODE_ENABLED_DEF,
-                leading = Icons.AutoMirrored.Outlined.List,
-            )
+            PrefSwitchRow(refreshTick = refreshTick, title = stringResource(R.string.v7_settings_key_menu), subtitle = null,
+                key = PrefKeys.MENU_MODE_ENABLED, def = PrefKeys.MENU_MODE_ENABLED_DEF, leading = Icons.AutoMirrored.Outlined.List)
         }
         item {
-            PrefSwitchRow(
-                refreshTick = refreshTick,
-                title = stringResource(R.string.pref_key_toasts),
-                subtitle = stringResource(R.string.pref_key_toasts_summary),
-                key = PrefKeys.KEY_ACTION_TOASTS,
-                def = PrefKeys.KEY_ACTION_TOASTS_DEF,
-                leading = Icons.Outlined.Campaign,
-            )
+            PrefSwitchRow(refreshTick = refreshTick, title = stringResource(R.string.v7_settings_key_toasts), subtitle = null,
+                key = PrefKeys.KEY_ACTION_TOASTS, def = PrefKeys.KEY_ACTION_TOASTS_DEF, leading = Icons.Outlined.Campaign)
         }
+    }
+    SectionHeader(stringResource(R.string.v7_settings_more))
+    SectionCard {
         item {
-            PrefSwitchRow(
-                refreshTick = refreshTick,
-                title = stringResource(R.string.pref_use12h),
-                subtitle = null,
-                key = PrefKeys.USE_12H,
-                def = false,
-                leading = Icons.Outlined.Schedule,
-            )
+            PrefSwitchRow(refreshTick = refreshTick, title = stringResource(R.string.v7_settings_lucent), subtitle = null,
+                key = PrefKeys.LUCENT_ENABLED, def = PrefKeys.LUCENT_ENABLED_DEF, leading = Icons.Outlined.Palette)
         }
-        item {
-            PrefSwitchRow(
-                refreshTick = refreshTick,
-                title = stringResource(R.string.pref_lucent),
-                subtitle = stringResource(R.string.pref_lucent_summary),
-                key = PrefKeys.LUCENT_ENABLED,
-                def = PrefKeys.LUCENT_ENABLED_DEF,
-                leading = Icons.Outlined.Palette,
-            )
-        }
-        item { BrightnessRow() }
         item { CreatorNameRow() }
-        // Adds its own item only in the GitHub build. About remains last in both variants.
-        updateSettingsItem()
+        item {
+            PrefRow(lines = PrefRowLines.ONE, leading = { PrefIcon(Icons.AutoMirrored.Outlined.HelpOutline) }, onClick = onHelp) {
+                Text(stringResource(R.string.v7_settings_help), style = MaterialTheme.typography.titleMedium)
+            }
+        }
         item { AboutRow() }
     }
 }
@@ -1315,11 +1335,6 @@ private fun CreatorNameRow() {
     }
     PrefRow(lines = PrefRowLines.THREE, leading = { PrefIcon(Icons.Outlined.Person) }) {
         Text(stringResource(R.string.pref_creator_name), style = MaterialTheme.typography.titleMedium)
-        Text(
-            stringResource(R.string.pref_creator_name_summary),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         OutlinedTextField(
             value = creator,
             onValueChange = {
@@ -1342,8 +1357,7 @@ internal fun ColumnScope.TutorialSection() {
     var showAmbientSettings by remember { mutableStateOf(false) }
 
     Column {
-        SectionHeader(stringResource(R.string.settings_tutorials))
-        HintText(stringResource(R.string.tut_hint))
+        Spacer(Modifier.height(8.dp))
         SectionCard {
             item {
                 SetupRow(
@@ -1402,9 +1416,9 @@ internal fun ColumnScope.TutorialSection() {
 internal fun SectionHeader(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.tertiary,
-        modifier = Modifier.padding(start = SECTION_HEADER_START, top = 24.dp, bottom = 8.dp),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = SECTION_HEADER_START, top = 22.dp, bottom = 8.dp),
     )
 }
 
@@ -1855,19 +1869,7 @@ internal fun ScreenSettingsDialog(id: String, onDismiss: () -> Unit) {
         title = { Text(stringResource(SCREEN_DISPLAY_NAMES[id] ?: R.string.settings)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                when (id) {
-                    "clock" -> ClockSettings()
-                    "dice" -> DiceSettings()
-                    "coin" -> CoinSettings()
-                    "battery" -> BatterySettings()
-                    "breathing" -> BreathingSettings()
-                    "timer" -> TimerSettings()
-                    "visualizer" -> VisualizerSettings()
-                    "ambient" -> AmbientSettings(onDismiss)
-                    "custom" -> CustomDesignSettings()
-                    "notifications" -> NotificationsSettings()
-                    "weather" -> WeatherSettings()
-                }
+                ToySettingsContent(id, onDismiss)
                 ToyRulesSection(id)
                 if (advancedFeatures && id.startsWith("pipeline_")) {
                     val context = LocalContext.current
@@ -1878,6 +1880,27 @@ internal fun ScreenSettingsDialog(id: String, onDismiss: () -> Unit) {
     )
 }
 
+/** The options of one toy, shared by its settings page and the older settings dialogs. */
+@Composable
+internal fun ToySettingsContent(id: String, onDismiss: () -> Unit = {}) {
+    when (id) {
+        "clock" -> ClockSettings()
+        "dice" -> DiceSettings()
+        "coin" -> CoinSettings()
+        "battery" -> BatterySettings()
+        "breathing" -> BreathingSettings()
+        "timer" -> TimerSettings()
+        "visualizer" -> VisualizerSettings()
+        "ambient" -> AmbientSettings(onDismiss)
+        "custom" -> CustomDesignSettings()
+        "notifications" -> NotificationsSettings()
+        "weather" -> WeatherSettings()
+    }
+}
+
+/** Toys whose page has options to show. */
+internal val TOYS_WITH_SETTINGS = setOf("clock", "dice", "coin", "battery", "breathing", "timer", "visualizer", "custom", "notifications", "weather")
+
 @Composable
 private fun ChoiceGroupLabel(text: String, modifier: Modifier = Modifier) {
     Text(text, style = MaterialTheme.typography.labelLarge, modifier = modifier)
@@ -1887,10 +1910,10 @@ private fun ChoiceGroupLabel(text: String, modifier: Modifier = Modifier) {
 private fun ClockSettings() {
     IntChoiceGroup(
         optionsInStoredOrder = listOf(
-            "Plain digits",
-            "Digits + battery bar",
-            "Digits + battery ring",
-            "Analog",
+            stringResource(R.string.v7_clock_digits),
+            stringResource(R.string.v7_clock_bar),
+            stringResource(R.string.v7_clock_ring),
+            stringResource(R.string.v7_clock_analog),
         ),
         key = PrefKeys.CLOCK_THEME,
         def = PrefKeys.CLOCK_THEME_DEF,
@@ -1910,7 +1933,7 @@ private fun DiceSettings() {
 private fun CoinSettings() {
     ChoiceGroupLabel(stringResource(R.string.pref_coin_design))
     IntChoiceGroup(
-        optionsInStoredOrder = listOf("Letters (H/T)", "Portrait & numeral"),
+        optionsInStoredOrder = listOf(stringResource(R.string.v7_coin_letters), stringResource(R.string.v7_coin_portrait)),
         key = PrefKeys.COIN_DESIGN,
         def = PrefKeys.COIN_DESIGN_DEF,
     )
@@ -1960,7 +1983,7 @@ private fun VisualizerSettings() {
     )
     IntValueChoiceGroup(
         storedValues = (1..6).toList(),
-        labels = listOf("1 — calmest", "2", "3", "4", "5", "6 — snappiest"),
+        labels = listOf(stringResource(R.string.v7_vis_calmest), "2", "3", "4", "5", stringResource(R.string.v7_vis_snappiest)),
         key = PrefKeys.VISUALIZER_TUNING,
         def = PrefKeys.VISUALIZER_TUNING_DEF,
     )

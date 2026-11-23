@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -375,7 +376,7 @@ internal fun CreateTab(
         )
     }
 
-    CreateTourOffer(state)
+    // v7: no tour offered on arrival; the editor demo lives in Settings → Help.
 }
 
 @Composable
@@ -957,40 +958,24 @@ private val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(F
 
 @Composable
 internal fun CreateEmptyState(onStart: () -> Unit, onImport: () -> Unit) {
-    Column(Modifier.padding(top = 24.dp)) {
-        SectionCard {
-            item {
-                Column(
-                    Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        stringResource(R.string.create_empty_title),
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        stringResource(R.string.create_empty_body),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(20.dp))
-                    Button(onClick = onStart, colors = filledButtonColors()) {
-                        Text(stringResource(R.string.create_empty_action))
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Button(onClick = onImport, colors = filledButtonColors()) {
-                        Icon(
-                            Icons.Outlined.FileOpen,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.create_import))
-                    }
-                }
-            }
+    Column(
+        Modifier.fillMaxWidth().padding(top = 72.dp, start = 24.dp, end = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text("· · ·", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.outlineVariant)
+        Spacer(Modifier.height(16.dp))
+        Text(
+            stringResource(R.string.v7_designs_empty),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(20.dp))
+        Button(onClick = onStart, colors = filledButtonColors()) {
+            Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.v7_designs_new))
         }
+        TextButton(onClick = onImport) { Text(stringResource(R.string.v7_designs_import)) }
     }
 }
 

@@ -134,13 +134,13 @@ class ToySelectorRenderTest {
             compose.waitForIdle()
             // Thumbnail work runs on Dispatchers.Default, outside Compose's test clock.
             // Wait for actual lit pixels inside the centered card's disc, not a fixed delay.
-            val selectedCard = compose.onNode(isSelected() and hasText("Clock"))
+            // v7 Toys screen: wait until the live matrix at the top shows lit pixels.
             compose.waitUntil(timeoutMillis = 10_000) {
-                val card = selectedCard.captureToImage().asAndroidBitmap()
+                val screen = compose.onRoot().captureToImage().asAndroidBitmap()
                 var lit = 0
-                for (y in (card.height * 0.30f).toInt() until (card.height * 0.60f).toInt()) {
-                    for (x in (card.width * 0.36f).toInt() until (card.width * 0.64f).toInt()) {
-                        val pixel = card.getPixel(x, y)
+                for (y in 0 until (screen.height * 0.45f).toInt() step 2) {
+                    for (x in (screen.width * 0.25f).toInt() until (screen.width * 0.75f).toInt() step 2) {
+                        val pixel = screen.getPixel(x, y)
                         if ((pixel shr 16 and 255) > 230 && (pixel shr 8 and 255) > 230 && (pixel and 255) > 230) lit++
                     }
                 }

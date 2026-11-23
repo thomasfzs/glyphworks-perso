@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Interface v7 (personal build): shorter labels, Nothing-style screens. -->
+<resources>
+    <string name="v7_toys_now">On the matrix: %1$s</string>
+    <string name="v7_toys_active">Active</string>
+    <string name="v7_toys_others">Other toys</string>
+    <string name="v7_toys_none_active">No toy is active: the matrix stays off.</string>
+    <string name="v7_toy_enabled">Active</string>
+    <string name="v7_toy_show_now">Show now</string>
+    <string name="v7_toy_showing">On the matrix now</string>
+    <string name="v7_toy_options">Settings</string>
+    <string name="v7_back">Back</string>
+    <string name="v7_clock_digits">Digits</string>
+    <string name="v7_clock_bar">Digits + battery bar</string>
+    <string name="v7_clock_ring">Digits + battery ring</string>
+    <string name="v7_clock_analog">Analog</string>
+    <string name="v7_coin_letters">Letters (H/T)</string>
+    <string name="v7_coin_portrait">Portrait and numeral</string>
+    <string name="v7_vis_calmest">1 — calmest</string>
+    <string name="v7_vis_snappiest">6 — snappiest</string>
+    <string name="v7_designs_empty">No designs yet.</string>
+    <string name="v7_designs_new">New design</string>
+    <string name="v7_designs_import">Import a photo, a GIF or a file</string>
+    <string name="v7_rules_first_wins">The first one wins</string>
+    <string name="v7_rules_reorder">Change order</string>
+    <string name="v7_rules_reorder_done">Done</string>
+    <string name="v7_settings_permissions">Permissions</string>
+    <string name="v7_settings_permissions_count">%1$d of %2$d granted</string>
+    <string name="v7_settings_to_do">To do</string>
+    <string name="v7_settings_help">Help</string>
+    <string name="v7_settings_matrix">Matrix</string>
+    <string name="v7_settings_key">Essential Key</string>
+    <string name="v7_settings_key_drive">Drive the toys</string>
+    <string name="v7_settings_key_drive_summary">1 press: action · 2 presses: next toy</string>
+    <string name="v7_settings_key_menu">Menu mode</string>
+    <string name="v7_settings_key_toasts">Name each press on screen</string>
+    <string name="v7_settings_more">More</string>
+    <string name="v7_settings_lucent">Nothing OS 5 look</string>
+    <string name="v7_onb_body">Toys for the Glyph Matrix, your own designs, and rules that show them on their own.</string>
+    <string name="v7_onb_toy">Always-on Glyph Toy</string>
+    <string name="v7_onb_key">Essential Key</string>
+    <string name="v7_onb_notifications">Notifications</string>
+    <string name="v7_onb_open">Open</string>
+    <string name="v7_onb_enable">Turn on</string>
+    <string name="v7_onb_allow">Allow</string>
+    <string name="v7_onb_done">Done</string>
+    <string name="v7_onb_more">The other permissions are in Settings → Permissions.</string>
+</resources>
