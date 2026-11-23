@@ -24,4 +24,6 @@ class TapDetectorTest {
     @Test fun `two knocks too far apart are not`() = assertEquals(0, run(listOf(500, 1300)))
     @Test fun `a hard shake is not a tap`() = assertEquals(0, run(listOf(800, 1000), spike = 20f))
     @Test fun `knocks while the phone is moving are ignored`() = assertEquals(0, run(listOf(800, 1000), noise = 6f))
+    // Real readings: background around 0.8 m/s² and knocks of 2.2–2.4 m/s², 120 ms apart.
+    @Test fun `soft knocks on a phone with real background noise count`() = assertEquals(1, run(listOf(800, 920, 1040), spike = 2.4f, noise = 1.6f))
 }

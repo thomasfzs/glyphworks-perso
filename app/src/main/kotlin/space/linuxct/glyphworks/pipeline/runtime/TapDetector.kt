@@ -11,9 +11,12 @@ import kotlin.math.sqrt
  * still before the first knock or the spike is far too strong.
  */
 class TapDetector(
-    private val threshold: Float = 2.2f,
+    // Measured on the Phone (4a) Pro: knocks on the back peak at 2.2–2.4 m/s², and a phone lying
+    // still reads about 0.8 of background movement (more than the 0.7 first assumed, which
+    // rejected every first knock).
+    private val threshold: Float = 1.8f,
     private val tooStrong: Float = 14f,
-    private val stillLimit: Float = 0.7f,
+    private val stillLimit: Float = 1.6f,
     /** Diagnostics: every knock seen, with its strength, how still the phone was, and what it counted as. */
     private val onKnock: ((magnitude: Float, calm: Float, verdict: String) -> Unit)? = null,
 ) {
