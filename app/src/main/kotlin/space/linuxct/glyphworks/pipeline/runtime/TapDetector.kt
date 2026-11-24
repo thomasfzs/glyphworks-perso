@@ -30,6 +30,10 @@ class TapDetector(
     private var cooldownUntilNs = 0L
     /** A pair was found; it only counts if the phone is still lying calm when this time comes. */
     private var confirmAtNs = 0L
+    /** Samples with real movement during the confirmation window (a lift keeps moving). */
+    private var busySamples = 0
+    /** How still the phone was just before the first knock: the second is judged against it. */
+    private var calmAtFirst = 0f
     /** Starts high: the phone has to prove it is still before a first knock can count. */
     private var calm = START_CALM
     private var traceFromNs = 0L
@@ -48,17 +52,24 @@ class TapDetector(
             if (step < TRACE_STEPS) trace[step] = maxOf(trace[step], magnitude)
             else { onTrace?.invoke(trace.toList()); traceFromNs = 0L }
         }
-        if (confirmAtNs != 0L && timestampNs >= confirmAtNs) {
-            // Lifting the phone also makes two bumps: a real double tap leaves it lying still.
-            confirmAtNs = 0
-            val still = calm <= stillLimit
-            onKnock?.invoke(magnitude, calm, if (still) "still afterwards: double tap confirmed" else "moving afterwards (lifted?): not a double tap")
-            if (still) return true
+        if (confirmAtNs != 0L) {
+            if (magnitude >= BUSY_LEVEL) busySamples++
+            if (timestampNs >= confirmAtNs) {
+                // Lifting the phone also makes two bumps, then keeps moving: a real double tap
+                // leaves it lying still (at most a short extra knock).
+                confirmAtNs = 0
+                val still = calm <= stillLimit && busySamples < MAX_BUSY_SAMPLES
+                onKnock?.invoke(magnitude, calm, if (still) "still afterwards ($busySamples busy samples): double tap confirmed" else "moving afterwards ($busySamples busy samples, lifted?): not a double tap")
+                if (still) return true
+            }
         }
+        // A first knock with no second one in time is forgotten.
+        if (firstKnockNs != 0L && timestampNs - firstKnockNs > MAX_PAIR_NS) firstKnockNs = 0
         if (magnitude >= tooStrong) { if (!above) onKnock?.invoke(magnitude, wasCalm, "too strong"); firstKnockNs = 0; confirmAtNs = 0; above = true; cooldownUntilNs = timestampNs + COOLDOWN_NS; return false }
         if (timestampNs < cooldownUntilNs) { above = magnitude >= threshold; return false }
-        // The second knock is often softer than the first, so it needs a little less.
-        val needed = if (firstKnockNs != 0L) threshold * SECOND_KNOCK_FACTOR else threshold
+        // Measured: the second knock is much softer than the first (0.7–1.3 against 1.5–4.5), but
+        // the phone is nearly motionless around it (about 0.1), so it is judged against that calm.
+        val needed = if (firstKnockNs != 0L) maxOf(SECOND_KNOCK_MIN, calmAtFirst * SECOND_KNOCK_OVER_CALM).coerceAtMost(threshold) else threshold
         val rising = magnitude >= needed && !above
         // Re-armed once the first knock's ringing has dropped back (it can last past the next knock
         // when the bar is too low: that is what made second knocks go unseen).
@@ -68,9 +79,10 @@ class TapDetector(
         val sinceFirst = timestampNs - firstKnockNs
         return if (firstKnockNs != 0L && sinceFirst in MIN_PAIR_NS..MAX_PAIR_NS) {
             onKnock?.invoke(magnitude, wasCalm, "second knock after ${sinceFirst / 1_000_000} ms: checking the phone stays still")
-            firstKnockNs = 0; cooldownUntilNs = timestampNs + COOLDOWN_NS; confirmAtNs = timestampNs + CONFIRM_NS; false
+            firstKnockNs = 0; cooldownUntilNs = timestampNs + COOLDOWN_NS; confirmAtNs = timestampNs + CONFIRM_NS; busySamples = 0; false
         } else {
             firstKnockNs = if (wasCalm <= stillLimit) timestampNs else 0L
+            calmAtFirst = wasCalm
             if (firstKnockNs != 0L && onTrace != null && traceFromNs == 0L) { trace.fill(0f); traceFromNs = timestampNs }
             onKnock?.invoke(magnitude, wasCalm, if (firstKnockNs != 0L) "first knock" else "ignored: phone was moving")
             false
@@ -88,7 +100,11 @@ class TapDetector(
         const val MAX_PAIR_NS = 450_000_000L
         const val COOLDOWN_NS = 600_000_000L
         const val CONFIRM_NS = 250_000_000L
-        const val SECOND_KNOCK_FACTOR = 0.8f
+        const val SECOND_KNOCK_MIN = 0.5f
+        const val SECOND_KNOCK_OVER_CALM = 4f
+        const val BUSY_LEVEL = 1.5f
+        /** 75 ms at 200 Hz: a short extra knock passes, a lift doesn't. */
+        const val MAX_BUSY_SAMPLES = 15
         const val REARM_FACTOR = 0.75f
         const val TRACE_STEPS = 50
     }

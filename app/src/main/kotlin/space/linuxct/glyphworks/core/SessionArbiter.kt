@@ -25,6 +25,10 @@ class SessionArbiter(
 
     @Synchronized
     fun setToyBound(bound: Boolean) {
+        // Nothing unbinds our toy when it shows its own lights (battery, Flip to Glyph…): it has
+        // priority, so we step aside instead of drawing straight over it.
+        if (toyBound && !bound) glyphLink.yieldToSystem(YIELD_MS)
+        if (bound) glyphLink.endYield()
         toyBound = bound
         recompute()
     }
@@ -84,5 +88,7 @@ class SessionArbiter(
 
     private companion object {
         const val C = "Arbiter"
+        /** Nothing's own animations last up to about 3.8 s (battery 3.2 s, Flip to Glyph 1.5 s). */
+        const val YIELD_MS = 4_500L
     }
 }

@@ -1,5 +1,7 @@
 package space.linuxct.glyphworks.core
 
+import android.os.SystemClock
+
 import android.content.ComponentName
 import android.content.Context
 import android.os.Handler
@@ -114,8 +116,33 @@ class GlyphLink(
         return Lease(tag)
     }
 
+    /**
+     * Nothing has taken the Matrix (its battery, Flip to Glyph or notification animations unbind
+     * our toy): keep our frames to ourselves until [endYield] or [ms] have passed, so the system's
+     * own display always wins and nothing flickers between the two.
+     */
+    fun yieldToSystem(ms: Long) {
+        glyph.post {
+            yieldUntil = SystemClock.elapsedRealtime() + ms
+            DebugLog.i(C, "yielding the Matrix to Nothing for up to $ms ms")
+            glyph.postDelayed({ if (yieldUntil != 0L && SystemClock.elapsedRealtime() >= yieldUntil) endYieldNow() }, ms + 10)
+        }
+    }
+
+    /** Nothing gave the Matrix back (our toy is bound again). */
+    fun endYield() { glyph.post { if (yieldUntil != 0L) endYieldNow() } }
+
+    private fun endYieldNow() {
+        yieldUntil = 0L
+        DebugLog.i(C, "the Matrix is ours again")
+        pendingFrame?.let { frame -> pendingFrame = null; pushFrame(frame) }
+    }
+
+    private var yieldUntil = 0L
+
     fun pushFrame(frame: IntArray) {
         glyph.post {
+            if (yieldUntil != 0L && SystemClock.elapsedRealtime() < yieldUntil) { pendingFrame = frame; return@post }
             val currentManager = manager
             if (ready && currentManager != null) {
                 try {
