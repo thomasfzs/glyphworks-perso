@@ -21,11 +21,10 @@ internal object SimpleRuleWording {
     }
 
     val triggerGroups = listOf(
-        R.string.v7_group_base to listOf(SimpleTrigger.ALWAYS),
         R.string.simple_rules_group_phone to listOf(SimpleTrigger.FACE_DOWN, SimpleTrigger.SHAKE, SimpleTrigger.DOUBLE_TAP),
+        R.string.v7_group_base to listOf(SimpleTrigger.ALWAYS, SimpleTrigger.MUSIC, SimpleTrigger.CHARGING),
         R.string.simple_rules_group_notifications to listOf(SimpleTrigger.NOTIFICATION_ANY, SimpleTrigger.NOTIFICATION_APP),
         R.string.simple_rules_group_time to listOf(SimpleTrigger.DAILY),
-        R.string.simple_rules_group_power to listOf(SimpleTrigger.CHARGING, SimpleTrigger.MUSIC),
     )
 
     fun tile(res: Resources, show: String): String = when (show) {
@@ -68,6 +67,22 @@ internal object SimpleRuleWording {
         SimpleTrigger.ALWAYS -> ""
     }
 
+    /** "the phone is face down", for "… and the phone is face down". */
+    fun conditionPhrase(res: Resources, state: SimpleTrigger): String = res.getString(when (state) {
+        SimpleTrigger.FACE_DOWN -> R.string.v7_if_face_down
+        SimpleTrigger.CHARGING -> R.string.v7_if_charging
+        else -> R.string.v7_if_music
+    })
+
+    /** Required states the trigger phrase doesn't already say (a face-down double tap does). */
+    private fun extraStates(rule: SimpleRule) = rule.requiredStates.filterNot { it == SimpleTrigger.FACE_DOWN && rule.trigger == SimpleTrigger.DOUBLE_TAP }
+
+    private fun whenPhrase(res: Resources, rule: SimpleRule): String {
+        val extras = extraStates(rule).map { conditionPhrase(res, it) }
+        if (rule.trigger == SimpleTrigger.ALWAYS) return extras.joinToString(res.getString(R.string.v7_and_that))
+        return (listOf(triggerPhrase(res, rule)) + extras).joinToString(res.getString(R.string.v7_and_that))
+    }
+
     private fun showPhrase(res: Resources, rule: SimpleRule): String {
         val base = when (rule.show) {
             SimpleShow.OFF -> res.getString(R.string.simple_rules_action_off)
@@ -79,15 +94,16 @@ internal object SimpleRuleWording {
     }
 
     private fun forPhrase(res: Resources, rule: SimpleRule): String =
-        if (rule.holdsWhileActive) hold(res, rule.trigger).orEmpty() else res.getString(R.string.simple_rules_for_duration, duration(res, rule.normalized().durationMs))
+        if (rule.holdsWhileActive && extraStates(rule).isNotEmpty()) res.getString(R.string.v7_hold_all)
+        else if (rule.holdsWhileActive) hold(res, rule.trigger).orEmpty() else res.getString(R.string.simple_rules_for_duration, duration(res, rule.normalized().durationMs))
 
     /** The sentence shown on top of the editor; also used as the generated project's name. */
     fun sentence(res: Resources, rule: SimpleRule): String =
-        if (rule.trigger == SimpleTrigger.ALWAYS) {
+        if (rule.trigger == SimpleTrigger.ALWAYS && extraStates(rule).isEmpty()) {
             val base = res.getString(R.string.v7_sentence_always, showPhrase(res, rule))
             if (rule.notAtNight) base.removeSuffix(".") + ", " + res.getString(R.string.v7_sentence_except, quietRange(res, rule)) + "." else base
-        } else if (rule.notAtNight) res.getString(R.string.simple_rules_sentence_quiet, triggerPhrase(res, rule), showPhrase(res, rule), forPhrase(res, rule), quietRange(res, rule))
-        else res.getString(R.string.simple_rules_sentence, triggerPhrase(res, rule), showPhrase(res, rule), forPhrase(res, rule))
+        } else if (rule.notAtNight) res.getString(R.string.simple_rules_sentence_quiet, whenPhrase(res, rule), showPhrase(res, rule), forPhrase(res, rule), quietRange(res, rule))
+        else res.getString(R.string.simple_rules_sentence, whenPhrase(res, rule), showPhrase(res, rule), forPhrase(res, rule))
 
     fun whenLabel(res: Resources, rule: SimpleRule): String {
         val base = res.getString(triggerChip(rule.trigger)).removeSuffix("…")
@@ -95,7 +111,7 @@ internal object SimpleRuleWording {
             SimpleTrigger.NOTIFICATION_APP -> rule.appLabel.ifBlank { base }
             SimpleTrigger.DAILY -> "$base ${clock(rule.hour, rule.minute)}"
             else -> base
-        }
+        } + rule.requiredStates.joinToString("") { " + " + res.getString(triggerChip(it)).removeSuffix("…") }
     }
 
     fun whatLabel(res: Resources, rule: SimpleRule, includeShow: Boolean = true): String {

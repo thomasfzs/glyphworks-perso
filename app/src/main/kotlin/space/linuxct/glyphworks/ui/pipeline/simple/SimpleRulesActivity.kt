@@ -134,7 +134,7 @@ private fun RuleEditorScreen(ruleId: String?, presetToy: String?, onClose: () ->
         val current = rule ?: return@Scaffold
         fun update(next: SimpleRule) {
             // Asks right away for what the new trigger or toy needs (music → notification access…).
-            if (next.show != current.show || next.trigger != current.trigger) askPermission(next)
+            if (next.show != current.show || next.trigger != current.trigger || next.alsoWhile != current.alsoWhile) askPermission(next)
             rule = next
         }
         fun pickTrigger(trigger: SimpleTrigger) {
@@ -174,13 +174,22 @@ private fun RuleEditorScreen(ruleId: String?, presetToy: String?, onClose: () ->
                     }
                     SimpleTrigger.MUSIC -> Hint(stringResource(R.string.simple_rules_music_hint))
                     SimpleTrigger.ALWAYS -> Hint(stringResource(R.string.v7_always_hint))
-                    SimpleTrigger.DOUBLE_TAP -> SoftCard {
-                        OptionSwitch(stringResource(R.string.simple_rules_only_face_down), stringResource(R.string.simple_rules_only_face_down_detail), current.onlyFaceDown) { update(current.copy(onlyFaceDown = it)) }
-                        Hint(stringResource(R.string.simple_rules_tap_hint))
-                    }
+                    SimpleTrigger.DOUBLE_TAP -> Hint(stringResource(R.string.simple_rules_tap_hint))
                     else -> Unit
                 }
-                if (current.trigger in setOf(SimpleTrigger.NOTIFICATION_ANY, SimpleTrigger.NOTIFICATION_APP, SimpleTrigger.MUSIC) && !notificationAccess) SoftCard {
+                // "Only if…": extra states to combine with the trigger (music + face down…).
+                GroupLabel(stringResource(R.string.v7_only_if))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SimpleTrigger.CONDITIONS.filter { it != current.trigger }.forEach { state ->
+                        val on = state in current.requiredStates
+                        Choice(stringResource(SimpleRuleWording.triggerChip(state)), on) {
+                            update(if (state == SimpleTrigger.FACE_DOWN && current.trigger == SimpleTrigger.DOUBLE_TAP) current.copy(onlyFaceDown = !on)
+                                else current.copy(alsoWhile = if (on) current.alsoWhile - state else current.alsoWhile + state))
+                        }
+                    }
+                }
+                if (current.requiredStates.isNotEmpty()) Hint(stringResource(R.string.v7_only_if_hint))
+                if ((current.trigger in setOf(SimpleTrigger.NOTIFICATION_ANY, SimpleTrigger.NOTIFICATION_APP, SimpleTrigger.MUSIC) || SimpleTrigger.MUSIC in current.requiredStates) && !notificationAccess) SoftCard {
                     Hint(stringResource(R.string.simple_rules_notification_access))
                     TextButton(onClick = { runCatching { context.startActivity(NotificationAccess.settingsIntent(context)) } }) { Text(stringResource(R.string.simple_rules_notification_access_open)) }
                 }

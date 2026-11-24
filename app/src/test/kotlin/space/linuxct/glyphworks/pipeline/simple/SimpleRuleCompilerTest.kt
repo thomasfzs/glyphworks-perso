@@ -68,6 +68,38 @@ class SimpleRuleCompilerTest {
         }
     }
 
+    @Test fun `music only if face down needs both, and stops when either ends`() {
+        val host = Host()
+        val rule = SimpleRule(id = "m", trigger = SimpleTrigger.MUSIC, show = "visualizer", alsoWhile = listOf(SimpleTrigger.FACE_DOWN))
+        assertEquals(listOf(SimpleTrigger.FACE_DOWN), rule.normalized().requiredStates)
+        val runtime = PipelineRuntime(SimpleRuleCompiler.compile(rule, "Rule"), host)
+        host.input["music.app"] = boolean(true); host.input["orientation.faceDown"] = boolean(false)
+        runtime.start(); host.step(runtime, 6_000)
+        assertFalse("music alone is not enough", runtime.hasDisplay())
+        host.input["orientation.faceDown"] = boolean(true); host.step(runtime, SimpleRuleCompiler.SETTLE_MS + 200)
+        assertTrue(runtime.hasDisplay())
+        host.input["music.app"] = boolean(false); host.step(runtime, 50)
+        assertFalse("music stopped", runtime.hasDisplay())
+        assertTrue(host.errors.toString(), host.errors.isEmpty())
+        runtime.close()
+    }
+
+    @Test fun `a timed rule with an extra state ends when that state ends`() {
+        val host = Host()
+        val rule = SimpleRule(id = "s", trigger = SimpleTrigger.SHAKE, show = "dice", durationMs = 10_000, alsoWhile = listOf(SimpleTrigger.CHARGING))
+        val runtime = PipelineRuntime(SimpleRuleCompiler.compile(rule, "Rule"), host)
+        host.input["battery.plugged"] = boolean(false)
+        runtime.start(); host.step(runtime, 50)
+        runtime.dispatch(PipelineEvent("shake")); host.step(runtime, 50)
+        assertFalse("not charging", runtime.hasDisplay())
+        host.input["battery.plugged"] = boolean(true)
+        runtime.dispatch(PipelineEvent("shake")); host.step(runtime, 50)
+        assertTrue(runtime.hasDisplay())
+        host.input["battery.plugged"] = boolean(false); host.step(runtime, 50)
+        assertFalse("unplugged: off at once", runtime.hasDisplay())
+        runtime.close()
+    }
+
     @Test fun `always shows its toy straight away and keeps it`() {
         val host = Host()
         val runtime = PipelineRuntime(SimpleRuleCompiler.compile(SimpleRule(id = "a", trigger = SimpleTrigger.ALWAYS, show = "clock", durationMs = 10_000), "Rule"), host)

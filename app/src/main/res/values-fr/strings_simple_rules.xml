@@ -12,7 +12,6 @@
     <string name="simple_rules_group_phone">Téléphone</string>
     <string name="simple_rules_group_notifications">Notifications</string>
     <string name="simple_rules_group_time">Heure</string>
-    <string name="simple_rules_group_power">Batterie et son</string>
 
     <string name="simple_rules_trigger_face_down">Retourné</string>
     <string name="simple_rules_trigger_shake">Secoué</string>
@@ -63,8 +62,6 @@
     <string name="simple_rules_trigger_double_tap">Deux tapes au dos</string>
     <string name="simple_rules_phrase_double_tap">je tape deux fois au dos</string>
     <string name="simple_rules_phrase_double_tap_face_down">je tape deux fois au dos du téléphone retourné</string>
-    <string name="simple_rules_only_face_down">Seulement quand il est retourné</string>
-    <string name="simple_rules_only_face_down_detail">Avec « Retourné → l\'heure », deux tapes font passer autre chose devant pendant la durée choisie</string>
     <string name="simple_rules_tap_hint">Tape franchement deux fois au dos, comme sur une table.</string>
     <string name="simple_rules_music_hint">Seulement quand une appli de musique joue (Spotify, Deezer, YouTube Music…). Les vidéos, jeux et autres sons ne comptent pas.</string>
     <string name="simple_rules_with_action">Et %1$s</string>

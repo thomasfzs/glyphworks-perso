@@ -32,6 +32,11 @@ data class SimpleRule(
     val nightTo: Int = 6 * 60,
     /** Double tap only counts while the phone lies face down. */
     val onlyFaceDown: Boolean = true,
+    /**
+     * Extra states that must also be true ("only if…"): face down, plugged in, music playing.
+     * For a double tap, face down stays in [onlyFaceDown].
+     */
+    val alsoWhile: List<SimpleTrigger> = emptyList(),
     /** Kept for old saved rules; the list order now decides which rule wins. */
     val important: Boolean = false,
     val enabled: Boolean = true,
@@ -44,8 +49,9 @@ data class SimpleRule(
     val projectId: String get() = PROJECT_PREFIX + id
     val triggerKey: String get() = TRIGGER_PREFIX + id
     val action: String? get() = if (withAction) SimpleShow.ACTIONS[show] else null
-    /** Shown only while the phone lies face down (a double tap with that option). */
-    val faceDownOnly: Boolean get() = trigger == SimpleTrigger.DOUBLE_TAP && onlyFaceDown
+    /** Every state that must hold besides the trigger itself, face down included. */
+    val requiredStates: List<SimpleTrigger> get() = (alsoWhile + listOfNotNull(SimpleTrigger.FACE_DOWN.takeIf { trigger == SimpleTrigger.DOUBLE_TAP && onlyFaceDown }))
+        .filter { it in SimpleTrigger.CONDITIONS && it != trigger }.distinct()
 
     /** Repairs combinations the editor can produce while the user is switching options. */
     fun normalized(): SimpleRule {
@@ -55,6 +61,9 @@ data class SimpleRule(
         if (trigger != SimpleTrigger.NOTIFICATION_APP) rule = rule.copy(appPackage = "", appLabel = "")
         if (show != SimpleShow.DESIGN) rule = rule.copy(designId = "", designName = "")
         if (show !in SimpleShow.ACTIONS) rule = rule.copy(withAction = false)
+        // A double tap keeps face down in its own switch; the others keep only real extra states.
+        if (trigger == SimpleTrigger.DOUBLE_TAP && SimpleTrigger.FACE_DOWN in alsoWhile) rule = rule.copy(onlyFaceDown = true)
+        rule = rule.copy(alsoWhile = rule.alsoWhile.filter { it in SimpleTrigger.CONDITIONS && it != trigger && !(trigger == SimpleTrigger.DOUBLE_TAP && it == SimpleTrigger.FACE_DOWN) }.distinct().sortedBy { it.ordinal })
         return rule.copy(
             hour = hour.coerceIn(0, 23), minute = minute.coerceIn(0, 59),
             nightFrom = nightFrom.coerceIn(0, MINUTES_PER_DAY - 1), nightTo = nightTo.coerceIn(0, MINUTES_PER_DAY - 1),
@@ -110,7 +119,12 @@ enum class SimpleTrigger(val isState: Boolean, val input: String = "", val event
     CHARGING(true, input = "battery.plugged"),
     MUSIC(true, input = "music.app"),
     /** Always wants the Matrix: what shows when no rule above it does (put it last). */
-    ALWAYS(true),
+    ALWAYS(true);
+
+    companion object {
+        /** The states a rule can also require ("only if…"). */
+        val CONDITIONS = listOf(FACE_DOWN, CHARGING, MUSIC)
+    }
 }
 
 /** Pure translation from a rule to the engine's document format. */
@@ -156,6 +170,8 @@ object SimpleRuleCompiler {
             if (rule.trigger == SimpleTrigger.NOTIFICATION_APP) add(op("equal", Expression.event("package"), Expression.str(rule.appPackage)))
             // Checked on the tap itself (the event carries the orientation of that exact sample).
             if (rule.trigger == SimpleTrigger.DOUBLE_TAP && rule.onlyFaceDown) add(Expression.event("faceDown"))
+            // Other required states are read from the inputs (for a state trigger they join its condition).
+            rule.requiredStates.filterNot { it == SimpleTrigger.FACE_DOWN && rule.trigger == SimpleTrigger.DOUBLE_TAP }.forEach { add(Expression.input(it.input)) }
             if (rule.notAtNight) add(op("not", quietHours(rule.nightFrom, rule.nightTo)))
         }
         if (rule.trigger.isState) {
@@ -164,8 +180,9 @@ object SimpleRuleCompiler {
             // Flipping and plugging in also start Nothing's own Glyph animation: wait for it to finish
             // before taking the Matrix. RESTART cancels the wait if the condition ends meanwhile.
             val wait = Block(op = "flow.wait", arguments = mapOf("duration" to Expression.ms(SETTLE_MS)))
+            val settles = rule.trigger in SETTLE_TRIGGERS || rule.requiredStates.any { it in SETTLE_TRIGGERS }
             val settled = when {
-                rule.trigger !in SETTLE_TRIGGERS -> show
+                !settles -> show
                 rule.holdsWhileActive -> listOf(wait) + show
                 // A RISING trigger is not restarted when the condition ends: check it again after the wait.
                 else -> listOf(wait, branch(condition, show))
@@ -203,10 +220,11 @@ object SimpleRuleCompiler {
             )
         }
         if (rule.holdsWhileActive || rule.durationMs <= 0) return display
-        // "Only face down": the same condition as the Face down trigger, and it ends the moment the
-        // phone is lifted, even halfway through the duration or the intro.
-        val wait = if (rule.faceDownOnly) Block(op = "flow.waitUntil", arguments = mapOf(
-            "condition" to op("equal", Expression.input(SimpleTrigger.FACE_DOWN.input), Expression.bool(false)),
+        // "Only if…" states (face down…): the same conditions as their triggers, and the rule ends
+        // the moment one of them stops — lifting the phone ends it even halfway through.
+        val states = rule.requiredStates
+        val wait = if (states.isNotEmpty()) Block(op = "flow.waitUntil", arguments = mapOf(
+            "condition" to states.map { op("equal", Expression.input(it.input), Expression.bool(false)) }.reduce { a, b -> op("or", a, b) },
             "timeout" to Expression.ms(rule.durationMs),
         )) else Block(op = "flow.wait", arguments = mapOf("duration" to Expression.ms(rule.durationMs)))
         return display + listOf(

@@ -53,7 +53,7 @@ internal fun ToyNeed.isMet(context: Context): Boolean = when (this) {
 
 /** What a rule needs: its trigger's (music and notifications read the notification list), then its toy's. */
 internal fun ruleNeeds(rule: SimpleRule): List<ToyNeed> = listOfNotNull(
-    ToyNeed.NOTIFICATION_ACCESS.takeIf { rule.trigger in NOTIFICATION_TRIGGERS },
+    ToyNeed.NOTIFICATION_ACCESS.takeIf { rule.trigger in NOTIFICATION_TRIGGERS || SimpleTrigger.MUSIC in rule.requiredStates },
     toyNeed(rule.show),
 ).distinct()
 

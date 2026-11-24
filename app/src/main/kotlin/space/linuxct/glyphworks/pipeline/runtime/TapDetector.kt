@@ -13,7 +13,7 @@ import kotlin.math.sqrt
 class TapDetector(
     // Measured on the Phone (4a) Pro: knocks on the back peak at 2.2–2.4 m/s², and a phone lying
     // still reads about 0.8 of background movement (more than the 0.7 first assumed, which
-    // rejected every first knock).
+    // rejected every first knock). Lower (1.5) let a lifted phone count again in tests.
     private val threshold: Float = 1.8f,
     private val tooStrong: Float = 14f,
     private val stillLimit: Float = 1.6f,

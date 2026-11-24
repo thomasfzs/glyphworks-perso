@@ -29,7 +29,6 @@
     <string name="v7_settings_key_menu">Mode menu</string>
     <string name="v7_settings_key_toasts">Afficher chaque appui à l’écran</string>
     <string name="v7_settings_more">Plus</string>
-    <string name="v7_settings_lucent">Style Nothing OS 5</string>
     <string name="v7_onb_body">Des jouets pour la matrice Glyph, tes dessins, et des règles pour les afficher tout seuls.</string>
     <string name="v7_onb_toy">Jouet Glyph actif</string>
     <string name="v7_onb_key">Touche Essential</string>
@@ -100,4 +99,11 @@
     <string name="v7_sentence_except">sauf %1$s</string>
     <string name="v7_always_hint">S’affiche dès qu’aucune règle au-dessus ne veut la matrice. Garde-la en bas de la liste.</string>
     <string name="v7_rules_first_wins_drag">La première passe devant. Appui long sur une règle pour la déplacer.</string>
+    <string name="v7_if_face_down">le téléphone est retourné</string>
+    <string name="v7_if_charging">il est en charge</string>
+    <string name="v7_if_music">de la musique joue</string>
+    <string name="v7_and_that">" et que "</string>
+    <string name="v7_hold_all">tant que tout ça dure</string>
+    <string name="v7_only_if">Seulement si</string>
+    <string name="v7_only_if_hint">Chaque état choisi doit aussi être vrai. La règle s’arrête dès que l’un d’eux s’arrête.</string>
 </resources>

@@ -184,7 +184,7 @@ class SimpleRuleRepository(
             val what = if (r.show == SimpleShow.DESIGN) "design:${r.designName.ifBlank { r.designId }}" else r.show
             val extra = buildList {
                 if (r.durationMs > 0) add("${r.durationMs / 1000}s")
-                if (r.trigger == SimpleTrigger.DOUBLE_TAP && r.onlyFaceDown) add("faceDownOnly")
+                r.requiredStates.forEach { add("if:${it.name.lowercase()}") }
                 if (r.trigger == SimpleTrigger.DAILY) add("%02d:%02d".format(r.hour, r.minute))
                 add("intro=${r.intro.name.lowercase()}")
             }.joinToString(",")

@@ -30,7 +30,6 @@
     <string name="v7_settings_key_menu">Menu mode</string>
     <string name="v7_settings_key_toasts">Name each press on screen</string>
     <string name="v7_settings_more">More</string>
-    <string name="v7_settings_lucent">Nothing OS 5 look</string>
     <string name="v7_onb_body">Toys for the Glyph Matrix, your own designs, and rules that show them on their own.</string>
     <string name="v7_onb_toy">Always-on Glyph Toy</string>
     <string name="v7_onb_key">Essential Key</string>
@@ -100,4 +99,11 @@
     <string name="v7_sentence_except">except %1$s</string>
     <string name="v7_always_hint">Shows whenever no rule above it wants the Matrix. Keep it at the bottom of the list.</string>
     <string name="v7_rules_first_wins_drag">The first one wins. Long-press a rule to move it.</string>
+    <string name="v7_if_face_down">the phone is face down</string>
+    <string name="v7_if_charging">it is charging</string>
+    <string name="v7_if_music">music is playing</string>
+    <string name="v7_and_that">" and "</string>
+    <string name="v7_hold_all">while all of it lasts</string>
+    <string name="v7_only_if">Only if</string>
+    <string name="v7_only_if_hint">Every chosen state must also be true. The rule stops the moment one of them ends.</string>
 </resources>

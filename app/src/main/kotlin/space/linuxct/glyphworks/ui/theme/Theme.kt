@@ -204,9 +204,8 @@ fun GlyphWorksTheme(content: @Composable () -> Unit) {
         }
         buildTypography(headline)
     }
-    val lucent by rememberPref(PrefKeys.LUCENT_ENABLED) {
-        it.getBoolean(PrefKeys.LUCENT_ENABLED, PrefKeys.LUCENT_ENABLED_DEF)
-    }
+    // The Nothing OS 5 ("Lucent") look glitched on the phone: this build always uses the classic one.
+    val lucent = false
     val dark = isSystemInDarkTheme()
     val fallbackPill = if (dark) DarkNavPill else LightNavPill
     val scheme = when {

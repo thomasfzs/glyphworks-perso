@@ -1260,10 +1260,6 @@ private fun AppSettingsSection(refreshTick: Int, onHelp: () -> Unit) {
     }
     SectionHeader(stringResource(R.string.v7_settings_more))
     SectionCard {
-        item {
-            PrefSwitchRow(refreshTick = refreshTick, title = stringResource(R.string.v7_settings_lucent), subtitle = null,
-                key = PrefKeys.LUCENT_ENABLED, def = PrefKeys.LUCENT_ENABLED_DEF, leading = Icons.Outlined.Palette)
-        }
         item { CreatorNameRow() }
         item {
             PrefRow(lines = PrefRowLines.ONE, leading = { PrefIcon(Icons.AutoMirrored.Outlined.HelpOutline) }, onClick = onHelp) {

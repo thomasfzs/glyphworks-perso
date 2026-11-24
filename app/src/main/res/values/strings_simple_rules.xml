@@ -12,7 +12,6 @@
     <string name="simple_rules_group_phone">Phone</string>
     <string name="simple_rules_group_notifications">Notifications</string>
     <string name="simple_rules_group_time">Time</string>
-    <string name="simple_rules_group_power">Battery and sound</string>
 
     <string name="simple_rules_trigger_face_down">Face down</string>
     <string name="simple_rules_trigger_shake">Shaken</string>
@@ -63,8 +62,6 @@
     <string name="simple_rules_trigger_double_tap">Double tap on the back</string>
     <string name="simple_rules_phrase_double_tap">I tap the back twice</string>
     <string name="simple_rules_phrase_double_tap_face_down">I tap the back of the face-down phone twice</string>
-    <string name="simple_rules_only_face_down">Only when face down</string>
-    <string name="simple_rules_only_face_down_detail">With “face down → the time”, two taps bring something else up for the chosen time</string>
     <string name="simple_rules_tap_hint">Tap firmly twice on the back, like knocking on a table.</string>
     <string name="simple_rules_music_hint">Only when a music app plays (Spotify, Deezer, YouTube Music…). Videos, games and other sounds don\'t count.</string>
     <string name="simple_rules_with_action">And %1$s</string>
