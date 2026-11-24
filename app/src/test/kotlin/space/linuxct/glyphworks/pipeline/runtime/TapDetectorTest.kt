@@ -12,10 +12,14 @@ class TapDetectorTest {
         val rnd = java.util.Random(7)
         while (t < totalMs) {
             val knock = knocksAtMs.any { t in it until it + 10 }
-            // Lifting: the phone accelerates upward (z further from 0) and starts to turn over.
-            val lift = if (t >= liftFromMs) -3f * kotlin.math.sin(((t - liftFromMs) / 400.0) * Math.PI).toFloat() else 0f
-            val z = -9.81f + lift + (if (knock) spike else 0f) + (rnd.nextFloat() - 0.5f) * noise
-            if (detector.onSample((rnd.nextFloat() - 0.5f) * noise, (rnd.nextFloat() - 0.5f) * noise, z, t * 1_000_000)) detected++
+            // Lifting: an upward push (z further from 0), then the phone turns towards upright
+            // (gravity moves from z to y) over about 0.7 s, as when picking it up to look at it.
+            val since = (t - liftFromMs).toDouble()
+            val push = if (since in 0.0..400.0) -3f * kotlin.math.sin(since / 400.0 * Math.PI).toFloat() else 0f
+            val angle = if (since < 200) 0.0 else Math.toRadians(80.0 * ((since - 200) / 700.0).coerceAtMost(1.0))
+            val y = (9.81 * kotlin.math.sin(angle)).toFloat() + (rnd.nextFloat() - 0.5f) * noise
+            val z = (-9.81 * kotlin.math.cos(angle)).toFloat() + push + (if (knock) spike else 0f) + (rnd.nextFloat() - 0.5f) * noise
+            if (detector.onSample((rnd.nextFloat() - 0.5f) * noise, y, z, t * 1_000_000)) detected++
             t += 5
         }
         return detected

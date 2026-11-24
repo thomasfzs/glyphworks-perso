@@ -38,6 +38,8 @@ class PipelineInputs(private val app: Context, private val ports: Ports) : Senso
         private set
     private val tapDetector = TapDetector(onKnock = { magnitude, calm, verdict ->
         DebugLog.i("Tap", "knock %.1f m/s² (stillness %.2f, faceDown z=%.1f): %s".format(magnitude, calm, smoothZ, verdict))
+    }, onTrace = { steps ->
+        DebugLog.i("Tap", "after first knock (10 ms steps): " + steps.joinToString(" ") { "%.1f".format(java.util.Locale.ROOT, it) })
     })
     private var tapListening = false
     /** One entry per detected tap: was the phone face down (screen down) at that very sample? */
