@@ -2,13 +2,28 @@ name: CI
 
 on:
   push:
-    branches: ["**"]
+    branches: [main]
+    paths-ignore: &non_code
+      - "**.md"
+      - "docs/**"
+      - "mockups/**"
+      - "art/**"
+      - "tools/diagnostic/**"
+      - "LICENSE"
   pull_request:
-    branches: ["**"]
+    paths-ignore: *non_code
+  workflow_dispatch:
+
+# A newer push on the same branch or PR cancels the run still in progress.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Warm runs take 6-9 min; one cold-cache run took 10m16s and succeeded.
+    timeout-minutes: 12
 
     steps:
       - name: Checkout
@@ -19,18 +34,35 @@ jobs:
         with:
           java-version: "17"
           distribution: "temurin"
-          cache: gradle
+
+      # Caches the wrapper, dependencies and build outputs. Only main writes
+      # the cache; PR runs read it, so they don't spend time uploading ~850 MB.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # Robolectric downloads its android-all jars at test time, outside
+      # Gradle's cache. A network blip there used to fail the whole run.
+      - name: Cache Robolectric jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('app/build.gradle.kts') }}
+          restore-keys: robolectric-
 
       - name: Grant Gradle wrapper execute permission
         run: chmod +x gradlew
 
-      # One app, one variant: the github/play flavours were removed.
-      - name: Build and test
-        run: ./gradlew assembleDebug testDebugUnitTest --no-daemon
+      # Unit tests first: a failing test stops the job before dexing/packaging.
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest --build-cache
+
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --build-cache
 
       - name: Upload debug APKs
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: glyphworks-debug
           path: app/build/outputs/apk/debug/*.apk
-          retention-days: 30
+          retention-days: 7
