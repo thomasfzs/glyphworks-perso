@@ -45,6 +45,8 @@ class PipelineInputs(private val app: Context, private val ports: Ports) : Senso
     /** One entry per detected tap: was the phone face down (screen down) at that very sample? */
     private val pendingTaps = java.util.concurrent.ConcurrentLinkedQueue<Boolean>()
     private var smoothZ = Float.NaN
+    /** When the phone was last laid screen down (sensor clock), 0 when it isn't. */
+    private var faceDownSinceNs = 0L
     private var musicAppAt = 0L
     private var musicApp = false
     /** A dedicated fast listener: knocks last a few milliseconds, too short for the UI rate. */
@@ -53,9 +55,17 @@ class PipelineInputs(private val app: Context, private val ports: Ports) : Senso
             // Gravity on z, smoothed over ~0.1 s: a knock is a spike of a few ms and barely moves it,
             // while turning the phone over does.
             smoothZ = if (smoothZ.isNaN()) event.values[2] else smoothZ + Z_SMOOTHING * (event.values[2] - smoothZ)
+            // Same thresholds as orientation.faceDown. Laying the phone down shakes it too, so a tap
+            // only counts as "face down" once it has lain there for the same 5 s as the clock rule.
+            faceDownSinceNs = when {
+                smoothZ < FACE_DOWN_Z -> if (faceDownSinceNs == 0L) event.timestamp else faceDownSinceNs
+                faceDownSinceNs != 0L && smoothZ < FACE_DOWN_LEAVE_Z -> faceDownSinceNs
+                else -> 0L
+            }
             if (tapDetector.onSample(event.values[0], event.values[1], event.values[2], event.timestamp)) {
-                pendingTaps.add(smoothZ < FACE_DOWN_Z)
-                DebugLog.i("Tap", "double tap -> rules (faceDown=${smoothZ < FACE_DOWN_Z})")
+                val settled = faceDownSinceNs != 0L && event.timestamp - faceDownSinceNs >= FACE_DOWN_TAP_SETTLE_NS
+                pendingTaps.add(settled)
+                DebugLog.i("Tap", "double tap -> rules (faceDown=$settled, face down for ${if (faceDownSinceNs == 0L) 0 else (event.timestamp - faceDownSinceNs) / 1_000_000} ms)")
             }
         }
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
@@ -241,6 +251,8 @@ class PipelineInputs(private val app: Context, private val ports: Ports) : Senso
         const val FACE_DOWN_Z = -8.75f
         /** Leaving face down: a little tilt is allowed (a hand, an uneven table), not more. */
         const val FACE_DOWN_LEAVE_Z = -8.3f
+        /** A "double tap while face down" needs the phone laid down this long first. */
+        const val FACE_DOWN_TAP_SETTLE_NS = 5_000_000_000L
         const val Z_SMOOTHING = 0.05f
         val WATCHED = listOf("orientation.faceDown", "battery.plugged", "music.app", "screen.on", "device.locked")
         const val TAP_SAMPLING_US = 5_000
