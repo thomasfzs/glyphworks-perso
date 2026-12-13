@@ -164,6 +164,22 @@ class SimpleRuleCompilerTest {
         tap.close()
     }
 
+    @Test fun `a tap that doesn't count leaves the running rule to end on time`() {
+        // Measured: eyes on, then a tap judged "not face down long enough" restarted the rule,
+        // which stopped before its release, and the eyes stayed on for good.
+        val host = Host()
+        val tap = PipelineRuntime(SimpleRuleCompiler.compile(SimpleRule(id = "t", trigger = SimpleTrigger.DOUBLE_TAP, show = "eyes", durationMs = 10_000, onlyFaceDown = true), "Tap"), host)
+        host.input["orientation.faceDown"] = boolean(true)
+        tap.start(); host.step(tap, 50)
+        tap.dispatch(PipelineEvent("tap.double", mapOf("faceDown" to boolean(true)))); host.step(tap, 3_000)
+        tap.dispatch(PipelineEvent("tap.double", mapOf("faceDown" to boolean(false)))); host.step(tap, 50)
+        assertTrue("still shown until its 10 s are up", tap.hasDisplay())
+        host.step(tap, 8_000)
+        assertFalse("off after 10 s", tap.hasDisplay())
+        assertTrue(host.errors.toString(), host.errors.isEmpty())
+        tap.close()
+    }
+
     @Test fun `double tap only counts face down and shows over the face down clock`() {
         val host = Host()
         val defaults = SimpleRule.defaults()

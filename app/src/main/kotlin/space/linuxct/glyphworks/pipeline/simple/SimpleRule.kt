@@ -197,9 +197,12 @@ object SimpleRuleCompiler {
                 blocks = settled,
             )
         }
-        val trigger = if (rule.trigger == SimpleTrigger.DAILY) Trigger("calendar.daily", calendar = CalendarTrigger(rule.hour, rule.minute)) else Trigger(rule.trigger.event)
-        val blocks = if (filters.isEmpty()) show else listOf(branch(and(filters), show))
-        return Script(name = "Simple rule", trigger = trigger, blocks = blocks, reentry = Reentry.RESTART)
+        val base = if (rule.trigger == SimpleTrigger.DAILY) Trigger("calendar.daily", calendar = CalendarTrigger(rule.hour, rule.minute)) else Trigger(rule.trigger.event)
+        // The filters sit on the trigger, not in the script: an event that doesn't pass them (a tap
+        // before the phone has lain down 5 s, another app's notification) must not restart the rule,
+        // or the running one would be cut before its release and what it shows would stay on.
+        val trigger = if (filters.isEmpty()) base else base.copy(condition = and(filters))
+        return Script(name = "Simple rule", trigger = trigger, blocks = show, reentry = Reentry.RESTART)
     }
 
     private fun showBlocks(rule: SimpleRule, priority: Int): List<Block> {
